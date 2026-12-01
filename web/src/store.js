@@ -3,9 +3,9 @@
   const GF = (window.GF = window.GF || {});
   GF.hooks = GF.hooks || { afterSave: [], beforeRender: [], screens: {}, moreItems: [] };
   const KEY = "glassfinance.v1"; // localStorage key. Never renamed: older versions stored the ledger here.
-  const SCHEMA = 3; // stored-data format. Only goes up; GF.migrations[n] upgrades n-1 → n without dropping anything.
-  GF.VERSION = "3.0";
-  const COLLECTIONS = ["accounts", "categories", "transactions", "budgets", "goals", "recurring", "bills"];
+  const SCHEMA = 4; // stored-data format. Only goes up; GF.migrations[n] upgrades n-1 → n without dropping anything.
+  GF.VERSION = "4.0";
+  const COLLECTIONS = ["accounts", "categories", "transactions", "budgets", "goals", "recurring", "bills", "assets", "liabilities", "investments", "loans"];
   GF.COLLECTIONS = COLLECTIONS;
 
   GF.uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -38,8 +38,12 @@
       goals: [],
       recurring: [],
       bills: [],
+      assets: [],
+      liabilities: [],
+      investments: [],
+      loans: [],
       settings: { name: "Sami", theme: "system", haptics: true, hideBalances: false, currency: "INR", pin: null, autoBackup: true, backupToDocuments: true },
-      meta: { created: new Date().toISOString(), sampleBannerDismissed: false, seeded: false, rev: 0 },
+      meta: { created: new Date().toISOString(), sampleBannerDismissed: false, seeded: false, rev: 0, networthSnapshots: [] },
     };
   }
   GF.emptyData = emptyData;
@@ -56,7 +60,7 @@
     { id: "cat_refunds", name: "Refunds", icon: "↩️", kind: "income", color: "#7c3aed" },
   ];
   /** True when the ledger holds anything the user made (not just the demo data). */
-  const USER_COLLECTIONS = ["accounts", "transactions", "budgets", "goals", "recurring", "bills"];
+  const USER_COLLECTIONS = ["accounts", "transactions", "budgets", "goals", "recurring", "bills", "assets", "liabilities", "investments", "loans"];
   GF.hasUserData = (d) => !!d && typeof d === "object" && USER_COLLECTIONS.some((c) => Array.isArray(d[c]) && d[c].some((x) => x && !x.isSample));
   GF.countUserData = (d) => ({ transactions: (d.transactions || []).filter((x) => !x.isSample).length, accounts: (d.accounts || []).filter((x) => !x.isSample).length });
 
@@ -82,6 +86,17 @@
     d.settings = d.settings || {};
     if (d.settings.autoBackup === undefined) d.settings.autoBackup = true;
     if (d.settings.backupToDocuments === undefined) d.settings.backupToDocuments = true;
+    return d;
+  };
+
+  // v4: Net Worth, Investments, Loans collections. Purely additive; never drops data.
+  GF.migrations[4] = (d) => {
+    if (!Array.isArray(d.assets)) d.assets = [];
+    if (!Array.isArray(d.liabilities)) d.liabilities = [];
+    if (!Array.isArray(d.investments)) d.investments = [];
+    if (!Array.isArray(d.loans)) d.loans = [];
+    d.meta = d.meta || {};
+    if (!Array.isArray(d.meta.networthSnapshots)) d.meta.networthSnapshots = [];
     return d;
   };
   function migrate(d) {
