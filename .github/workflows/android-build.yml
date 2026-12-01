@@ -62,6 +62,16 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      # If an @Entity changed, Room exported a new schema: it must be committed together with a version bump
+      # and a Migration, or users' data could be dropped on update.
+      - name: Room schema is committed (no unreviewed database change)
+        run: |
+          if [ -n "$(git status --porcelain android/app/schemas)" ]; then
+            git status --porcelain android/app/schemas
+            echo "::error::Room schema changed but android/app/schemas is not committed. Bump GLASS_DB_VERSION, add a Migration, commit the new schema JSON."
+            exit 1
+          fi
+
       - name: Upload Room schemas
         if: always()
         uses: actions/upload-artifact@v4
