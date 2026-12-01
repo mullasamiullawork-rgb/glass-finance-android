@@ -1,4 +1,4 @@
-// v3 data-safety tests: data from older versions carries over, the native copy is used when WebView storage
+// v4 data-safety tests: data from older versions carries over, the native copy is used when WebView storage
 // is gone, demo data never overwrites real data, automatic backups, restore, and stored-data migrations.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -59,11 +59,12 @@ function v2Ledger(merchant = "Chai with Rahul", savedAt = "2026-11-28T10:00:00.0
   };
 }
 
-test("v2 data in the app carries over to v3 untouched (and is upgraded, not replaced)", async () => {
+test("v2 data in the app carries over to v4 untouched (and is upgraded, not replaced)", async () => {
   const native = fakeNative();
   const w = boot({ storage: { "glassfinance.v1": JSON.stringify(v2Ledger()) }, native }); await tick();
   const d = w.GF.store.data;
-  assert.equal(d.schema, 3);
+  assert.equal(d.schema, 4);
+  assert.deepEqual(["assets","liabilities","investments","loans"].map(k => Array.isArray(d[k])), [true,true,true,true]);
   assert.equal(w.GF.store.freshInstall, false, "not treated as a fresh install");
   assert.equal(d.transactions.map((t) => t.merchant).sort().join("|"), "Allowance|Chai with Rahul");
   assert.equal(d.accounts.length, 1); assert.equal(d.budgets.length, 1); assert.equal(d.goals.length, 1); assert.equal(d.bills.length, 1);
@@ -71,10 +72,10 @@ test("v2 data in the app carries over to v3 untouched (and is upgraded, not repl
   assert.equal(d.settings.autoBackup, true); assert.equal(d.settings.backupToDocuments, true);
   assert.ok(!w.GF.store.hasSample(), "no demo data mixed in");
   // An untouched copy of the old format is kept before upgrading
-  assert.equal(JSON.parse(w.localStorage.getItem("glassfinance.v1.pre-v3")).schema, 2);
-  assert.equal(native.preMigrations.length, 1); assert.equal(native.preMigrations[0].label, "schema2-to-3");
+  assert.equal(JSON.parse(w.localStorage.getItem("glassfinance.v1.pre-v4")).schema, 2);
+  assert.equal(native.preMigrations.length, 1); assert.equal(native.preMigrations[0].label, "schema2-to-4");
   // …and written back to every store
-  assert.equal(JSON.parse(w.localStorage.getItem("glassfinance.v1")).schema, 3);
+  assert.equal(JSON.parse(w.localStorage.getItem("glassfinance.v1")).schema, 4);
 });
 
 test("when WebView storage is empty, the native database copy is loaded (no demo data, no overwrite)", async () => {
@@ -142,7 +143,7 @@ test("every change is saved to the native database and backed up automatically",
 });
 
 test("fresh start finds the newest backup with real data and restores it", async () => {
-  const demoOnly = JSON.stringify({ schema: 3, accounts: [{ id: "a", isSample: true }], transactions: [] });
+  const demoOnly = JSON.stringify({ schema: 4, accounts: [{ id: "a", isSample: true }], transactions: [] });
   const native = fakeNative({ backups: [
     { id: "internal:auto-2.json", source: "internal", name: "auto-2.json", modified: 3, size: 10, json: demoOnly },
     { id: "documents:7", source: "documents", name: "FinanceTracker-backup-2026-11-30.json", modified: 2, size: 10, json: JSON.stringify(v2Ledger("From backup")) },
@@ -157,7 +158,7 @@ test("fresh start finds the newest backup with real data and restores it", async
   await GF.persist.restore(found.obj);
   assert.ok(GF.store.data.transactions.some((t) => t.merchant === "From backup"));
   assert.ok(!GF.store.hasSample());
-  assert.equal(GF.store.data.schema, 3);
+  assert.equal(GF.store.data.schema, 4);
 });
 
 test("encrypted and plain backup files both restore; wrong password is reported", async () => {
@@ -192,7 +193,7 @@ test("save counter and app version are stamped on every save; settings show Back
   const r0 = w.GF.store.data.meta.rev;
   w.GF.store.setSettings({ name: "Sami" });
   assert.equal(w.GF.store.data.meta.rev, r0 + 1);
-  assert.equal(w.GF.store.data.meta.appVersion, "3.0");
+  assert.equal(w.GF.store.data.meta.appVersion, "4.0");
   w.location.hash = "#/settings"; w.GF.render();
   const html = w.document.getElementById("view").innerHTML;
   assert.match(html, /Backups &amp; updates/); assert.match(html, /Automatic backups/); assert.match(html, /Restore from a backup file/);
