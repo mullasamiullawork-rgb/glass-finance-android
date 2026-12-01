@@ -13,6 +13,7 @@ import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.samiulla.glassfinance.autotrack.core.*
 import com.samiulla.glassfinance.autotrack.data.AppStateEntity
+import com.samiulla.glassfinance.backup.LedgerBackups
 import com.samiulla.glassfinance.autotrack.data.DetectedTxEntity
 import com.samiulla.glassfinance.autotrack.data.MerchantRuleEntity
 import org.json.JSONArray
@@ -253,6 +254,41 @@ class AutoTrackPlugin : Plugin() {
     fun loadState(call: PluginCall) = bg(call) {
         val s = dao.state("ledger")
         call.resolve(JSObject().put("json", s?.json).put("updatedAt", s?.updatedAt ?: 0L))
+    }
+
+    private val backups by lazy { LedgerBackups(context) }
+
+    /** Automatic backup: hourly + daily snapshot in app storage, and (optionally) a daily copy in Documents/FinanceTracker. */
+    @PluginMethod
+    fun autoBackup(call: PluginCall) = bg(call) {
+        val json = call.getString("json") ?: return@bg call.reject("json required")
+        val f = backups.writeInternal(json)
+        val docs = if (call.getBoolean("documents", true) == true) backups.writeDocuments(json) else false
+        call.resolve(JSObject().put("internal", f.name).put("documents", docs).put("at", System.currentTimeMillis()))
+    }
+
+    /** Snapshot taken right before the stored data is upgraded to a newer format (kept until the user deletes the app). */
+    @PluginMethod
+    fun preMigrationBackup(call: PluginCall) = bg(call) {
+        val json = call.getString("json") ?: return@bg call.reject("json required")
+        val f = backups.writePreMigration(json, call.getString("label") ?: "upgrade")
+        call.resolve(JSObject().put("name", f.name))
+    }
+
+    @PluginMethod
+    fun listBackups(call: PluginCall) = bg(call) {
+        val arr = JSArray()
+        backups.list().forEach {
+            arr.put(JSObject().put("id", it.id).put("source", it.source).put("name", it.name).put("modified", it.modified).put("size", it.size))
+        }
+        call.resolve(JSObject().put("items", arr))
+    }
+
+    @PluginMethod
+    fun readBackup(call: PluginCall) = bg(call) {
+        val id = call.getString("id") ?: return@bg call.reject("id required")
+        val json = backups.read(id) ?: return@bg call.reject("Backup not found")
+        call.resolve(JSObject().put("json", json))
     }
 
     /** Deletes everything the automatic tracker stored (records, diagnostics, merchant rules). */

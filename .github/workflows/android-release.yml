@@ -66,9 +66,10 @@ jobs:
           GF_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           GF_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           GF_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          GF_VERSION_CODE: ${{ github.run_number }}
           GF_VERSION_NAME: ${{ steps.v.outputs.version }}
-        run: ./gradlew --no-daemon assembleRelease
+        run: |
+          export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
+          ./gradlew --no-daemon assembleRelease
 
       - name: Verify and rename APK
         run: |

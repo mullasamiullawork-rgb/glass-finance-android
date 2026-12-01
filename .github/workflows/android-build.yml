@@ -54,45 +54,30 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # A stable debug signing key, so each new debug APK installs as an update (no uninstall, no data loss).
-      # Order: DEBUG_KEYSTORE_BASE64 secret if you add one → cached key → generate once and cache it.
-      - name: Restore debug signing key
-        id: dks
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: glass-finance-debug-keystore-v1
+      # Signing: android/app/build.gradle signs every debug build with the committed key
+      # android/keystore/debug.keystore, so each new APK installs as an UPDATE (no uninstall, data kept).
+      # (v2 relied on a cached key that Gradle never actually used, so every build got a new random key.)
 
-      - name: Prepare debug signing key
-        env:
-          DKS: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          mkdir -p ~/.android
-          if [ -n "$DKS" ]; then echo "$DKS" | base64 -d > ~/.android/debug.keystore; echo "Using DEBUG_KEYSTORE_BASE64 secret";
-          elif [ -f ~/.android/debug.keystore ]; then echo "Using cached debug key";
-          else
-            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            echo "Generated a new debug key"
-          fi
-
-      - name: Save debug signing key
-        if: steps.dks.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: glass-finance-debug-keystore-v1
-
-      - name: Unit tests (notification parsers, reconciliation, categoriser)
+      - name: Unit tests (parsers, reconciliation, Room migrations, backups)
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      - name: Upload Room schemas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: android/app/schemas/
+          if-no-files-found: warn
+
+      # versionCode must only go up (v2 builds used 1..20). 30000 + run number keeps every v3+ build above them.
       - name: Build debug APK
         working-directory: android
-        env:
-          GF_VERSION_CODE: ${{ github.run_number }}
-          GF_VERSION_NAME: 2.0.${{ github.run_number }}-debug
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
+          export GF_VERSION_NAME="3.0.${{ github.run_number }}-debug"
+          echo "versionCode=$GF_VERSION_CODE versionName=$GF_VERSION_NAME"
+          ./gradlew --no-daemon assembleDebug
 
       - name: Verify APK exists
         run: |
@@ -100,6 +85,18 @@ jobs:
           test -f "$APK" || { echo "APK missing"; exit 1; }
           ls -la "$APK"
           unzip -l "$APK" | grep -q "classes.dex" && echo "APK looks valid"
+
+      # Guard against ever shipping an APK that can't update the previous one.
+      - name: Verify signing key and versionCode
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          EXPECTED="a4d562908912046c3aa1590c37996c13dcac5b7c25f36ca71d2740279c1507ab"
+          grep -qi "SHA-256 digest: $EXPECTED" certs.txt || { echo "::error::APK is not signed with the fixed debug key ($EXPECTED). Updates would fail and users would lose data."; exit 1; }
+          VC=$("$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          echo "versionCode=$VC"
+          [ "$VC" -gt 20 ] || { echo "::error::versionCode $VC is not higher than v2's (20)"; exit 1; }
 
       - name: Upload test reports
         if: always()
@@ -127,5 +124,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Finance Tracker (latest debug build #${{ github.run_number }})" \
-            --notes "Automatic debug build of ${GITHUB_SHA::7}. Download FinanceTracker-debug.apk on your phone and open it to install."
+            --title "Finance Tracker 3.0 (latest debug build #${{ github.run_number }})" \
+            --notes "Finance Tracker 3.0.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install. From v3 on, every build is signed with the same key, so it installs as an update and keeps all your data."

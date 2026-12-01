@@ -30,26 +30,8 @@
     }
   };
 
-  /* Durable copy of the ledger in the native Room database (survives WebView storage being cleared). */
-  let saveTimer = null;
-  GF.hooks.afterSave.push((data) => {
-    if (!N.AutoTrack) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => N.AutoTrack.saveState({ json: JSON.stringify(data) }).catch(() => {}), 400);
-  });
+  /* Durable storage, automatic backups and restore live in persist.js. */
   GF.hooks.boot = GF.hooks.boot || [];
-  GF.hooks.boot.unshift(async () => {
-    if (!N.AutoTrack) return;
-    try {
-      const local = localStorage.getItem(GF.KEY);
-      const r = await N.AutoTrack.loadState();
-      if (r && r.json) {
-        const native = JSON.parse(r.json);
-        const localUpdated = local ? JSON.parse(local).meta?.savedAt || "" : "";
-        if (!local || (native.meta?.savedAt || "") > localUpdated) { GF.store.data = null; localStorage.setItem(GF.KEY, r.json); GF.store.load(); }
-      }
-    } catch (e) {}
-  });
 
   /* Android back button: close sheet → go back → leave the app from Home. */
   if (N.App) {

@@ -1,14 +1,17 @@
 /* Finance Tracker — boot. Hooks for later phases:
+   GF.hooks.preload (fns run before the ledger loads, e.g. reading the native durable copy),
    GF.hooks.boot (fns run before first render, e.g. PIN lock; return a Promise to wait),
    GF.screen(name, def) to replace a More placeholder (goals, savings, bills, recurring, insights, assistant, search),
    GF.hooks.settingsSections, GF.hooks.moreItems, GF.hooks.afterSave, GF.hooks.afterTxSave, GF.migrations[n]. */
 (function () {
   const GF = window.GF;
   GF.hooks.boot = GF.hooks.boot || [];
+  GF.hooks.preload = GF.hooks.preload || []; // async fns run BEFORE the ledger is loaded (e.g. read the native copy)
   GF.hooks.afterTxSave = GF.hooks.afterTxSave || [];
   const TABS = [["home", "#/home", "home", "Home"], ["tx", "#/tx", "list", "Transactions"], ["budget", "#/budget", "pie", "Budget"], ["analytics", "#/analytics", "chart", "Analytics"], ["more", "#/more", "more", "More"]];
 
   async function boot() {
+    for (const f of GF.hooks.preload) { try { await f(); } catch (e) {} }
     GF.store.load();
     GF.hidden = !!GF.store.data.settings.hideBalances;
     GF.applyTheme();

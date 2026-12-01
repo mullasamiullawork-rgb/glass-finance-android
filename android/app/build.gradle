@@ -9,8 +9,10 @@ android {
         applicationId "com.samiulla.glassfinance"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode = Integer.parseInt(System.getenv("GF_VERSION_CODE") ?: "1")
-        versionName = (System.getenv("GF_VERSION_NAME") ?: "2.0.0")
+        // Must only ever go up, or Android refuses to install an update. v2 builds used 1..20;
+        // CI passes 30000 + run number for v3+, local builds use 30000.
+        versionCode = Integer.parseInt(System.getenv("GF_VERSION_CODE") ?: "30000")
+        versionName = (System.getenv("GF_VERSION_NAME") ?: "3.0.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -24,6 +26,15 @@ android {
     }
     testOptions { unitTests.returnDefaultValues = true; unitTests.includeAndroidResources = true }
     signingConfigs {
+        // One fixed debug key, committed at android/keystore/debug.keystore (standard android/android
+        // passwords). Every debug APK, from any machine or CI run, is signed with the same key, so a new
+        // build always installs as an update over the previous one and app data is kept.
+        debug {
+            storeFile file("../keystore/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
         release {
             def ks = System.getenv("GF_KEYSTORE_PATH")
             if (ks) {
@@ -35,6 +46,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             if (System.getenv("GF_KEYSTORE_PATH")) signingConfig signingConfigs.release
             minifyEnabled false
@@ -44,6 +58,11 @@ android {
 }
 
 kotlin { jvmToolchain(21) }
+
+// Room writes its schema JSON here; it is committed so every past schema can be migration-tested.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
 
 repositories {
     flatDir{

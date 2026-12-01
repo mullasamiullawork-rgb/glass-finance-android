@@ -11,6 +11,16 @@ A private, offline personal finance app for Android with a Liquid Glass–inspir
 ---
 
 
+## What's new in v3.0 — your data now survives every update
+- **Updates keep your data, always.** Every debug APK is now signed with one fixed key committed in the repo (`android/keystore/debug.keystore`), so a new version installs *over* the old one. (Until v2 each build was secretly signed with a brand-new key, so Android refused updates and the old app had to be uninstalled — which deleted everything.) CI now fails if an APK is ever signed with a different key.
+- **Version numbers only go up**: versionCode = 30000 + build number (v2 used 1–20), versionName `3.0.<build>`.
+- **Automatic backups**: after every change and on every launch — hourly + daily snapshots inside the app, plus one JSON file per day in **Documents/FinanceTracker** (stays even if the app is uninstalled; can be switched off).
+- **Restore offer**: if the app ever starts empty, it finds your newest backup and offers to restore it; otherwise it offers *Restore from a backup file* (.json, encrypted .gfbackup, or a Documents/FinanceTracker file).
+- **Settings → Backups & updates**: back up now, restore any automatic backup, restore from a file, what's new.
+- **Safer storage**: the ledger is saved to the app's database (Room) and localStorage on every change; on start the newest copy with real data wins, demo data can never overwrite real data, unreadable data is set aside instead of being replaced, and an untouched copy is kept before any data-format upgrade (data format v3).
+- **Google backup on**: Android's Google backup and phone-to-phone transfer now include the app's data.
+- Room schema is exported and committed (`android/app/schemas`), with a migration test that upgrades every past schema and checks no row is lost. Destructive migration is never used.
+
 ## What's new in v2.0
 - Renamed to **Finance Tracker** (same package `com.samiulla.glassfinance`, so it installs over v1 and keeps your data).
 - Bills and Recurring can repeat **every 3 months** or **every 6 months**; the bill form previews the next two due dates.
@@ -29,7 +39,11 @@ A private, offline personal finance app for Android with a Liquid Glass–inspir
 
 Alternative: every build is also attached as a zipped artifact on the **Actions** tab (sign-in required, download → unzip → install).
 
-> Updating: install the newer APK over the old one. Your data is kept. Debug builds are signed with one stable key kept in the Actions cache; if that cache ever expires (7 days with no builds), Android will refuse the update — back up first (Settings → Encrypted backup), uninstall, install, restore. Adding a `DEBUG_KEYSTORE_BASE64` secret makes the key permanent.
+> **Updating (v3 and later):** download the newer APK and install it over the old one — no uninstall. All data is kept.
+>
+> **One-time move from v2 → v3:** v2 builds were each signed with a different random key, so Android can't update v2 to v3 ("App not installed" / "conflicts with an existing package"). Do this once: in v2 open **Settings → Back up** (and/or **Encrypted backup**) and save the file somewhere safe (Downloads/Drive) → uninstall v2 → install v3 → on the welcome screen tap **Restore from a backup file** and pick that file. After this, updates never need an uninstall again.
+>
+> About the committed debug key: `android/keystore/debug.keystore` (store/key password `android`, alias `androiddebugkey`) is a **debug-only** key, committed on purpose so every build — CI or local — has the same signature. Anyone can build an APK with it, which is acceptable for a personal debug build installed from this repo's Releases page; for a public/Play release use the separate release key (below), which is never committed.
 
 ---
 
@@ -80,7 +94,7 @@ android/app/src/main/java/com/samiulla/glassfinance/
   autotrack/AutoTrackPlugin.kt               JS API: status, settings, list/update, diagnostics, statement import, UPI pay
 ```
 
-**Persistence:** the ledger lives in WebView storage *and* is mirrored to Room (`app_state`) after every change; on start the newer copy wins, so data survives WebView storage loss. Detected transactions live in Room and keep arriving while the UI is closed. Android cloud backup is disabled (`allowBackup=false`, data-extraction rules exclude everything) so financial data never leaves the device unless you export it.
+**Persistence (v3):** the ledger (JSON, data format `GF.SCHEMA` = 3) is written on every change to localStorage *and* the Room `app_state` table. Before loading, `persist.js` reads the Room copy; `GF.pickBest` chooses the copy with real data, saved most recently (demo data never wins, unreadable copies are parked under `glassfinance.v1.unreadable.*`). Older formats are upgraded by `GF.migrations[n]` after an untouched copy is saved (`glassfinance.v1.pre-v3` + a native `premigration-*.json`). `LedgerBackups.kt` keeps 12 hourly + 14 daily snapshots in `files/backups/` and (Android 10+) one file per day, last 7, in `Documents/FinanceTracker/`. Detected transactions live in Room and keep arriving while the UI is closed. Room: `exportSchema=true`, schemas committed in `android/app/schemas/`, explicit `MIGRATIONS` only (never destructive), `DbMigrationTest` upgrades every committed schema. Android backup is on (`allowBackup=true`, `backup_rules.xml` / `data_extraction_rules.xml` cover database, shared prefs, files and WebView storage) — note Google only restores it into an app signed with the same key.
 
 **Privacy:** no internet calls are made by the app; notification text is parsed in memory and never stored; no Accessibility Service, no SMS permission, no contacts, no location; UPI PINs, OTPs and passwords are never requested or stored. You can turn tracking off per app, delete all automatic-tracking data, or erase everything.
 
@@ -126,6 +140,9 @@ Add a payment app: append one line to `PaymentAppRegistry.apps` (and its package
 | 20 | Provisional → bank-verified reconciliation | `ReconcilerTest` |
 | — | Same-amount payments are **not** merged; different refs never merge; idempotent replay | `ReconcilerTest` |
 | — | Calculations, transfers, recurring idempotency, INR formatting, statement CSV | `tests/web`, in-app *Settings → Run self-test* |
+| — | v2 data carries over to v3; native copy used when WebView storage is empty; demo never overwrites real data; unreadable data kept; auto-backup on change; restore from newest backup / plain or encrypted file; migrations | `tests/web/persistence.test.mjs` |
+| — | Every committed Room schema upgrades to the current one with all rows kept; every version step has a migration | `DbMigrationTest` (Robolectric) |
+| — | Backup snapshots: hourly/daily rotation, pre-migration copies never pruned, safe file names | `LedgerBackupsTest` (Robolectric) |
 
 Real-device behaviour (exact notification wording on your phone, OEM background limits) can only be verified on the device: use **Automatic Tracking → Detection diagnostics → Test a notification format**.
 
@@ -133,7 +150,7 @@ Real-device behaviour (exact notification wording on your phone, OEM background 
 
 ## CI/CD
 
-- **`.github/workflows/android-build.yml`** — on push to `main`, pull requests and manual dispatch: web tests → build → `cap sync` → Kotlin unit tests → `assembleDebug` → verifies the APK → uploads it as an artifact and refreshes the **debug-latest** pre-release.
+- **`.github/workflows/android-build.yml`** — on push to `main`, pull requests and manual dispatch: web tests → build → `cap sync` → Kotlin unit tests → `assembleDebug` (versionCode 30000 + run number) → verifies the APK, **its signing key (must be the committed debug key) and versionCode** → uploads it as an artifact and refreshes the **debug-latest** pre-release.
 - **`.github/workflows/android-release.yml`** — on tags `v*.*.*` or manual dispatch: builds a **signed release APK** and attaches it to a GitHub Release.
 
 ### Release signing (one-time)
@@ -148,4 +165,6 @@ Create a keystore (on any computer or in Termux): `keytool -genkeypair -v -keyst
 - Notification wording differs by app version and bank; parsers cover common formats and will need new patterns over time (diagnostics shows what was ignored).
 - Account Aggregator sync is not connected (requires a regulated FIU partner).
 - Debug and release builds use different signing keys, so you can't update one with the other.
+- The Documents/FinanceTracker backups are plain JSON (readable by apps you grant file access to). Turn them off in *Settings → Backups & updates* if you prefer; use *Encrypted backup* for copies you share or upload.
+- After a full uninstall + reinstall, Android doesn't let the new install see the old install's files automatically — pick the file with *Restore from a backup file*.
 - Bill reminders are scheduled local notifications; the PIN is a local privacy lock, not encryption (Android's file-based encryption protects data at rest).

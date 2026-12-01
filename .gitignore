@@ -14,3 +14,5 @@ android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
 android/app/src/main/assets/capacitor.plugins.json
 android/capacitor-cordova-android-plugins/
+# Exception: the fixed DEBUG signing key is committed on purpose (debug builds only, standard android/android password).
+!android/keystore/debug.keystore

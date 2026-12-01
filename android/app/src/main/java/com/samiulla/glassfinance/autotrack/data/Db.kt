@@ -108,7 +108,16 @@ interface AutoDao {
 
 data class OutcomeCount(val outcome: String, val n: Int)
 
-@Database(entities = [DetectedTxEntity::class, DetectionLogEntity::class, MerchantRuleEntity::class, AppStateEntity::class], version = 1, exportSchema = false)
+/**
+ * Room schema version. Rules (financial data must never be dropped):
+ *  - Any change to an @Entity bumps this number AND adds a Migration(old, new) to [GlassDb.MIGRATIONS].
+ *  - The exported schema JSON in android/app/schemas/ is committed; CI fails if it changes without being committed.
+ *  - fallbackToDestructiveMigration is never used. A missing migration makes Room throw instead of wiping data.
+ *  - DbMigrationTest opens a database built from every committed schema and upgrades it to the current version.
+ */
+const val GLASS_DB_VERSION = 1
+
+@Database(entities = [DetectedTxEntity::class, DetectionLogEntity::class, MerchantRuleEntity::class, AppStateEntity::class], version = GLASS_DB_VERSION, exportSchema = true)
 abstract class GlassDb : RoomDatabase() {
     abstract fun dao(): AutoDao
 
@@ -116,12 +125,17 @@ abstract class GlassDb : RoomDatabase() {
         /** Add future migrations here, e.g. MIGRATION_1_2. Destructive migration is never enabled: financial data must not be dropped. */
         val MIGRATIONS: Array<Migration> = arrayOf()
 
+        /** Builder used by the app and by tests, so both open the database exactly the same way. */
+        fun builder(ctx: Context, name: String = DB_NAME): RoomDatabase.Builder<GlassDb> =
+            Room.databaseBuilder(ctx.applicationContext, GlassDb::class.java, name).addMigrations(*MIGRATIONS)
+
+        const val DB_NAME = "glass_finance.db"
+
         @Volatile private var instance: GlassDb? = null
         fun resetForTests() { instance?.close(); instance = null; allowMainThreadForTests = true }
         @Volatile var allowMainThreadForTests = false
         fun get(ctx: Context): GlassDb = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(ctx.applicationContext, GlassDb::class.java, "glass_finance.db")
-                .addMigrations(*MIGRATIONS)
+            instance ?: builder(ctx)
                 .apply { if (allowMainThreadForTests) allowMainThreadQueries() }
                 .build().also { instance = it }
         }

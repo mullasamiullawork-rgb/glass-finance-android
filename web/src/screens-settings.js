@@ -27,7 +27,7 @@
         ${GF.store.hasSample() ? row("Clear sample data", "Remove every demo item", "", "clearSample") : ""}
         ${row('<span class="exp">Erase all data</span>', "Start over with an empty app", "", "eraseAll")}
       </div>
-      <p class="tiny muted" style="text-align:center">${GF.store.persistent ? "Saved on this device only (localStorage)." : "⚠ Storage unavailable — changes are kept only until you close this tab."} Schema v${GF.SCHEMA}.</p>`;
+      <p class="tiny muted" style="text-align:center">${GF.native && GF.native.AutoTrack ? "Saved on this phone in the app's database, with automatic backups. Updates keep your data." : GF.store.persistent ? "Saved in this browser only (localStorage)." : "⚠ Storage unavailable — changes are kept only until you close this tab."} Version ${GF.VERSION} · data format v${GF.SCHEMA}.</p>`;
     },
     mount(root) {
       $("#st-name", root).onchange = (e) => { GF.store.setSettings({ name: e.target.value.trim() }); GF.toast("Name saved"); };
@@ -181,7 +181,7 @@
   };
 
   GF.acts.eraseAll = async () => {
-    if (await GF.confirm({ title: "Erase all data?", msg: "Every account, transaction, budget, goal, bill and recurring item on this device is deleted. Back up first if you might need it.", ok: "Erase everything", danger: true, typed: "DELETE" })) {
+    if (await GF.confirm({ title: "Erase all data?", msg: "Every account, transaction, budget, goal, bill and recurring item in the app is deleted. Automatic backups are kept, so you can still restore from Settings → Backups & updates.", ok: "Erase everything", danger: true, typed: "DELETE" })) {
       GF.store.eraseAll(); GF.toast("All data erased"); GF.go("#/home");
     }
   };

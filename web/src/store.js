@@ -2,8 +2,9 @@
 (function () {
   const GF = (window.GF = window.GF || {});
   GF.hooks = GF.hooks || { afterSave: [], beforeRender: [], screens: {}, moreItems: [] };
-  const KEY = "glassfinance.v1";
-  const SCHEMA = 2;
+  const KEY = "glassfinance.v1"; // localStorage key. Never renamed: older versions stored the ledger here.
+  const SCHEMA = 3; // stored-data format. Only goes up; GF.migrations[n] upgrades n-1 → n without dropping anything.
+  GF.VERSION = "3.0";
   const COLLECTIONS = ["accounts", "categories", "transactions", "budgets", "goals", "recurring", "bills"];
   GF.COLLECTIONS = COLLECTIONS;
 
@@ -37,8 +38,8 @@
       goals: [],
       recurring: [],
       bills: [],
-      settings: { name: "Sami", theme: "system", haptics: true, hideBalances: false, currency: "INR", pin: null },
-      meta: { created: new Date().toISOString(), sampleBannerDismissed: false, seeded: false },
+      settings: { name: "Sami", theme: "system", haptics: true, hideBalances: false, currency: "INR", pin: null, autoBackup: true, backupToDocuments: true },
+      meta: { created: new Date().toISOString(), sampleBannerDismissed: false, seeded: false, rev: 0 },
     };
   }
   GF.emptyData = emptyData;
@@ -54,7 +55,35 @@
     { id: "cat_received", name: "Money received", icon: "📥", kind: "income", color: "#059669" },
     { id: "cat_refunds", name: "Refunds", icon: "↩️", kind: "income", color: "#7c3aed" },
   ];
+  /** True when the ledger holds anything the user made (not just the demo data). */
+  const USER_COLLECTIONS = ["accounts", "transactions", "budgets", "goals", "recurring", "bills"];
+  GF.hasUserData = (d) => !!d && typeof d === "object" && USER_COLLECTIONS.some((c) => Array.isArray(d[c]) && d[c].some((x) => x && !x.isSample));
+  GF.countUserData = (d) => ({ transactions: (d.transactions || []).filter((x) => !x.isSample).length, accounts: (d.accounts || []).filter((x) => !x.isSample).length });
+
+  /** Picks the copy to load when there are several (localStorage, native database, …): real user data beats
+      demo data, then the most recently saved, then the highest save counter. */
+  GF.pickBest = (cands) => {
+    const score = (c) => [GF.hasUserData(c.obj) ? 1 : 0, (c.obj.meta && c.obj.meta.savedAt) || "", (c.obj.meta && c.obj.meta.rev) || 0];
+    let best = null;
+    for (const c of cands) {
+      if (!best) { best = c; continue; }
+      const a = score(c), b = score(best);
+      if (a[0] !== b[0] ? a[0] > b[0] : a[1] !== b[1] ? a[1] > b[1] : a[2] > b[2]) best = c;
+    }
+    return best;
+  };
+  const looksLikeLedger = (o) => !!o && typeof o === "object" && !Array.isArray(o) && Array.isArray(o.transactions);
+
   GF.migrations[2] = (d) => { (d.categories || []).length && GF.EXTRA_CATEGORIES.forEach((c) => { if (!d.categories.some((x) => x.id === c.id)) d.categories.push({ ...c }); }); return d; };
+  // v3: save counter + backup settings. Purely additive.
+  GF.migrations[3] = (d) => {
+    d.meta = d.meta || {};
+    if (typeof d.meta.rev !== "number") d.meta.rev = 0;
+    d.settings = d.settings || {};
+    if (d.settings.autoBackup === undefined) d.settings.autoBackup = true;
+    if (d.settings.backupToDocuments === undefined) d.settings.backupToDocuments = true;
+    return d;
+  };
   function migrate(d) {
     while ((d.schema || 0) < SCHEMA) {
       const next = (d.schema || 0) + 1;
@@ -73,6 +102,12 @@
     persistent: true,
     data: null,
     listeners: [],
+    /** Extra copies of the ledger found before load (e.g. the native database). Filled by GF.hooks.preload. */
+    sources: [],
+    addSource(name, raw) { if (raw) this.sources.push({ name, raw }); },
+    freshInstall: false,
+    loadedFrom: null,
+    preMigration: null,
     load() {
       let raw = null;
       try {
@@ -83,23 +118,50 @@
       } catch (e) {
         this.persistent = false;
       }
-      if (raw) {
-        try { this.data = migrate(JSON.parse(raw)); } catch (e) { this.data = null; }
+      const cands = [];
+      for (const s of [{ name: "local", raw }, ...this.sources]) {
+        if (!s.raw) continue;
+        try {
+          const obj = typeof s.raw === "string" ? JSON.parse(s.raw) : s.raw;
+          if (looksLikeLedger(obj)) cands.push({ name: s.name, obj });
+          else this.keepUnreadable(s);
+        } catch (e) { this.keepUnreadable(s); }
+      }
+      this.sources = [];
+      const best = GF.pickBest(cands);
+      this.data = null;
+      if (best) {
+        const from = typeof best.obj.schema === "number" ? best.obj.schema : 0;
+        if (from < SCHEMA) {
+          // Keep an untouched copy of the old format before upgrading it.
+          const json = JSON.stringify(best.obj);
+          this.preMigration = { from, to: SCHEMA, json };
+          try { localStorage.setItem(KEY + ".pre-v" + SCHEMA, json); } catch (e) {}
+        }
+        try { this.data = migrate(best.obj); this.loadedFrom = best.name; } catch (e) { this.keepUnreadable({ name: best.name, raw: JSON.stringify(best.obj) }); this.data = null; }
       }
       if (!this.data) {
         this.data = emptyData();
         if (GF.seed) GF.seed(this.data);
         this.data.meta.seeded = true;
-        this.save(true);
+        this.freshInstall = true;
+        this.loadedFrom = "new";
       }
+      this.save(true); // writes the chosen copy back everywhere, so all copies agree
       return this.data;
+    },
+    /** Never overwrite data we couldn't read: park it under its own key instead. */
+    keepUnreadable(s) {
+      try { localStorage.setItem(KEY + ".unreadable." + s.name + "." + Date.now(), typeof s.raw === "string" ? s.raw : JSON.stringify(s.raw)); } catch (e) {}
     },
     save(silent) {
       this.data.meta.savedAt = new Date().toISOString();
+      this.data.meta.rev = (this.data.meta.rev || 0) + 1;
+      this.data.meta.appVersion = GF.VERSION;
       if (this.persistent) {
         try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { this.persistent = false; }
       }
-      GF.hooks.afterSave.forEach((f) => f(this.data));
+      GF.hooks.afterSave.forEach((f) => { try { f(this.data); } catch (e) {} });
       if (!silent) this.listeners.forEach((f) => f());
     },
     subscribe(f) { this.listeners.push(f); },
@@ -154,7 +216,7 @@
     validate(d) {
       if (!d || typeof d !== "object") return "Not a JSON object.";
       if (typeof d.schema !== "number") return "Missing schema version.";
-      if (d.schema > SCHEMA) return "Backup is from a newer version of Finance Tracker.";
+      if (d.schema > SCHEMA) return "Backup is from a newer version of Finance Tracker. Update the app first.";
       for (const c of ["accounts", "transactions"]) if (!Array.isArray(d[c])) return "Missing " + c + ".";
       for (const t of d.transactions) {
         if (!t.id || !["income", "expense", "transfer"].includes(t.type) || !Number.isInteger(t.amount)) return "A transaction is malformed (" + (t.id || "no id") + ").";

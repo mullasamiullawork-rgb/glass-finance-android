@@ -1,0 +1,219 @@
+/* Finance Tracker — keeps your data safe across app updates.
+   - Before the ledger loads, the copy in the native database is read and compared with localStorage;
+     the copy with real data, saved most recently, wins (demo data never beats real data).
+   - Every change is written to localStorage AND the native database, then an automatic backup is made
+     (app storage: hourly + daily snapshots; Documents/FinanceTracker: one file per day).
+   - Old data is upgraded with GF.migrations and an untouched copy is kept first (pre-migration backup).
+   - On a fresh/empty start, the newest backup with your data is offered for restore, or a backup file can be picked.
+   Nothing here deletes data on an update or a version change. */
+(function () {
+  const GF = window.GF, esc = GF.esc, $ = GF.$;
+  GF.hooks.preload = GF.hooks.preload || [];
+  GF.hooks.boot = GF.hooks.boot || [];
+  GF.hooks.appState = GF.hooks.appState || [];
+  GF.hooks.settingsSections = GF.hooks.settingsSections || [];
+  const AT = () => GF.native && GF.native.AutoTrack;
+  const LAST_KEY = "glassfinance.lastBackup";
+  const P = (GF.persist = { nativeReadOk: false, nativeHadUserData: false, lastBackup: null, backupError: null });
+  try { P.lastBackup = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (e) {}
+
+  P.describe = (obj) => { const c = GF.countUserData(obj); return `${c.transactions} transaction${c.transactions === 1 ? "" : "s"} and ${c.accounts} account${c.accounts === 1 ? "" : "s"}`; };
+  P.when = (ms) => new Date(ms).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+  /** Newest readable backup that holds real user data. `read(item)` returns its JSON text. */
+  P.chooseRestore = async (items, read) => {
+    for (const it of (items || []).slice(0, 12)) {
+      try {
+        const obj = JSON.parse(await read(it));
+        if (GF.hasUserData(obj) && !GF.store.validate(obj)) return { item: it, obj };
+      } catch (e) {}
+    }
+    return null;
+  };
+
+  /** A backup file's text → ledger object. Handles plain JSON and password-encrypted .gfbackup files. */
+  P.parseBackupText = async (text, askPass = GF.askPass) => {
+    let j;
+    try { j = JSON.parse(text); } catch (e) { throw new Error("That file isn't a Finance Tracker backup."); }
+    if (j && j.format === "glassfinance-encrypted") {
+      const pass = askPass ? await askPass("Backup password") : null;
+      if (!pass) return null;
+      try { return await GF.decryptBackup(text, pass); } catch (e) { throw new Error("Wrong password or damaged file."); }
+    }
+    return j;
+  };
+
+  /* 1. Read the native copy before the ledger loads. */
+  GF.hooks.preload.push(async () => {
+    if (!AT()) return;
+    try {
+      const r = await AT().loadState();
+      P.nativeReadOk = true;
+      if (r && r.json) {
+        GF.store.addSource("native", r.json);
+        try { P.nativeHadUserData = GF.hasUserData(JSON.parse(r.json)); } catch (e) {}
+      }
+    } catch (e) { P.nativeReadOk = false; }
+  });
+
+  /* 2. Write every change to the native database, then make an automatic backup. */
+  let stateTimer = null, backupTimer = null;
+  const writeState = () => {
+    clearTimeout(stateTimer); stateTimer = null;
+    const d = GF.store.data;
+    if (!AT() || !d) return;
+    // Never replace real data (or a copy we couldn't read) with demo data.
+    if (!GF.hasUserData(d) && (P.nativeHadUserData || !P.nativeReadOk)) return;
+    const real = GF.hasUserData(d);
+    AT().saveState({ json: JSON.stringify(d) }).then(() => { if (real) P.nativeHadUserData = true; }).catch(() => {});
+  };
+  P.backupNow = async ({ force } = {}) => {
+    clearTimeout(backupTimer); backupTimer = null;
+    const d = GF.store.data;
+    if (!AT() || !d || !GF.hasUserData(d)) return null; // demo data is never backed up over your backups
+    if (!force && d.settings.autoBackup === false) return null;
+    try {
+      const r = await AT().autoBackup({ json: JSON.stringify(d), documents: d.settings.backupToDocuments !== false });
+      P.lastBackup = { at: r.at || Date.now(), documents: !!r.documents, file: r.internal };
+      P.backupError = null;
+      try { localStorage.setItem(LAST_KEY, JSON.stringify(P.lastBackup)); } catch (e) {}
+      return P.lastBackup;
+    } catch (e) { P.backupError = String((e && e.message) || e); return null; }
+  };
+  GF.hooks.afterSave.push(() => {
+    if (!AT()) return;
+    clearTimeout(stateTimer); stateTimer = setTimeout(writeState, 300);
+    clearTimeout(backupTimer); backupTimer = setTimeout(() => P.backupNow(), 4000);
+  });
+  P.flush = () => { if (stateTimer) writeState(); if (backupTimer) P.backupNow(); };
+  GF.hooks.appState.push((active) => { if (!active) P.flush(); });
+
+  /* 3. Restore. */
+  P.restore = async (obj) => {
+    if (GF.hasUserData(GF.store.data)) await P.backupNow({ force: true }); // keep what's there now, just in case
+    GF.store.replaceAll(obj);
+    GF.applyTheme();
+    GF.toast("Your data is back");
+    P.backupNow();
+  };
+  P.restoreFromFile = async () => {
+    const f = await GF.readFile(".gfbackup,.json,application/octet-stream,application/json");
+    if (!f) return;
+    let obj;
+    try { obj = await P.parseBackupText(f.text); } catch (e) { return GF.toast(e.message); }
+    if (!obj) return;
+    const err = GF.store.validate(obj);
+    if (err) return GF.sheet({ title: "Can't restore", body: `<div class="errbox">${esc(err)}</div><p class="muted small">Pick a file made with Back up, Encrypted backup, or an automatic backup from Documents/FinanceTracker.</p>` });
+    if (await GF.confirm({ title: "Restore this backup?", msg: `It has ${esc(P.describe(obj))}. The data now in the app is replaced (a backup of it is kept first).`, ok: "Restore" })) await P.restore(obj);
+  };
+  P.pickAutoBackup = async () => {
+    if (!AT()) return GF.toast("Automatic backups are made by the Android app");
+    let items = [];
+    try { items = (await AT().listBackups()).items || []; } catch (e) {}
+    if (!items.length) return GF.sheet({ title: "No automatic backups yet", body: `<p class="muted">A backup is made a few seconds after every change and each time you open the app. You can still restore from a file.</p><button class="btn primary block" id="pb-file">Restore from a backup file</button>`, mount(el) { $("#pb-file", el).onclick = () => GF.closeAll(() => P.restoreFromFile()); } });
+    const label = (it) => (it.source === "documents" ? "Documents/FinanceTracker · " : it.name.startsWith("premigration") ? "Before upgrade · " : it.name.startsWith("daily") ? "Daily · " : "Hourly · ") + P.when(it.modified);
+    GF.sheet({
+      title: "Automatic backups",
+      body: `<p class="tiny muted">Newest first. Tap one to restore it.</p><div class="list glass">${items.slice(0, 30).map((it, i) => `<button class="item" data-i="${i}"><span class="meta"><span class="t">${esc(label(it))}</span><span class="s">${Math.max(1, Math.round(it.size / 1024))} KB</span></span></button>`).join("")}</div>`,
+      mount(el) {
+        el.querySelectorAll("[data-i]").forEach((b) => (b.onclick = async () => {
+          const it = items[Number(b.dataset.i)];
+          let obj;
+          try { obj = JSON.parse((await AT().readBackup({ id: it.id })).json); } catch (e) { return GF.toast("That backup couldn't be read"); }
+          const err = GF.store.validate(obj);
+          if (err) return GF.toast(err);
+          GF.closeAll(async () => {
+            if (await GF.confirm({ title: "Restore this backup?", msg: `${esc(label(it))}: ${esc(P.describe(obj))}. The data now in the app is replaced (a backup of it is kept first).`, ok: "Restore" })) await P.restore(obj);
+          });
+        }));
+      },
+    });
+  };
+
+  /** Fresh or empty start: offer the newest backup with your data, or a backup file. */
+  P.offerRestore = async () => {
+    let found = null;
+    if (AT()) {
+      try {
+        const items = (await AT().listBackups()).items || [];
+        found = await P.chooseRestore(items, async (it) => (await AT().readBackup({ id: it.id })).json);
+      } catch (e) {}
+    }
+    if (found) {
+      const ok = await GF.confirm({ title: "Restore your data?", msg: `Finance Tracker found a backup from ${esc(P.when(found.item.modified))} with ${esc(P.describe(found.obj))}. Restore it now?`, ok: "Restore my data" });
+      if (ok) await P.restore(found.obj);
+      return;
+    }
+    GF.sheet({
+      title: "Welcome to Finance Tracker " + GF.VERSION,
+      body: `<p class="muted">Updating from an older version and your data isn't here? Restore the backup file you saved — a <b>.json</b> from Back up, a <b>.gfbackup</b> encrypted backup, or a file from <b>Documents/FinanceTracker</b>.</p>
+        <p class="tiny muted">From now on your data carries over to every new version automatically, and backups are made for you.</p>
+        <button class="btn primary block" id="wl-file">Restore from a backup file</button>
+        <button class="btn block" id="wl-new" style="margin-top:8px">Start fresh</button>`,
+      mount(el) {
+        $("#wl-file", el).onclick = () => GF.closeAll(() => P.restoreFromFile());
+        $("#wl-new", el).onclick = () => GF.closeSheet();
+      },
+    });
+  };
+
+  /* 4. What's new. */
+  P.WHATS_NEW = [
+    ["🔒", "Your data now carries over to every new version", "Updates install over the old app and keep everything. The app is always signed with the same key now."],
+    ["💾", "Automatic backups", "A backup is made after every change and each time you open the app: hourly and daily copies inside the app, plus one file a day in Documents/FinanceTracker."],
+    ["♻️", "Easy restore", "If the app ever starts empty, it offers to bring back your latest backup. Settings → Backups & updates lets you restore any backup or a file."],
+    ["☁️", "Google backup", "Your data is included in Android's Google backup and phone-to-phone transfer."],
+    ["🛡️", "Safer upgrades", "Before your data is upgraded to a newer format, an untouched copy is saved first."],
+  ];
+  P.showWhatsNew = (markSeen) => {
+    GF.sheet({
+      title: "What's new in " + GF.VERSION,
+      body: `<div class="list glass">${P.WHATS_NEW.map(([ic, t, s]) => `<div class="item"><span class="meta"><span class="t">${ic} ${esc(t)}</span><span class="s">${esc(s)}</span></span></div>`).join("")}</div><button class="btn primary block" id="wn-ok" style="margin-top:12px">Got it</button>`,
+      mount(el) { $("#wn-ok", el).onclick = () => GF.closeSheet(); },
+    });
+    if (markSeen && GF.store.data.meta.whatsNewSeen !== GF.VERSION) { GF.store.data.meta.whatsNewSeen = GF.VERSION; GF.store.save(true); }
+  };
+
+  /* 5. On launch. First (before the PIN lock): keep an untouched pre-upgrade copy and make a fresh backup. */
+  GF.hooks.boot.unshift(async () => {
+    const s = GF.store;
+    if (AT() && s.preMigration) {
+      const pm = s.preMigration;
+      s.preMigration = null;
+      AT().preMigrationBackup({ json: pm.json, label: `schema${pm.from}-to-${pm.to}` }).catch(() => {});
+    }
+    if (AT() && !s.freshInstall) P.backupNow();
+  });
+  /* Then (after unlock): offer a restore on an empty start, or show what's new once per version. */
+  GF.hooks.boot.push(async () => {
+    const s = GF.store;
+    if (s.freshInstall) {
+      s.data.meta.whatsNewSeen = GF.VERSION; s.save(true);
+      if (AT()) setTimeout(() => P.offerRestore(), 700);
+      return;
+    }
+    if (GF.hasUserData(s.data) && s.data.meta.whatsNewSeen !== GF.VERSION) setTimeout(() => P.showWhatsNew(true), 900);
+  });
+
+  /* 6. Settings → Backups & updates. */
+  const tog = (k, on, label) => `<button class="toggle" role="switch" data-act="persistToggle" data-k="${k}" aria-checked="${on}" aria-label="${label}"></button>`;
+  const row = (title, sub, right, act) => `<${act ? `button data-act="${act}"` : "div"} class="item"><span class="meta"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ""}</span>${right || (act ? `<span class="chev">${GF.icon("chev")}</span>` : "")}</${act ? "button" : "div"}>`;
+  GF.hooks.settingsSections.push(() => {
+    const st = GF.store.data.settings, lb = P.lastBackup;
+    const last = !AT() ? "Made by the Android app" : P.backupError ? "⚠ Last backup failed: " + esc(P.backupError) : lb ? "Last backup " + P.when(lb.at) + (lb.documents ? " · also in Documents" : "") : "No backup yet — made after your next change";
+    return `<h2 class="h2">Backups & updates</h2><div class="list glass">
+      ${AT() ? row("Automatic backups", last, tog("autoBackup", st.autoBackup !== false, "Automatic backups")) : ""}
+      ${AT() ? row("Also save in Documents", "Documents/FinanceTracker · stays even if the app is uninstalled", tog("backupToDocuments", st.backupToDocuments !== false, "Also save in Documents")) : ""}
+      ${AT() ? row("Back up now", "", "", "persistBackupNow") : ""}
+      ${AT() ? row("Restore an automatic backup", "Hourly, daily and before-upgrade copies", "", "persistPick") : ""}
+      ${row("Restore from a backup file", ".json, .gfbackup or a Documents/FinanceTracker file", "", "persistFile")}
+      ${row("What's new in " + GF.VERSION, "", "", "whatsNew")}
+    </div>`;
+  });
+  GF.acts = GF.acts || {};
+  GF.acts.persistToggle = (el) => { const k = el.dataset.k; GF.store.setSettings({ [k]: GF.store.data.settings[k] === false }); GF.haptic && GF.haptic(); };
+  GF.acts.persistBackupNow = async () => { const r = await P.backupNow({ force: true }); GF.toast(r ? "Backed up" + (r.documents ? " · also in Documents/FinanceTracker" : "") : P.backupError ? "Backup failed: " + P.backupError : "Nothing of yours to back up yet"); GF.render(); };
+  GF.acts.persistPick = () => P.pickAutoBackup();
+  GF.acts.persistFile = () => P.restoreFromFile();
+  GF.acts.whatsNew = () => P.showWhatsNew(true);
+})();
