@@ -1,12 +1,8 @@
 package com.samiulla.glassfinance.market
 
 import android.util.Log
-import com.getcapacitor.JSArray
-import com.getcapacitor.JSObject
-import com.getcapacitor.Plugin
-import com.getcapacitor.PluginCall
+import com.getcapacitor.*
 import com.getcapacitor.annotation.CapacitorPlugin
-import com.getcapacitor.annotation.PluginMethod
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -85,9 +81,9 @@ class MarketDataPlugin : Plugin() {
 
     @PluginMethod
     fun fetchChart(call: PluginCall) = bg(call) {
-        val symbol = call.getString("symbol", "").trim()
-        val range = call.getString("range", "1mo")
-        val interval = call.getString("interval", "1d")
+        val symbol = (call.getString("symbol") ?: "").trim()
+        val range = call.getString("range") ?: "1mo"
+        val interval = call.getString("interval") ?: "1d"
         if (symbol.isEmpty()) { call.resolve(errResult("missing symbol")); return@bg }
         try {
             val q = MarketParser.parseChart(fetchJson(chartUrl(symbol, range, interval)))
@@ -100,8 +96,8 @@ class MarketDataPlugin : Plugin() {
     @PluginMethod
     fun fetchMany(call: PluginCall) = bg(call) {
         val arr = call.getArray("symbols") ?: JSArray()
-        val range = call.getString("range", "5d")
-        val interval = call.getString("interval", "15m")
+        val range = call.getString("range") ?: "5d"
+        val interval = call.getString("interval") ?: "15m"
         val results = JSObject()
         for (i in 0 until arr.length()) {
             val sym = arr.optString(i).trim()
@@ -119,7 +115,7 @@ class MarketDataPlugin : Plugin() {
 
     @PluginMethod
     fun search(call: PluginCall) = bg(call) {
-        val q = call.getString("query", "").trim()
+        val q = (call.getString("query") ?: "").trim()
         if (q.isEmpty()) { call.resolve(JSObject().put("results", JSArray())); return@bg }
         try {
             val url = "https://query2.finance.yahoo.com/v1/finance/search?q=" +
