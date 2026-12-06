@@ -10,6 +10,24 @@ A private, offline personal finance app for Android with a Liquid Glass–inspir
 
 ---
 
+---
+
+## What's new in v5.0 — live market prices (NSE/BSE)
+
+- **Automatic stock prices.** Add a holding's exchange symbol (e.g. RELIANCE on NSE, TCS on BSE) and the app fetches prices itself — no manual updates, no fake numbers. Prices come from **Yahoo Finance** (free, no API key) through a native Android plugin, so nothing keyed sits in the web code.
+- **Honest labels, always.** Every price is labelled: *Delayed · Yahoo* (Yahoo free quotes are typically ~15 min behind the exchange, not tick-by-tick), *Cached price* (last good fetch, kept when the network or provider fails), or *Manual/Override*. The Investments screen shows market hours (Mon–Fri 09:15–15:30 IST) and the last refresh time.
+- **Portfolio dashboard**: total value, invested capital, unrealised + realised P/L, return %, today's gain/loss, allocation by asset type, growth chart, and per-holding charts (1D/1W/1M/3M/6M/1Y/ALL).
+- **Buy / sell / dividend recording** with average-cost realised P&L (dividends are income, never cost), plus a **watchlist** for symbols you follow without owning.
+- **Financial health score (0–100)** computed only from your own stored data: savings rate, cash buffer, debt load, diversification.
+- **Morphing Liquid Glass bottom nav**: the active tab is a glass pill that springs between Home, Transactions, Budget, Analytics and More.
+- **Data format v5** adds investment transactions, the watchlist and the price cache. The upgrade is additive — all v4 data carries over untouched, with an untouched pre-upgrade copy kept first, as always.
+
+### How live prices work (and their limits)
+- Provider: Yahoo Finance chart API (`query2.finance.yahoo.com`), called from Kotlin — the WebView never calls it directly. No API key is needed or stored.
+- Symbols: NSE → `RELIANCE.NS`, BSE → `TCS.BO`. Mutual funds, gold and other assets stay manual/imported (labelled as such). Most NSE/BSE ETFs can link like stocks.
+- Refresh happens when you open Investments / a holding / the watchlist, throttled to once per 15 minutes, plus a manual Refresh button. There is no background sync, so prices do not update while the app is closed.
+- Outside market hours the chart ends at the last close. If Yahoo rate-limits (429) or is unreachable, the app keeps the last cached price and says so.
+- **Bringing your own key (future):** the provider sits behind one native plugin (`MarketData`). To switch providers, replace that plugin's URL/key handling — no screen changes needed. The app never falls back to invented prices.
 
 ## What's new in v3.0 — your data now survives every update
 - **Updates keep your data, always.** Every debug APK is now signed with one fixed key committed in the repo (`android/keystore/debug.keystore`), so a new version installs *over* the old one. (Until v2 each build was secretly signed with a brand-new key, so Android refused updates and the old app had to be uninstalled — which deleted everything.) CI now fails if an APK is ever signed with a different key.

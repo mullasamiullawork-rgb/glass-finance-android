@@ -264,3 +264,31 @@ button.item:active,a.item:active{background:var(--glass-3);transition-duration:.
 @media (max-width:360px){.quick{gap:6px}.qa{min-height:68px;font-size:11.5px}.hero .big{font-size:38px}}
 .item .s{display:block}.item .meta{display:flex;flex-direction:column;gap:2px}
 .swipe .item{z-index:1;background:linear-gradient(var(--glass-2),var(--glass-2)),var(--bg)}.swipe .acts{z-index:0}
+/* ============ v5: morphing Liquid Glass bottom nav + market UI ============ */
+.tabbar{overflow:visible}
+.tab-pill{position:absolute;top:6px;bottom:6px;border-radius:999px;pointer-events:none;z-index:0;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,var(--accent-2) 14%,transparent));
+  box-shadow:inset 0 1px 0 var(--edge),0 4px 14px color-mix(in srgb,var(--accent) 25%,transparent);
+  transition:transform .42s cubic-bezier(.34,1.45,.64,1),width .42s cubic-bezier(.34,1.45,.64,1);will-change:transform,width}
+.tabbar a{position:relative;z-index:1}
+.tabbar a[aria-current=page]{background:transparent;box-shadow:none;color:var(--accent)}
+.tabbar a{transition:transform .35s var(--spring),color .25s var(--ease)}
+.tabbar a:active{transform:scale(.9)}
+/* skeleton loading */
+.skel{border-radius:14px;background:linear-gradient(100deg,var(--glass-3) 40%,var(--glass-2) 50%,var(--glass-3) 60%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+/* charts */
+.chart{width:100%;display:block}
+.chartbox svg{max-width:100%}
+.seg{display:flex;background:var(--glass-3);border-radius:999px;padding:3px;gap:2px;overflow-x:auto}
+.seg button{flex:1;min-height:38px;padding:0 12px;border-radius:999px;font-weight:600;font-size:13px;color:var(--text2);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--glass-2);color:var(--accent);box-shadow:var(--shadow)}
+/* screen enter: slide + fade, staggered children already in .view */
+.view{animation:viewin .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes viewin{from{opacity:0;transform:translate3d(0,8px,0)}}
+@media (prefers-reduced-motion:reduce){
+  .view,.tab-pill,.skel{animation:none!important;transition:none!important}
+  .tabbar a[aria-current=page] svg{transform:none}
+}
+/* dark hero big value readability */
+:root[data-theme=dark] .hero .big{background:linear-gradient(120deg,#fff 30%,#9aa7ff 140%);-webkit-background-clip:text;background-clip:text}

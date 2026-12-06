@@ -9,10 +9,12 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import com.samiulla.glassfinance.autotrack.AutoTrackRepository
 import com.samiulla.glassfinance.autotrack.PaymentNotificationListener
+import com.samiulla.glassfinance.market.MarketDataPlugin
 
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(AutoTrackPlugin::class.java)
+        registerPlugin(MarketDataPlugin::class.java)
         super.onCreate(savedInstanceState)
         // Financial screens are kept out of screenshots and the recent-apps preview.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)

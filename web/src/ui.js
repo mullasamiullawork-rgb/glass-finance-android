@@ -246,6 +246,7 @@
     lastRoute = key;
     const tab = def.tab || "more";
     $$(".tabbar a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));
+    if (GF.hooks.afterRender) GF.hooks.afterRender.forEach((f) => { try { f(name, tab); } catch (e) {} });
     document.title = (def.title ? def.title(param) + " · " : "") + "Finance Tracker";
     $("#storebanner").hidden = GF.store.persistent;
   };

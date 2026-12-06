@@ -1,6 +1,6 @@
 {
   "name": "glass-finance-android",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "description": "Finance Tracker - personal finance app for Android with automatic UPI tracking",
   "scripts": {

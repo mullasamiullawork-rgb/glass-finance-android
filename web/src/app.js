@@ -15,7 +15,17 @@
     GF.store.load();
     GF.hidden = !!GF.store.data.settings.hideBalances;
     GF.applyTheme();
-    document.getElementById("tabbar").innerHTML = TABS.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}">${GF.icon(ic)}<span>${l}</span></a>`).join("");
+    document.getElementById("tabbar").innerHTML = `<span class="tab-pill" aria-hidden="true"></span>` + TABS.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}">${GF.icon(ic)}<span>${l}</span></a>`).join("");
+    // Morphing indicator: a glass pill that springs to the active tab.
+    GF.hooks.afterRender = GF.hooks.afterRender || [];
+    GF.hooks.afterRender.push(() => {
+      const bar = document.getElementById("tabbar"), pill = bar && bar.querySelector(".tab-pill");
+      const act = bar && bar.querySelector('a[aria-current="page"]');
+      if (!bar || !pill || !act) return;
+      pill.style.width = act.offsetWidth + "px";
+      pill.style.transform = `translateX(${act.offsetLeft}px)`;
+    });
+    window.addEventListener("resize", () => { const f = GF.hooks.afterRender; f && f.forEach((x) => x()); });
     document.getElementById("fab").innerHTML = GF.icon("plus");
     document.getElementById("fab").onclick = () => GF.openAdd();
     GF.store.subscribe(() => GF.render());

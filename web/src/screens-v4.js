@@ -328,7 +328,7 @@
   GF.acts.invEdit = (el) => {
     const ex = el.dataset.id ? GF.store.get("investments", el.dataset.id) : null;
     const s = ex ? { ...ex, qtyStr: ex.qty != null ? String(ex.qty) : "", avgStr: ex.avgPrice != null ? GF.fromPaise(ex.avgPrice) : "", curStr: ex.currentPrice != null ? GF.fromPaise(ex.currentPrice) : "", curValStr: ex.currentValue != null ? GF.fromPaise(ex.currentValue) : "" }
-      : { name: "", category: "stock", qtyStr: "", invested: 0, avgStr: "", curStr: "", curValStr: "", broker: "", date: D.today(), priceSource: "manual", note: "" };
+      : { name: "", category: "stock", qtyStr: "", invested: 0, avgStr: "", curStr: "", curValStr: "", broker: "", date: D.today(), priceSource: "manual", note: "", symbol: "", exchange: "NSE", manualPrice: null, manualAt: null };
     const draw = () => {
       const invested = P(s.qtyStr && s.avgStr ? String(Number(s.qtyStr) * Number(s.avgStr || 0)) : "0");
       const cur = (s.curStr && s.qtyStr) ? Math.round(Number(s.qtyStr) * P(s.curStr)) : (s.curValStr ? P(s.curValStr) : 0);
@@ -338,6 +338,7 @@
       <div class="grid2"><label class="field"><span>Quantity / units</span><input class="input" id="i-qty" inputmode="decimal" value="${esc(s.qtyStr)}"></label><label class="field"><span>Purchase date</span><input class="input" type="date" id="i-date" value="${s.date || ""}"></label></div>
       <div class="grid2"><label class="field"><span>Avg purchase price (₹)</span><input class="input amt" id="i-avg" inputmode="decimal" value="${esc(s.avgStr)}"></label><label class="field"><span>Total invested (₹) <span class="tiny muted">auto if empty</span></span><input class="input amt" id="i-inv" inputmode="decimal" value="${s.invested ? GF.fromPaise(s.invested) : ""}"></label></div>
       <div class="grid2"><label class="field"><span>Current price / NAV (₹)</span><input class="input amt" id="i-cur" inputmode="decimal" value="${esc(s.curStr)}"></label><label class="field"><span>Current value (₹)</span><input class="input amt" id="i-curval" inputmode="decimal" value="${esc(s.curValStr)}"></label></div>
+      <div class="card glass" style="margin:8px 0"><p class="small" style="margin:0 0 6px"><b>🔗 Live price link (stocks &amp; ETFs)</b></p><p class="tiny muted" style="margin:0 0 8px">Enter the exchange symbol (e.g. RELIANCE, TCS). The app fetches NSE/BSE prices automatically — delayed ~15 min, never invented.</p><div class="grid2"><label class="field"><span>Symbol</span><input class="input" id="i-sym" value="${esc(s.symbol || "")}" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips scroll" id="i-exch" style="margin-bottom:10px">${["NSE", "BSE"].map((k) => `<button class="chip" data-v="${k}" aria-pressed="${(s.exchange || "NSE") === k}">${k}</button>`).join("")}</div></div><label class="field"><span>Manual price override (₹) <span class="tiny muted">empty = use live/cached</span></span><input class="input amt" id="i-man" inputmode="decimal" value="${s.manualPrice != null ? GF.fromPaise(s.manualPrice) : ""}"></label></div>
       <div class="grid2"><label class="field"><span>Broker / platform</span><input class="input" id="i-broker" value="${esc(s.broker || "")}" placeholder="Groww" maxlength="30"></label><label class="field"><span>Price source</span></label><div class="chips scroll" id="i-src" style="margin-bottom:10px">${Object.entries(SRC_LABEL).map(([k, l]) => `<button class="chip" data-v="${k}" aria-pressed="${s.priceSource === k}">${l}</button>`).join("")}</div></div>
       <div class="card glass" style="margin:8px 0"><div class="between small"><span>Unrealised P/L (computed)</span><b class="amt ${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${num(Math.abs(un))}</b></div><div class="between small muted"><span>Invested ${num(invested)} · Current ${num(cur)}</span></div></div>
       <div class="errbox" id="i-err" hidden></div><button class="btn primary block" id="i-save">${ex ? "Save" : "Add investment"}</button>${ex ? `<button class="btn danger block" id="i-del" style="margin-top:8px">Delete</button>` : ""}`;
@@ -347,6 +348,7 @@
       const wire = () => {
         $$("#i-cat [data-v]", sh).forEach((b) => (b.onclick = () => { s.category = b.dataset.v; $$("#i-cat [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
         $$("#i-src [data-v]", sh).forEach((b) => (b.onclick = () => { s.priceSource = b.dataset.v; $$("#i-src [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+        $$("#i-exch [data-v]", sh).forEach((b) => (b.onclick = () => { s.exchange = b.dataset.v; $$("#i-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
         $("#i-save", sh).onclick = () => {
           read();
           const name = $("#i-name", sh).value.trim(); const qty = parseFloat(s.qtyStr); const avg = s.avgStr ? P(s.avgStr) : 0;
@@ -355,9 +357,14 @@
           const e = $("#i-err", sh);
           const err = !name ? "Enter a name." : !(qty > 0) ? "Quantity must be more than 0." : !(invested > 0) ? "Invested amount must be more than 0." : "";
           if (err) { e.hidden = false; e.textContent = err; return; }
-          const inv = { ...s, name, qty, invested, avgPrice: avg || null, currentPrice: curPrice, currentValue: curVal, broker: $("#i-broker", sh).value.trim(), date: $("#i-date", sh).value || D.today() };
+          const manV = $("#i-man", sh).value.trim();
+          const inv = { ...s, name, qty, invested, avgPrice: avg || null, currentPrice: curPrice, currentValue: curVal, broker: $("#i-broker", sh).value.trim(), date: $("#i-date", sh).value || D.today(), symbol: $("#i-sym", sh).value.trim().toUpperCase() || null, exchange: s.exchange || "NSE", manualPrice: manV ? P(manV) : null, manualAt: manV ? new Date().toISOString() : null };
           delete inv.qtyStr; delete inv.avgStr; delete inv.curStr; delete inv.curValStr;
-          GF.store.upsert("investments", inv); GF.closeAll(() => GF.toast("Saved"));
+          const saved = GF.store.upsert("investments", inv);
+          GF.closeAll(async () => {
+            GF.toast("Saved");
+            if (saved.symbol && (saved.category === "stock" || saved.category === "etf")) { GF.mktRefresh({ force: true }); }
+          });
         };
         const dl = $("#i-del", sh); if (dl) dl.onclick = async () => { if (await GF.confirm({ title: "Delete investment?", msg: "Removes this holding.", ok: "Delete", danger: true })) GF.closeAll(() => { GF.store.remove("investments", s.id); GF.toast("Deleted"); }); };
       };

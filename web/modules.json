@@ -1,1 +1,24 @@
-["capacitor-core.js", "store.js", "calc.js", "seed.js", "ui.js", "screens-home.js", "screens-tx.js", "sheet-add.js", "screens-money.js", "screens-analytics.js", "screens-settings.js", "screens-goals.js", "screens-bills.js", "native.js", "autotrack.js", "screens-auto.js", "screens-extra.js", "persist.js", "screens-v4.js", "app.js"]
+[
+  "capacitor-core.js",
+  "store.js",
+  "calc.js",
+  "seed.js",
+  "ui.js",
+  "screens-home.js",
+  "screens-tx.js",
+  "sheet-add.js",
+  "screens-money.js",
+  "screens-analytics.js",
+  "screens-settings.js",
+  "screens-goals.js",
+  "screens-bills.js",
+  "native.js",
+  "autotrack.js",
+  "screens-auto.js",
+  "screens-extra.js",
+  "persist.js",
+  "market.js",
+  "screens-v4.js",
+  "screens-v5.js",
+  "app.js"
+]

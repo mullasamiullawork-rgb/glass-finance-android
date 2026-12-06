@@ -10,7 +10,7 @@
   const N = (GF.native = {
     isNative,
     App: plugin("App"), Haptics: plugin("Haptics"), StatusBar: plugin("StatusBar"), SplashScreen: plugin("SplashScreen"),
-    Filesystem: plugin("Filesystem"), Share: plugin("Share"), LocalNotifications: plugin("LocalNotifications"), AutoTrack: plugin("AutoTrack"),
+    Filesystem: plugin("Filesystem"), Share: plugin("Share"), LocalNotifications: plugin("LocalNotifications"), AutoTrack: plugin("AutoTrack"), MarketData: plugin("MarketData"),
   });
 
   if (!isNative) return;
