@@ -51,7 +51,7 @@
       return `${GF.topbar("Bills", { back: true, right: `<button class="iconbtn glass" data-act="billEdit" aria-label="Add bill">${GF.icon("plus")}</button>` })}
       <section class="hero glass"><div class="lbl">Due now</div><div class="big amt ${owed ? "exp" : ""}">${GF.fmt(owed)}</div>
         <div class="grid2"><div class="kpi"><span>Overdue</span><b>${by.overdue.length}</b></div><div class="kpi"><span>Next 30 days</span><b class="amt">${GF.fmt(month)}</b></div></div></section>
-      <div class="seg" role="group" aria-label="Bill status" style="margin:12px 0">${TABS.map(([k, l]) => `<button data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Bill status" style="margin:12px 0">${TABS.map(([k, l]) => `<button type="button" data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
       ${list.length ? `<div class="list glass">${list.map((b) => row(b, tab === "paid")).join("")}</div>`
         : `<div class="empty glass card"><div class="e">🧾</div><p>${bills.length ? empty : "No bills yet. Add rent, phone, internet or fees to see what's due."}</p>${bills.length ? "" : '<button class="btn primary" data-act="billEdit">Add a bill</button>'}</div>`}`;
     },
@@ -68,7 +68,7 @@
       title: "Pay " + b.name,
       body: `<p class="amt" style="font-size:28px;font-weight:700;margin:0 4px 4px">${GF.fmt(b.amount)}</p>
       <p class="small muted" style="margin:0 4px 12px">Due ${D.short(b.dueDate)}. Records an expense${rec ? ` and moves the bill to ${D.short(GF.nextDue(b.dueDate, b.repeat, anchorOf(b)))}` : ""}.</p>
-      <label class="field"><span>Pay from</span></label><div class="chips" id="bp-acc" style="margin-bottom:12px">${accs.map((a) => `<button class="chip" data-v="${a.id}" aria-pressed="${a.id === accId}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>
+      <label class="field"><span>Pay from</span></label><div class="chips" id="bp-acc" style="margin-bottom:12px">${accs.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${a.id === accId}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>
       <label class="field"><span>Paid on</span><input class="input" type="date" id="bp-date" value="${D.today()}" max="${D.today()}"></label>
       <div class="errbox" id="bp-err" hidden></div>
       <button class="btn primary block" id="bp-ok">Mark as paid</button>`,
@@ -98,7 +98,7 @@
     const d = GF.store.data, accs = d.accounts.filter((a) => !a.archived);
     const s = ex ? { ...ex } : { name: "", amount: 0, dueDate: D.addDays(D.today(), 7), repeat: "monthly", categoryId: "cat_bills", accountId: (accs[0] || {}).id, paid: false, autopay: false };
     const cats = d.categories.filter((c) => c.kind !== "income");
-    const pick = (id, opts) => `<div class="chips" id="${id}" style="margin-bottom:12px">${opts.map(([v, l, on]) => `<button class="chip" data-v="${v}" aria-pressed="${on}">${l}</button>`).join("")}</div>`;
+    const pick = (id, opts) => `<div class="chips" id="${id}" style="margin-bottom:12px">${opts.map(([v, l, on]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${on}">${l}</button>`).join("")}</div>`;
     GF.closeAll(() => GF.sheet({
       title: ex ? "Edit bill" : "New bill",
       body: `<label class="field"><span>Name</span><input class="input" id="bl-name" value="${esc(s.name)}" placeholder="e.g. Electricity" maxlength="40" autofocus></label>

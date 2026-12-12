@@ -56,7 +56,7 @@
       const prevMap = Object.fromEntries(prevRows.map((x) => [x.categoryId, x.amount]));
       const maxCat = rows[0] ? rows[0].amount : 1;
       return `${GF.topbar("Analytics", { sub: `${D.short(r.from)} – ${D.short(r.to)} ${r.to.slice(0, 4)}` })}
-      <div class="seg" role="group" aria-label="Range" style="margin-bottom:12px">${KINDS.map(([k, l]) => `<button data-act="anKind" data-k="${k}" aria-pressed="${a.kind === k}">${l}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Range" style="margin-bottom:12px">${KINDS.map(([k, l]) => `<button type="button" data-act="anKind" data-k="${k}" aria-pressed="${a.kind === k}">${l}</button>`).join("")}</div>
       ${a.kind === "custom" ? `<div class="grid2"><label class="field"><span>From</span><input class="input" type="date" id="an-from" value="${a.from}"></label><label class="field"><span>To</span><input class="input" type="date" id="an-to" value="${a.to}"></label></div>` : ""}
       <div class="grid2" style="margin-bottom:14px">
         <div class="card glass" style="margin:0"><div class="small muted">↑ Income</div><div class="amt inc" style="font-size:20px;font-weight:700">+${GF.fmt(cur.income)}</div></div>

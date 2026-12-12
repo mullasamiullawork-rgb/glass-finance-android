@@ -183,7 +183,7 @@
   document.addEventListener("pointerup", swEnd);
   document.addEventListener("pointercancel", swEnd);
 
-  /* Delegated actions: <button data-act="name" data-id="…"> → GF.acts.name(el, e) */
+  /* Delegated actions: <button type="button" data-act="name" data-id="…"> → GF.acts.name(el, e) */
   GF.acts = GF.acts || {};
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-act]");

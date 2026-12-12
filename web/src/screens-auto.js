@@ -77,7 +77,7 @@
     const d = GF.store.data, live = d.accounts.filter((a) => !a.archived);
     GF.sheet({ title: "Default account for UPI", body: `<p class="small muted">Used when a payment doesn't say which account it came from. Add the last 4 digits to an account (Accounts → Edit) to match bank alerts automatically.</p>
       <div class="list glass">${live.map((a) => `<button class="item" data-pick="${a.id}"><span class="cat" style="background:${a.color}26">${a.icon}</span><span class="meta"><span class="t">${esc(a.name)}</span><span class="s">${a.mask ? "…" + esc(a.mask) : ""}</span></span>${d.settings.autoAccountId === a.id ? "✓" : ""}</button>`).join("")}</div>
-      <label class="field" style="margin-top:14px"><span>Self-transfers go to (other account)</span></label><div class="chips scroll" id="tr-to">${live.map((a) => `<button class="chip" data-v="${a.id}" aria-pressed="${d.settings.autoTransferToId === a.id}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>`,
+      <label class="field" style="margin-top:14px"><span>Self-transfers go to (other account)</span></label><div class="chips scroll" id="tr-to">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${d.settings.autoTransferToId === a.id}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>`,
       mount(sh) {
         $$("[data-pick]", sh).forEach((b) => (b.onclick = () => { d.settings.autoAccountId = b.dataset.pick; GF.closeAll(async () => { GF.store.save(); await A.sync({ full: true }); GF.toast("Default account set"); }); }));
         $$("#tr-to .chip", sh).forEach((b) => (b.onclick = () => { d.settings.autoTransferToId = b.dataset.v; $$("#tr-to .chip", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); GF.store.save(true); A.sync({ full: true }); }));
@@ -106,7 +106,7 @@
       const F = { ALL: () => true, EXPENSE: (i) => i.kind === "EXPENSE", INCOME: (i) => i.kind === "INCOME", REFUND: (i) => i.kind === "REFUND" || i.kind === "REVERSAL", REVIEW: (i) => i.status === "PENDING" || i.verification === "PROVISIONAL" || i.kind === "UNKNOWN" || !i.countsInLedger };
       const list = items.filter(F[filter] || F.ALL);
       return `${GF.topbar("Automatic Transactions", { back: true })}
-      <div class="chips scroll" style="margin-bottom:12px">${[["ALL", "All"], ["EXPENSE", "↓ Expenses"], ["INCOME", "↑ Income"], ["REFUND", "↩ Refunds"], ["REVIEW", "Needs review"]].map(([k, l]) => `<button class="chip" data-act="autoFilter" data-v="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
+      <div class="chips scroll" style="margin-bottom:12px">${[["ALL", "All"], ["EXPENSE", "↓ Expenses"], ["INCOME", "↑ Income"], ["REFUND", "↩ Refunds"], ["REVIEW", "Needs review"]].map(([k, l]) => `<button type="button" class="chip" data-act="autoFilter" data-v="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
       ${list.length ? `<div class="list glass">${list.map((i) => {
         const inc = i.direction === "CREDIT", cat = i.categoryId ? GF.cat(i.categoryId) : { icon: "❔", color: "#94a3b8", name: "Uncategorised" };
         return `<button class="item" data-act="autoDetail" data-id="${i.id}" style="flex-wrap:wrap;row-gap:6px">${GF.catIcon(cat, inc ? "inc" : "exp")}
@@ -133,8 +133,8 @@
         ${i.bankName || i.accountHint ? `<div class="item"><span class="meta"><span class="t">Bank account</span><span class="s">${esc([i.bankName, i.accountHint ? "…" + i.accountHint : ""].filter(Boolean).join(" "))}</span></span></div>` : ""}
       </div>
       <label class="field"><span>${inc ? "Sender" : "Merchant or receiver"}</span><input class="input" id="ad-name" value="${esc(s.counterparty)}" maxlength="60"></label>
-      <label class="field"><span>Type</span></label><div class="chips" id="ad-kind" style="margin-bottom:12px">${kinds.map((k) => `<button class="chip" data-v="${k}" aria-pressed="${s.kind === k}">${A.KIND[k]}</button>`).join("")}</div>
-      <label class="field"><span>Category</span></label><div class="chips scroll" id="ad-cat" style="margin-bottom:12px">${d.categories.filter((c) => c.kind === "both" || c.kind === (s.kind === "EXPENSE" ? "expense" : "income")).map((c) => `<button class="chip" data-v="${c.id}" aria-pressed="${s.categoryId === c.id}">${c.icon} ${esc(c.name)}</button>`).join("")}</div>
+      <label class="field"><span>Type</span></label><div class="chips" id="ad-kind" style="margin-bottom:12px">${kinds.map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${s.kind === k}">${A.KIND[k]}</button>`).join("")}</div>
+      <label class="field"><span>Category</span></label><div class="chips scroll" id="ad-cat" style="margin-bottom:12px">${d.categories.filter((c) => c.kind === "both" || c.kind === (s.kind === "EXPENSE" ? "expense" : "income")).map((c) => `<button type="button" class="chip" data-v="${c.id}" aria-pressed="${s.categoryId === c.id}">${c.icon} ${esc(c.name)}</button>`).join("")}</div>
       <label class="field"><span>Note</span><input class="input" id="ad-note" value="${esc(s.note)}" maxlength="200"></label>
       <button class="btn primary block" id="ad-save">Save corrections</button>
       <button class="btn danger block" id="ad-del" style="margin-top:8px">${GF.icon("trash")} Delete</button>`;
@@ -169,7 +169,7 @@
         <div class="item"><span class="meta"><span class="t">Learned merchant categories</span><span class="s">${r.rules}</span></span></div></div>
       <h2 class="h2">Test a notification format</h2>
       <p class="small muted">Paste the text of a payment notification to see what would be detected. Nothing is saved.</p>
-      <div class="chips scroll" id="dg-app" style="margin-bottom:8px">${s.apps.map((a, n) => `<button class="chip" data-v="${a.packageName}" aria-pressed="${n === 0}">${esc(a.name)}</button>`).join("")}</div>
+      <div class="chips scroll" id="dg-app" style="margin-bottom:8px">${s.apps.map((a, n) => `<button type="button" class="chip" data-v="${a.packageName}" aria-pressed="${n === 0}">${esc(a.name)}</button>`).join("")}</div>
       <textarea class="input" id="dg-text" rows="3" placeholder="e.g. Paid ₹50 to Tea Stall. UPI Ref No 123456789012"></textarea>
       <button class="btn block" id="dg-run" style="margin-top:8px">Test</button><div id="dg-out" class="small" style="margin-top:8px"></div>
       <h2 class="h2">Recent activity</h2>

@@ -2,7 +2,7 @@
 
 ## Liquid Glass components (MIT) — adapted, not copied verbatim
 
-Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4/v6.5 recreates the material and interaction behaviour of the
+Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4/v6.5/v6.6 recreates the material and interaction behaviour of the
 open-source project **liquid-glass** by Bilal Abdullah Gürşen:
 https://github.com/bilalgursen/liquid-glass
 
@@ -14,6 +14,12 @@ constants:
 
 - `glass-button.tsx` / `glass-layer.tsx` — clear-glass fallback material, sizes,
   `#3291FF` focus ring, disabled opacity, hover swell / press-grow / hold-and-pull.
+- v6.6 selector chips — the same `glass-button.tsx` clear/tinted material applied to every
+  `.chip` / `.catgrid` / `.seg` selector group (account, payment method, category, type,
+  quick-date and suggestion chips, plus analogous groups): clear pill at rest, accent-tinted
+  pressed-in glass when selected, source press-grow + press glow, #3291FF focus ring,
+  disabled dimming; chips glow on press but never pull/scroll-hijack (pull stays on main
+  buttons) and are explicit `type="button"` so they can never submit a form.
 - `glass-action-button.tsx` — the arrow droplet that melts into the body while an
   action is pending and after success (spinner, then a drawn check), splits off
   again with an error label until the next press, and locks re-entry while pending.
@@ -55,7 +61,7 @@ constants:
   `aria-checked` remain on the same buttons, with a 44px touch target and #3291FF focus ring.
 
 No upstream source files are copied into this repository; the adaptations live in
-`web/src/styles.css` (v6.0–v6.5 sections), `web/src/app.js` (pointer specular,
+`web/src/styles.css` (v6.0–v6.6 sections), `web/src/app.js` (pointer specular,
 hold-and-pull and the Glass Tabs lens) and `web/src/glass.js` (action button + date reel +
 glass menu/switch).
 

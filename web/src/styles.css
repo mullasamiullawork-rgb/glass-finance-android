@@ -717,3 +717,49 @@ input.dr-input{cursor:pointer;padding-right:38px;
 .glass-submenu .gm-items{animation:gm-content .15s cubic-bezier(.23,1,.32,1) both}
 .toggle.sw-travelling{--sw-lens:var(--sw-lens-scale)}
 @media (prefers-reduced-motion:reduce){.toggle.sw-travelling{--sw-lens:1}}
+
+/* ===== v6.6: GlassButton selector chips — adapted from bilalgursen/liquid-glass glass-button.tsx (MIT) =====
+   Source clear fallback (light: border black/10, bg white/60, blur-md, shadow-sm; dark:
+   border white/15, bg white/10), focus ring #3291FF 2px offset 2, disabled opacity .4,
+   hover swell 1.04 / press grow 1.08 springy cubic-bezier(.34,1.56,.64,1), press glow at
+   the pointer point (--mx/--my radial behind the label, v6.1 layer). The upstream WebGL2
+   refraction lens cannot run verbatim in this vanilla-JS Capacitor WebView, so the glass
+   is the source tint + razor rim/sheen + backdrop blur over the sheet. Selected chips use
+   the tinted treatment (source "tinted" takes the host background; here the app accent
+   gradient) — unmistakably on, still glassy, transform/visual only so nothing shifts.
+   Inline-background colour chips (account colour picker) keep their inline colour: the
+   inline style wins over this stylesheet, only border/shadow ring shows the selection.
+   Chips never pull/hijack scrolling (v6.1 pull stays .btn/.fab only); .chips.scroll keeps
+   horizontal scrolling inside its container with headroom so a pressed chip is not clipped. */
+.chip{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);background-image:var(--sheen-diag),var(--sheen);box-shadow:0 1px 3px rgba(15,23,42,.10),inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+:root[data-theme=dark] .chip{box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+.chip[aria-pressed=true]{background-color:rgba(79,92,240,.88);background-image:linear-gradient(135deg,rgba(79,92,240,.88),rgba(139,92,246,.88)),var(--sheen-diag);color:#fff;border-color:rgba(255,255,255,.35);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 32%,transparent),inset 0 1px 1px rgba(255,255,255,.5),inset 0 -1px 1px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.35)}
+:root[data-theme=dark] .chip[aria-pressed=true]{background-color:rgba(79,92,240,.88);background-image:linear-gradient(135deg,rgba(79,92,240,.88),rgba(139,92,246,.88)),var(--sheen-diag);color:#fff;border-color:rgba(255,255,255,.35)}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.chip[aria-disabled=true]{cursor:not-allowed}
+.chip[aria-disabled=true]:active{transform:none}
+.catgrid button{position:relative;isolation:isolate;background-color:rgba(255,255,255,.60);border:1px solid rgba(15,23,42,.10);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);background-image:var(--sheen-diag),var(--sheen);box-shadow:0 1px 3px rgba(15,23,42,.08),inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom);transition:transform .12s cubic-bezier(.34,1.56,.64,1),background-color .2s var(--ease),color .2s var(--ease),box-shadow .25s var(--ease),opacity .2s}
+:root[data-theme=dark] .catgrid button{background-color:rgba(255,255,255,.10);border-color:rgba(255,255,255,.15)}
+.catgrid button:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .25s var(--ease);background:radial-gradient(ellipse at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),rgba(255,255,255,0) 62%)}
+.catgrid button:active:before{opacity:1}
+.catgrid button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.55));border-color:var(--accent);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 28%,transparent),inset 0 1px 1px rgba(255,255,255,.5),inset 0 0 0 1px var(--accent)}
+.catgrid button:active{transform:scale(1.05)}
+.catgrid button:focus-visible,.seg button:focus-visible{outline:2px solid #3291FF;outline-offset:2px}
+.seg button{background-image:var(--sheen-diag)}
+.seg button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 18%,var(--glass-2));background-image:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,transparent),color-mix(in srgb,var(--accent-2) 20%,transparent)),var(--sheen-diag);color:var(--accent);box-shadow:inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom),inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.seg.type button[aria-pressed=true][data-v=income]{color:var(--income)}
+.seg.type button[aria-pressed=true][data-v=expense]{color:var(--expense)}
+.seg.type button[aria-pressed=true][data-v=transfer]{color:var(--transfer)}
+@media (hover:hover) and (pointer:fine){.catgrid button:hover{transform:scale(1.04)}}
+.chips.scroll{padding:8px 16px;overscroll-behavior-x:contain}
+.seg button{min-height:44px} /* v6.6: tap targets >=44px (v5 rule was 38px) */
+@media (prefers-reduced-motion:reduce){
+  .chip:active,.chip:hover,.catgrid button:active,.catgrid button:hover,.seg button:active{transform:none}
+  .catgrid button{transition:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  .chip,.catgrid button{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--glass-2);background-image:none}
+  .chip[aria-pressed=true]{background-color:rgba(79,92,240,.96);background-image:linear-gradient(135deg,rgba(79,92,240,.96),rgba(139,92,246,.96))}
+  .catgrid button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 30%,var(--glass-2))}
+  .seg button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 24%,var(--glass-2));background-image:none}
+}

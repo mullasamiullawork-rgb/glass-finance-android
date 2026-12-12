@@ -85,7 +85,7 @@ jobs:
         working-directory: android
         run: |
           export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
-          export GF_VERSION_NAME="6.5.${{ github.run_number }}-debug"
+          export GF_VERSION_NAME="6.6.${{ github.run_number }}-debug"
           echo "versionCode=$GF_VERSION_CODE versionName=$GF_VERSION_NAME"
           ./gradlew --no-daemon assembleDebug
 
@@ -134,5 +134,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Glass Finance 6.5 (latest debug build #${{ github.run_number }})" \
-            --notes "Glass Finance 6.5.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install. From v3 on, every build including v4 is signed with the same key, so it installs as an update and keeps all your data. v6.5 adds the pouring Glass Menu (sort, accounts Manage, account actions, settings shortcuts) and glass switches in Settings; UI only: same package, same database, no data-format change."
+            --title "Glass Finance 6.6 (latest debug build #${{ github.run_number }})" \
+            --notes "Glass Finance 6.6.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install. From v3 on, every build including v4 is signed with the same key, so it installs as an update and keeps all your data. v6.6 makes every selector chip (account, payment method, category, type, Today/Yesterday and suggestion chips, plus analogous groups) a liquid glass button with a clear tinted selected state; UI only: same package, same database, no data-format change, every saved value unchanged."

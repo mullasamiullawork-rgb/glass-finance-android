@@ -83,12 +83,12 @@
     });
   };
 
-  const chipSet = (name, items, sel) => `<div class="chips" data-group="${name}">${items.map(([v, l]) => `<button class="chip" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${l}</button>`).join("")}</div>`;
+  const chipSet = (name, items, sel) => `<div class="chips" data-group="${name}">${items.map(([v, l]) => `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${l}</button>`).join("")}</div>`;
   GF.acts.txFilter = () => {
     const d = GF.store.data, st = JSON.parse(JSON.stringify(GF.txState));
     GF.sheet({
       title: "Filters",
-      body: `<label class="field"><span>Type</span></label><div class="seg type" data-group="type" style="margin-bottom:14px">${[["all", "All"], ["income", "↑ Income"], ["expense", "↓ Expense"], ["transfer", "⇄ Transfer"]].map(([v, l]) => `<button data-v="${v}" aria-pressed="${st.type === v}">${l}</button>`).join("")}</div>
+      body: `<label class="field"><span>Type</span></label><div class="seg type" data-group="type" style="margin-bottom:14px">${[["all", "All"], ["income", "↑ Income"], ["expense", "↓ Expense"], ["transfer", "⇄ Transfer"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${st.type === v}">${l}</button>`).join("")}</div>
       <label class="field"><span>Category</span></label>${chipSet("cats", d.categories.map((c) => [c.id, c.icon + " " + esc(c.name)]), st.cats)}
       <label class="field" style="margin-top:14px"><span>Account</span></label>${chipSet("accs", d.accounts.map((a) => [a.id, a.icon + " " + esc(a.name)]), st.accs)}
       <label class="field" style="margin-top:14px"><span>Payment method</span></label>${chipSet("pms", GF.PAYMENT_METHODS.map((p) => [p, p]), st.pms)}

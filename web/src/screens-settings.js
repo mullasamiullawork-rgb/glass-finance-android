@@ -12,7 +12,7 @@
       const s = GF.store.data.settings;
       return `${GF.topbar("Settings", { back: true })}
       <h2 class="h2">Profile</h2><div class="card glass"><label class="field" style="margin:0"><span>Your name</span><input class="input" id="st-name" value="${esc(s.name)}" maxlength="30" autocomplete="given-name"></label></div>
-      <h2 class="h2">Appearance</h2><div class="card glass"><div class="seg" role="group" aria-label="Theme">${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => `<button data-act="setTheme" data-v="${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div></div>
+      <h2 class="h2">Appearance</h2><div class="card glass"><div class="seg" role="group" aria-label="Theme">${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => `<button type="button" data-act="setTheme" data-v="${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div></div>
       <h2 class="h2">Preferences</h2><div class="list glass">
         ${row("Haptics", "Small vibrations on taps, where supported", toggle("st-hap", s.haptics, "Haptics"))}
         ${row("Hide balances by default", "Show ₹•••• until you tap the eye", toggle("st-hide", s.hideBalances, "Hide balances by default"))}
@@ -68,7 +68,7 @@
       $(".sbody", el).innerHTML = `<div class="list" style="background:var(--glass-3)">${d.categories.map((c) => `<div class="item">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span><span class="s">${c.kind === "both" ? "Income and expense" : c.kind === "income" ? "Income" : "Expense"} · ${d.transactions.filter((t) => t.categoryId === c.id).length} uses</span></span><button class="iconbtn" data-ren="${c.id}" aria-label="Rename ${esc(c.name)}">${GF.icon("edit")}</button>${c.id === "cat_other" ? "" : `<button class="iconbtn" data-del="${c.id}" aria-label="Delete ${esc(c.name)}" style="color:var(--expense)">${GF.icon("trash")}</button>`}</div>`).join("")}</div>
       <h3 style="margin:16px 4px 8px;font-size:16px">New category</h3>
       <div class="row"><input class="input" id="cn-icon" value="🏷️" maxlength="4" style="width:64px;text-align:center" aria-label="Icon (emoji)"><input class="input" id="cn-name" placeholder="Name, e.g. Gym" maxlength="30"></div>
-      <div class="seg" id="cn-kind" style="margin:10px 0"><button data-v="expense" aria-pressed="true">↓ Expense</button><button data-v="income" aria-pressed="false">↑ Income</button><button data-v="both" aria-pressed="false">Both</button></div>
+      <div class="seg" id="cn-kind" style="margin:10px 0"><button type="button" data-v="expense" aria-pressed="true">↓ Expense</button><button type="button" data-v="income" aria-pressed="false">↑ Income</button><button type="button" data-v="both" aria-pressed="false">Both</button></div>
       <button class="btn primary block" id="cn-add">Add category</button>`;
       let kind = "expense";
       $$("#cn-kind button", el).forEach((b) => (b.onclick = () => { kind = b.dataset.v; $$("#cn-kind button", el).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));

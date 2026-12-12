@@ -17,25 +17,25 @@
       : { type: opts.type || "expense", amountStr: "", categoryId: null, accountId: lastAcc.id, toAccountId: null, dateTime: D.isoDT(new Date()), merchant: "", note: "", paymentMethod: pmFor(lastAcc) };
     let dupOk = false, err = "", warn = "";
     const cats = () => d.categories.filter((c) => c.kind === "both" || c.kind === s.type);
-    const accChips = (key, exclude) => `<div class="chips scroll" data-acc="${key}">${live.map((a) => `<button class="chip" data-v="${a.id}" aria-pressed="${s[key] === a.id}" ${exclude === a.id ? 'aria-disabled="true" style="opacity:.4"' : ""}>${a.icon} ${esc(a.name)}</button>`).join("")}</div>`;
+    const accChips = (key, exclude) => `<div class="chips scroll" data-acc="${key}">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${s[key] === a.id}" ${exclude === a.id ? 'aria-disabled="true" style="opacity:.4"' : ""}>${a.icon} ${esc(a.name)}</button>`).join("")}</div>`;
     const day = s.dateTime.slice(0, 10);
 
     function body() {
       const sign = s.type === "income" ? ["inc", "+"] : s.type === "expense" ? ["exp", "−"] : ["trf", "⇄ "];
       const today = D.today(), yest = D.addDays(today, -1), cur = s.dateTime.slice(0, 10);
-      return `<div class="seg type" role="group" aria-label="Type">${TYPES.map(([v, l]) => `<button data-v="${v}" aria-pressed="${s.type === v}">${l}</button>`).join("")}</div>
+      return `<div class="seg type" role="group" aria-label="Type">${TYPES.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${s.type === v}">${l}</button>`).join("")}</div>
       <div class="amountbox" aria-live="polite"><div class="v amt ${sign[0]}" id="qa-amt">${sign[1]}₹${s.amountStr ? Number(s.amountStr.split(".")[0]).toLocaleString("en-IN") + (s.amountStr.includes(".") ? "." + s.amountStr.split(".")[1] : "") : "0"}</div></div>
-      ${!editing ? `<div class="chips scroll" id="qa-quick" aria-label="Quick amounts" style="margin:-4px 0 10px">${[20, 50, 100, 200, 500, 1000].map((v) => `<button class="chip" data-q="${v}">₹${v.toLocaleString("en-IN")}</button>`).join("")}</div>` : ""}
-      <div class="keypad" role="group" aria-label="Amount keypad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((k) => `<button data-k="${k}" aria-label="${k === "⌫" ? "Delete digit" : k === "." ? "Decimal point" : k}">${k}</button>`).join("")}</div>
+      ${!editing ? `<div class="chips scroll" id="qa-quick" aria-label="Quick amounts" style="margin:-4px 0 10px">${[20, 50, 100, 200, 500, 1000].map((v) => `<button type="button" class="chip" data-q="${v}">₹${v.toLocaleString("en-IN")}</button>`).join("")}</div>` : ""}
+      <div class="keypad" role="group" aria-label="Amount keypad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((k) => `<button type="button" data-k="${k}" aria-label="${k === "⌫" ? "Delete digit" : k === "." ? "Decimal point" : k}">${k}</button>`).join("")}</div>
       ${s.type === "transfer"
         ? `<label class="field"><span>From</span></label>${accChips("accountId")}<label class="field" style="margin-top:12px"><span>To</span></label>${accChips("toAccountId", s.accountId)}`
-        : `<label class="field"><span>Category</span></label><div class="catgrid">${cats().map((c) => `<button data-cat="${c.id}" aria-pressed="${s.categoryId === c.id}">${GF.catIcon(c)}<span>${esc(c.name)}</span></button>`).join("")}</div>
+        : `<label class="field"><span>Category</span></label><div class="catgrid">${cats().map((c) => `<button type="button" data-cat="${c.id}" aria-pressed="${s.categoryId === c.id}">${GF.catIcon(c)}<span>${esc(c.name)}</span></button>`).join("")}</div>
            <label class="field" style="margin-top:12px"><span>Account</span></label>${accChips("accountId")}`}
       <label class="field" style="margin-top:14px"><span>Date and time</span><input class="input" type="datetime-local" id="qa-dt" value="${s.dateTime}" max="${D.isoDT(new Date(Date.now() + 864e5 * 366))}"></label>
-      <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-day="${today}" aria-pressed="${cur === today}">Today</button><button class="chip" data-day="${yest}" aria-pressed="${cur === yest}">Yesterday</button></div>
+      <div class="chips" style="margin:-4px 0 12px"><button type="button" class="chip" data-day="${today}" aria-pressed="${cur === today}">Today</button><button type="button" class="chip" data-day="${yest}" aria-pressed="${cur === yest}">Yesterday</button></div>
       <label class="field"><span>${s.type === "income" ? "Source" : s.type === "transfer" ? "Description" : "Merchant"}</span><input class="input" id="qa-merchant" value="${esc(s.merchant)}" placeholder="${s.type === "income" ? "e.g. Allowance" : s.type === "transfer" ? "e.g. ATM withdrawal" : "e.g. Swiggy"}" autocomplete="off" maxlength="60"></label>
-      ${(() => { const rec = GF.recentMerchants ? GF.recentMerchants(s.type) : []; return rec.length && !editing ? `<div class="chips scroll" id="qa-recent" aria-label="Recent" style="margin:-4px 0 12px">${rec.map((r) => `<button class="chip" data-m="${esc(r.merchant)}" data-c="${r.categoryId || ""}">${esc(r.merchant)}</button>`).join("")}</div>` : ""; })()}
-      <label class="field"><span>Payment method</span></label><div class="chips" style="margin-bottom:12px" id="qa-pm">${GF.PAYMENT_METHODS.map((p) => `<button class="chip" data-v="${p}" aria-pressed="${s.paymentMethod === p}">${p}</button>`).join("")}</div>
+      ${(() => { const rec = GF.recentMerchants ? GF.recentMerchants(s.type) : []; return rec.length && !editing ? `<div class="chips scroll" id="qa-recent" aria-label="Recent" style="margin:-4px 0 12px">${rec.map((r) => `<button type="button" class="chip" data-m="${esc(r.merchant)}" data-c="${r.categoryId || ""}">${esc(r.merchant)}</button>`).join("")}</div>` : ""; })()}
+      <label class="field"><span>Payment method</span></label><div class="chips" style="margin-bottom:12px" id="qa-pm">${GF.PAYMENT_METHODS.map((p) => `<button type="button" class="chip" data-v="${p}" aria-pressed="${s.paymentMethod === p}">${p}</button>`).join("")}</div>
       <label class="field"><span>Note</span><input class="input" id="qa-note" value="${esc(s.note)}" placeholder="Optional" maxlength="200"></label>
       ${err ? `<div class="errbox" role="alert">${err}</div>` : ""}${warn ? `<div class="warnbox" role="alert">${warn}</div>` : ""}
       <button class="btn primary block" id="qa-save" style="min-height:52px;font-size:17px">${dupOk ? "Save anyway" : editing ? "Save changes" : "Save"}</button>`;

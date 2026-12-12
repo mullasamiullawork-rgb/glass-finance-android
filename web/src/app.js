@@ -224,7 +224,7 @@
         raf = 0;
         const ev = pending; pending = null;
         if (!ev) return;
-        const el = ev.target && ev.target.closest ? ev.target.closest(".glass,.hero,.tabbar,.sheet,.btn,.chip,.iconbtn,.fab") : null;
+        const el = ev.target && ev.target.closest ? ev.target.closest(".glass,.hero,.tabbar,.sheet,.btn,.chip,.iconbtn,.fab,.catgrid button,.seg button") : null;
         if (!el) return;
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
@@ -246,13 +246,17 @@
     };
     document.addEventListener("pointerdown", (e) => {
       if (reduced.matches) return;
-      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab") : null;
+      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.catgrid button,.seg button") : null;
       if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      // v6.6: chips/catgrid/seg get the press glow at the touch point only; hold-and-pull
+      // below stays .btn/.fab so selector rows never hijack horizontal/vertical scrolling.
+      const pullable = el.closest(".btn,.fab");
       const r = el.getBoundingClientRect();
       if (r.width && r.height) {
         el.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
         el.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
       }
+      if (!pullable) return; // chip/catgrid/seg: glow vars set above, :active CSS does the rest
       el.classList.add("glass-pressed");
       heldBtn = { el, id: e.pointerId, x: e.clientX, y: e.clientY };
     }, { passive: true });
@@ -276,6 +280,26 @@
     };
     document.addEventListener("pointerup", endBtn, { passive: true });
     document.addEventListener("pointercancel", endBtn, { passive: true });
+    // v6.6: arrow keys move focus within a selector group (chips/catgrid/seg);
+    // activation stays native Space/Enter button click, so values/semantics are unchanged.
+    document.addEventListener("keydown", (e) => {
+      if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      const b = e.target && e.target.closest ? e.target.closest(".chips .chip,.catgrid button,.seg button") : null;
+      if (!b) return;
+      const group = b.closest(".chips,.catgrid,.seg");
+      if (!group) return;
+      const all = [...group.querySelectorAll("button")].filter((x) => x.getAttribute("aria-disabled") !== "true" && !x.disabled);
+      const i = all.indexOf(b);
+      if (i < 0) return;
+      let j = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % all.length;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + all.length) % all.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = all.length - 1;
+      if (j === null) return;
+      e.preventDefault();
+      all[j].focus();
+    });
     document.getElementById("fab").innerHTML = GF.icon("plus");
     document.getElementById("fab").onclick = () => GF.openAdd();
     GF.store.subscribe(() => GF.render());

@@ -50,7 +50,7 @@
     GF.closeAll(() => GF.sheet({
       title: ex ? "Edit goal" : "New goal",
       body: `<label class="field"><span>Name</span><input class="input" id="gl-name" value="${esc(s.name)}" placeholder="e.g. New laptop" maxlength="40" autofocus></label>
-      <label class="field"><span>Icon</span></label><div class="chips" id="gl-icon" style="margin-bottom:12px">${ICONS.map((i) => `<button class="chip" data-v="${i}" aria-pressed="${s.icon === i}" aria-label="Icon ${i}">${i}</button>`).join("")}</div>
+      <label class="field"><span>Icon</span></label><div class="chips" id="gl-icon" style="margin-bottom:12px">${ICONS.map((i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="${s.icon === i}" aria-label="Icon ${i}">${i}</button>`).join("")}</div>
       <label class="field"><span>Target (₹)</span><input class="input amt" id="gl-target" inputmode="decimal" value="${s.target ? GF.fromPaise(s.target) : ""}" placeholder="e.g. 80000"></label>
       <label class="field"><span>Target date (optional)</span><input class="input" type="date" id="gl-date" value="${s.deadline || ""}"></label>
       <div class="errbox" id="gl-err" hidden></div>
@@ -91,7 +91,7 @@
       <label class="field"><span>Amount (₹)</span><input class="input amt" id="ga-amt" inputmode="decimal" placeholder="e.g. 2000" autofocus></label>
       <label class="field"><span>Date</span><input class="input" type="date" id="ga-date" value="${D.today()}" max="${D.today()}"></label>
       ${sav && from.length ? `<div class="row" style="gap:12px;margin:6px 4px 12px"><span style="flex:1"><b style="font-size:15px">Also move from an account to ${esc(sav.name)}</b><span class="small muted" style="display:block">Records a real transfer transaction</span></span><button class="toggle" role="switch" id="ga-move" aria-checked="false" aria-label="Also move money to ${esc(sav.name)}"></button></div>
-      <div id="ga-from" hidden><label class="field"><span>From account</span></label><div class="chips" style="margin-bottom:12px">${from.map((a) => `<button class="chip" data-v="${a.id}" aria-pressed="${a.id === s.from}">${a.icon} ${esc(a.name)}</button>`).join("")}</div></div>`
+      <div id="ga-from" hidden><label class="field"><span>From account</span></label><div class="chips" style="margin-bottom:12px">${from.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${a.id === s.from}">${a.icon} ${esc(a.name)}</button>`).join("")}</div></div>`
       : `<p class="small muted" style="margin:6px 4px 12px">Add a Savings account to also record a real transfer.</p>`}
       <div class="errbox" id="ga-err" hidden></div>
       <button class="btn primary block" id="ga-save">Add contribution</button>`,

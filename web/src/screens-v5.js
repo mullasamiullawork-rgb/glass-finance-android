@@ -131,7 +131,7 @@
           </div>
           <p class="small muted" style="margin-top:8px">${esc(CATS[inv.category] || "Other")}${inv.symbol ? " · " + esc(inv.symbol) + " · " + (inv.exchange || "NSE") : ""}${inv.broker ? " · " + esc(inv.broker) : ""}${inv.date ? " · since " + D.short(inv.date) : ""}${hc.todayChange != null ? "<br>Today: " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) + (hc.todayPct != null ? " (" + (hc.todayPct >= 0 ? "+" : "") + hc.todayPct.toFixed(2) + "%)" : "") : ""}</p></section>
         ${GF.isLiveCat(inv) && inv.symbol ? `<h2 class="h2">Price chart</h2><div class="card glass">
-          <div class="seg" role="group" aria-label="Chart period" style="margin-bottom:10px">${periods.map((k) => `<button data-act="holdPeriod" data-k="${k}" aria-pressed="${period === k}">${k}</button>`).join("")}</div>
+          <div class="seg" role="group" aria-label="Chart period" style="margin-bottom:10px">${periods.map((k) => `<button type="button" data-act="holdPeriod" data-k="${k}" aria-pressed="${period === k}">${k}</button>`).join("")}</div>
           <div class="chartbox" id="hold-chart">${chartHost}</div></div>` : ""}
         <h2 class="h2">Record a transaction</h2>
         <div class="row" style="gap:8px"><button class="btn primary" data-act="invTxAdd" data-id="${inv.id}" data-kind="buy" style="flex:1">Buy</button><button class="btn" data-act="invTxAdd" data-id="${inv.id}" data-kind="sell" style="flex:1">Sell</button><button class="btn" data-act="invTxAdd" data-id="${inv.id}" data-kind="dividend" style="flex:1">Dividend</button></div>
@@ -158,7 +158,7 @@
     const inv = GF.store.get("investments", el.dataset.id); if (!inv) return;
     const kind = el.dataset.kind || "buy";
     const s = { kind, qty: "", price: "", amount: "", date: D.today(), note: "" };
-    const draw = () => `<div class="seg" role="group" style="margin-bottom:10px">${[["buy", "Buy"], ["sell", "Sell"], ["dividend", "Dividend"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${s.kind === k}">${l}</button>`).join("")}</div>
+    const draw = () => `<div class="seg" role="group" style="margin-bottom:10px">${[["buy", "Buy"], ["sell", "Sell"], ["dividend", "Dividend"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${s.kind === k}">${l}</button>`).join("")}</div>
       ${s.kind !== "dividend" ? `<div class="grid2"><label class="field"><span>Quantity</span><input class="input" id="t-qty" inputmode="decimal" value="${esc(s.qty)}"></label><label class="field"><span>Price per unit (₹)</span><input class="input amt" id="t-price" inputmode="decimal" value="${esc(s.price)}"></label></div>` : `<label class="field"><span>Dividend amount (₹)</span><input class="input amt" id="t-amt" inputmode="decimal" value="${esc(s.amount)}"></label>`}
       <div class="grid2"><label class="field"><span>Date</span><input class="input" type="date" id="t-date" value="${s.date}"></label><label class="field"><span>Note (optional)</span><input class="input" id="t-note" value="${esc(s.note)}" maxlength="50"></label></div>
       <div class="errbox" id="t-err" hidden></div><button class="btn primary block" id="t-save">Record ${s.kind === "buy" ? "buy" : s.kind === "sell" ? "sell" : "dividend"}</button>`;
@@ -210,7 +210,7 @@
     const s = { q: "", hits: [] };
     const draw = () => `<label class="field" style="margin-top:4px"><span>Search NSE / BSE symbol</span><input class="input" id="wl-q" value="${esc(s.q)}" placeholder="RELIANCE, TCS, HDFCBANK…" maxlength="30"></label>
       <div id="wl-hits" style="margin-top:4px">${s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left"><span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}${h.type ? " · " + esc(h.type) : ""}</span></span></button>`).join("") : `<p class="small muted">Type at least 2 letters, then tap a result. Without the Android app, enter a symbol manually below.</p>`}</div>
-      <div class="grid2" style="margin-top:8px"><label class="field"><span>Or symbol</span><input class="input" id="wl-sym" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips" id="wl-exch">${["NSE", "BSE"].map((k) => `<button class="chip" data-v="${k}" aria-pressed="${k === "NSE"}">${k}</button>`).join("")}</div></div>
+      <div class="grid2" style="margin-top:8px"><label class="field"><span>Or symbol</span><input class="input" id="wl-sym" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips" id="wl-exch">${["NSE", "BSE"].map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${k === "NSE"}">${k}</button>`).join("")}</div></div>
       <label class="field"><span>Target price (₹, optional)</span><input class="input amt" id="wl-tp" inputmode="decimal"></label>
       <div class="errbox" id="wl-err" hidden></div><button class="btn primary block" id="wl-save">Add to watchlist</button>`;
     GF.closeAll(() => GF.sheet({ title: "Add to watchlist", body: draw(), mount(sh) {
