@@ -246,15 +246,35 @@
       return hay.includes(q);
     }).sort((x, y) => (x.dateTime < y.dateTime ? 1 : -1));
   };
-  /* ==== GLOBAL SEARCH (v7 GlassSearch adaptation, upstream glass-search.tsx, MIT) ====
-     Layers searched at once; empty+rested field buds droplets off its end; typing melts them
-     back and grows results down in place; droplet/chip scopes to one layer; late layers join
-     later; best match completes the text (Tab/ArrowRight). React/WebGL2 adapted, not verbatim. */
+  /* ==== GLOBAL SEARCH (v7.2 GlassSearch adaptation, upstream glass-search.tsx, MIT) ====
+     One glass surface at the top of Home (and on #/search): an empty field waited on for
+     layersAfter ms lets its layers bud off its end as 48px droplets (as many as leave
+     GS_BODY_MIN of room); typing melts them back after GS_MELT_MS and the field grows down
+     into flat ranked results with the answered layers as chips at its head — one body of
+     glass throughout, per upstream (no separate cards/headings below). A droplet or chip
+     scopes to one finance layer and shows in the field; the best match completes the text
+     (Tab/ArrowRight, suffix + layer name); late layers join without blocking faster ones
+     and a seq guard stops stale results overwriting a newer query. Selecting a result
+     does the sensible app thing (navigate/open) and empties the field, as upstream.
+     React/WebGL2 engine + UI-SDK Command adapted to vanilla Capacitor, not verbatim:
+     the engine's liquid bud/spring is recreated with transform/opacity/padding/height
+     transitions only — no per-frame JS repaint and no filter displacement. */
+  const GS_HEIGHT = 48, GS_GAP = 8, GS_BODY_MIN = 120, GS_MELT_MS = 91, GS_LAYERS_AFTER = 2000;
   const gsFold = (t) => String(t ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toLowerCase();
-  const gsRank = (label, typed) => { if (!typed) return 1; const x = gsFold(label); if (x.startsWith(typed)) return 5; if (x.split(/[\s\-_./]+/).some(w => w.startsWith(typed))) return 4; return x.includes(typed) ? 3 : 0; };
+  // Upstream rank(): label start 5, word start 4, anywhere 3, keyword 2, else 0.
+  const gsRankItem = (it, typedRaw) => {
+    const typed = gsFold(String(typedRaw ?? "").trim());
+    if (!typed) return 1;
+    const x = gsFold(it.label);
+    if (x.startsWith(typed)) return 5;
+    if (x.split(/[\s\-_./]+/).some((w) => w.startsWith(typed))) return 4;
+    if (x.includes(typed)) return 3;
+    if ((it.keywords || []).some((k) => gsFold(k).includes(typed))) return 2;
+    return 0;
+  };
   const gsMatch = (label, desc, keywords, q) => { if (!q) return true; const t = gsFold(q); return gsFold(label).includes(t) || gsFold(desc || "").includes(t) || (keywords || []).some(k => gsFold(k).includes(t)); };
   const gsIconHtml = (icon) => (["list", "home", "pie", "chart", "search"].includes(icon) ? GF.icon(icon) : esc(icon));
-  const gsByRank = (items, q) => items.sort((x, y) => gsRank(y.label, gsFold(q)) - gsRank(x.label, gsFold(q)));
+  const gsByRank = (items, q) => items.sort((x, y) => gsRankItem(y, q) - gsRankItem(x, q));
   GF.glassSearchLayers = () => {
     const d = GF.store.data;
     const cn = (id) => (id && GF.cat(id) ? GF.cat(id).name : "");
@@ -285,67 +305,238 @@
       } },
     ];
   };
+  GF.glassSearchHtml = (extraCls = "") => {
+    const drops = GF.glassSearchLayers().slice(0, 4).map((l, i) =>
+      '<button type="button" class="gs-drop" data-layer="' + l.id + '" aria-label="' + esc(l.label) + '" title="' + esc(l.label) + '" style="--i:' + i + '"><span class="gs-drop-fb" aria-hidden="true"></span><span class="gs-drop-icon" aria-hidden="true">' + gsIconHtml(l.icon) + '</span></button>').join("");
+    return '<div class="gs glass ' + esc(extraCls) + '" id="gs-wrap">'
+      + '<div class="gs-fieldrow" id="gs-fieldrow">'
+      + '<svg class="gs-lens" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+      + '<button type="button" class="gs-scope" id="gs-scope" hidden aria-label="Clear layer"><span id="gs-scope-icon"></span><span id="gs-scope-label"></span><span class="gs-scope-x" aria-hidden="true">×</span></button>'
+      + '<span class="gs-room" id="gs-room"><input id="gs-q" type="search" value="' + esc(sq) + '" placeholder="Search transactions, accounts, bills…" aria-label="Search" autocomplete="off" spellcheck="false">'
+      + '<span class="gs-ph" id="gs-ph" aria-hidden="true"></span><span class="gs-ghost" id="gs-ghost" aria-hidden="true"></span></span>'
+      + '<span class="gs-topicon" id="gs-topicon" aria-hidden="true" hidden></span>'
+      + '</div>'
+      + '<div class="gs-drops" id="gs-drops">' + drops + '</div>'
+      + '<div class="gs-panel" id="gs-panel"><div class="gs-panel-in"><div class="gs-divider" aria-hidden="true"></div>'
+      + '<div class="gs-chips" id="gs-chips"></div><div class="gs-list" id="gs-res" role="listbox" aria-label="Search results"></div>'
+      + '</div></div></div>';
+  };
+  GF.mountGlassSearch = (root, opts = {}) => {
+    const wrap = $("#gs-wrap", root);
+    if (!wrap || wrap.dataset.gsMounted) return;
+    wrap.dataset.gsMounted = "1";
+    const inp = $("#gs-q", wrap), res = $("#gs-res", wrap), chipsEl = $("#gs-chips", wrap);
+    const scopeEl = $("#gs-scope", wrap), scopeIcon = $("#gs-scope-icon", wrap), scopeLabel = $("#gs-scope-label", wrap);
+    const ghost = $("#gs-ghost", wrap), ph = $("#gs-ph", wrap), dropsEl = $("#gs-drops", wrap);
+    const topIcon = $("#gs-topicon", wrap), fieldrow = $("#gs-fieldrow", wrap), room = $("#gs-room", wrap);
+    const layersAll = GF.glassSearchLayers();
+    const PLACEHOLDER = inp.getAttribute("placeholder") || "Search";
+    let scope = null, seq = 0, hl = -1, completion = "", topLabel = "", topLayer = null;
+    let dropTimer = null, meltTimer = null, melting = false, pendingPaint = null, dropsOn = false;
+    const dropFit = () => { const w = wrap.clientWidth || 0; if (!w) return 4; return Math.min(4, Math.floor((w - GS_BODY_MIN) / (GS_HEIGHT + GS_GAP))); };
+    const layoutDrops = (vis) => {
+      $$(".gs-drop", dropsEl).forEach((b, i) => {
+        b.style.right = ((vis - 1 - i) * (GS_HEIGHT + GS_GAP)) + "px";
+        const show = i < vis;
+        b.style.visibility = show ? "visible" : "hidden";
+        b.tabIndex = show ? 0 : -1;
+        if (show) b.removeAttribute("aria-hidden"); else b.setAttribute("aria-hidden", "true");
+      });
+    };
+    const hideDrops = (cancel = true) => {
+      if (cancel) clearTimeout(dropTimer);
+      dropsOn = false;
+      dropsEl.classList.remove("on"); wrap.classList.remove("drops-on");
+      fieldrow.style.paddingRight = "";
+    };
+    const showDrops = () => {
+      if (inp.value || scope) return;
+      const vis = dropFit();
+      if (vis < 2) return;
+      layoutDrops(vis);
+      dropsOn = true;
+      dropsEl.classList.add("on"); wrap.classList.add("drops-on");
+      fieldrow.style.paddingRight = (14 + vis * (GS_HEIGHT + GS_GAP)) + "px";
+      setTimeout(paintPlaceholder, 530);
+    };
+    const scheduleDrops = () => { clearTimeout(dropTimer); dropTimer = setTimeout(showDrops, GS_LAYERS_AFTER); };
+    const paintPlaceholder = () => {
+      ph.innerHTML = "";
+      if (inp.value) { ph.hidden = true; return; }
+      ph.hidden = false;
+      const meas = document.createElement("span");
+      meas.className = "gs-ph-measure"; meas.textContent = PLACEHOLDER;
+      room.appendChild(meas);
+      const tw = meas.scrollWidth || meas.offsetWidth || 0;
+      meas.remove();
+      const cw = room.clientWidth || 0;
+      if (cw > 0 && tw > cw && tw > 0) {
+        ph.classList.add("gs-ph-mask");
+        ph.innerHTML = '<span class="gs-ph-flow" style="animation-duration:' + ((tw + 40) / 44).toFixed(2) + 's">'
+          + '<span class="gs-ph-half">' + esc(PLACEHOLDER) + '</span><span class="gs-ph-half">' + esc(PLACEHOLDER) + '</span></span>';
+      } else { ph.classList.remove("gs-ph-mask"); ph.textContent = PLACEHOLDER; }
+    };
+    const syncScope = () => {
+      scopeEl.hidden = !scope;
+      if (scope) {
+        const l = layersAll.find((x) => x.id === scope);
+        if (l) { scopeLabel.textContent = l.label; scopeIcon.innerHTML = gsIconHtml(l.icon); }
+        scopeEl.setAttribute("aria-label", "Clear layer: " + l.label);
+      }
+      paintPlaceholder();
+    };
+    const rowInner = (h, l, s) => '<span class="cat">' + h + '</span><span class="meta"><span class="t">' + esc(l) + '</span>' + (s ? '<span class="s">' + esc(s) + '</span>' : '') + '</span>';
+    const paint = (byLayer, waiting, my) => {
+      if (my !== seq) return;
+      const flat = [], answered = [];
+      layersAll.forEach((l, li) => {
+        if (scope && l.id !== scope) return;
+        const items = byLayer.get(l.id) || [];
+        if (items.length) answered.push(l);
+        items.forEach((it, ii) => flat.push({ l, it, li, ii, score: Math.max(1, gsRankItem(it, inp.value.trim())) }));
+      });
+      flat.sort((a, b) => (b.score - a.score) || (a.li - b.li) || (a.ii - b.ii));
+      const rows = flat.slice(0, 50);
+      const typing = inp.value.trim();
+      completion = ""; topLabel = ""; topLayer = null; hl = -1;
+      if (typing && typing.length < 32) {
+        const hit = rows.find((r) => r.it.label.length > typing.length && gsFold(r.it.label.slice(0, typing.length)) === gsFold(typing));
+        if (hit) { completion = hit.it.label.slice(typing.length); topLabel = hit.it.label; topLayer = hit.l; }
+      }
+      ghost.innerHTML = completion
+        ? '<span class="gs-ghost-q">' + esc(inp.value) + '</span><span class="gs-ghost-suffix">' + esc(completion) + '</span><span class="gs-ghost-layer"> — ' + esc(topLayer.label) + '</span>'
+        : "";
+      if (rows.length && !melting) {
+        topIcon.hidden = false;
+        topIcon.innerHTML = gsIconHtml(rows[0].it.icon || rows[0].l.icon);
+      } else topIcon.hidden = true;
+      const rowHtml = (r) => {
+        let h = r.it.html || '<button type="button" class="item gs-row" data-gs-href="' + esc(r.it.href || "") + '">' + rowInner(gsIconHtml(r.it.icon || r.l.icon), r.it.label, r.it.desc) + '</button>';
+        if (!scope) {
+          const suffix = '<span class="gs-layer">' + esc(r.l.label) + '</span>';
+          if (/<\/button>\s*$/.test(h)) h = h.replace(/<\/button>\s*$/, suffix + "</button>");
+          else if (/<\/a>\s*$/.test(h)) h = h.replace(/<\/a>\s*$/, suffix + "</a>");
+          else h += suffix;
+        }
+        return h;
+      };
+      res.innerHTML = rows.length ? rows.map(rowHtml).join("") : (waiting > 0 ? "" : '<div class="gs-empty">No results</div>');
+      chipsEl.innerHTML = (!scope && answered.length > 1)
+        ? answered.map((l) => '<button type="button" class="gs-chip" data-chip="' + l.id + '" aria-pressed="false">' + gsIconHtml(l.icon) + '<span>' + esc(l.label) + '</span></button>').join("")
+        : "";
+      $$("[data-chip]", chipsEl).forEach((b) => (b.onclick = () => pickLayer(b.dataset.chip)));
+      wrap.classList.add("open");
+      paintPlaceholder();
+    };
+    const flushMelt = () => {
+      melting = false; meltTimer = null;
+      if (pendingPaint) { const p = pendingPaint; pendingPaint = null; p(); }
+      paintPlaceholder();
+    };
+    const run = () => {
+      const my = ++seq;
+      sq = inp.value; hl = -1; completion = "";
+      const q = inp.value.trim();
+      if (!q && !scope) {
+        wrap.classList.remove("open");
+        res.innerHTML = ""; chipsEl.innerHTML = ""; ghost.innerHTML = ""; topIcon.hidden = true;
+        paintPlaceholder();
+        if (document.activeElement === inp) scheduleDrops();
+        return;
+      }
+      wrap.classList.add("open");
+      const byLayer = new Map();
+      let waiting = 0;
+      const tryPaint = () => {
+        if (my !== seq) return;
+        if (melting) { pendingPaint = () => paint(byLayer, waiting, my); return; }
+        paint(byLayer, waiting, my);
+      };
+      for (const l of layersAll) {
+        if (scope && l.id !== scope) continue;
+        waiting++;
+        Promise.resolve().then(() => l.search(q)).then((items) => {
+          if (my !== seq) return;
+          waiting--;
+          byLayer.set(l.id, (items || []).slice(0, l.limit || 50));
+          tryPaint();
+        }).catch(() => { if (my === seq) { waiting--; byLayer.set(l.id, byLayer.get(l.id) || []); tryPaint(); } });
+      }
+    };
+    const pickLayer = (id) => {
+      scope = id; hideDrops(); syncScope(); run();
+      try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); }
+    };
+    inp.addEventListener("focus", scheduleDrops);
+    inp.addEventListener("click", scheduleDrops);
+    wrap.addEventListener("pointerenter", (e) => { if (!e.pointerType || e.pointerType === "mouse") scheduleDrops(); });
+    wrap.addEventListener("pointerleave", () => { if (document.activeElement !== inp) hideDrops(); });
+    wrap.addEventListener("focusout", () => { setTimeout(() => { if (!wrap.contains(document.activeElement)) hideDrops(); }, 0); });
+    $$(".gs-drop", dropsEl).forEach((b) => {
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); pickLayer(b.dataset.layer); });
+      b.addEventListener("click", () => pickLayer(b.dataset.layer));
+    });
+    scopeEl.onclick = () => { scope = null; syncScope(); run(); try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } };
+    inp.oninput = () => {
+      sq = inp.value;
+      if (dropsOn && inp.value) {
+        melting = true;
+        hideDrops();
+        clearTimeout(meltTimer);
+        meltTimer = setTimeout(flushMelt, GS_MELT_MS);
+      }
+      run();
+      paintPlaceholder();
+    };
+    res.addEventListener("click", (e) => {
+      const t = e.target;
+      const catB = t.closest ? t.closest("[data-gs-cat]") : null;
+      if (catB) {
+        inp.value = catB.dataset.gsCat; scope = "tx";
+        hideDrops(); syncScope(); run();
+        try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); }
+        return;
+      }
+      const rowEl = t.closest ? t.closest(".item") : null;
+      if (!rowEl) return;
+      const xref = rowEl.dataset.gsHref;
+      if (xref) location.hash = xref;
+      setTimeout(() => {
+        if (!inp.isConnected) return;
+        inp.value = ""; scope = null; syncScope(); run();
+      }, 0);
+    });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (inp.value) { inp.value = ""; run(); }
+        else if (scope) { scope = null; syncScope(); run(); }
+      } else if (e.key === "Backspace" && !inp.value && scope) {
+        e.preventDefault(); scope = null; syncScope(); run();
+      } else if ((e.key === "Tab" || (e.key === "ArrowRight" && inp.selectionStart === inp.value.length)) && completion) {
+        e.preventDefault(); inp.value = topLabel; run();
+        try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {}
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const rows = $$(".item", res);
+        if (!rows.length) return;
+        e.preventDefault();
+        hl = e.key === "ArrowDown" ? (hl + 1) % rows.length : (hl - 1 + rows.length) % rows.length;
+        rows.forEach((r, i) => r.classList.toggle("gs-hl", i === hl));
+        try { rows[hl].scrollIntoView({ block: "nearest" }); } catch (_) {}
+      } else if (e.key === "Enter") {
+        const el = hl >= 0 ? $$(".item", res)[hl] : null;
+        if (el) { e.preventDefault(); el.click(); }
+      }
+    });
+    layoutDrops(dropFit());
+    syncScope();
+    run();
+    paintPlaceholder();
+    if (opts.autofocus) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } }, 50);
+  };
   GF.screen("search", {
     tab: "tx", title: () => "Search",
-    render() {
-      const drops = GF.glassSearchLayers().slice(0, 4).map((l, i) => '<button type="button" class="gs-drop" data-layer="' + l.id + '" aria-label="Search only ' + esc(l.label) + '" style="transition-delay:' + (i * 45) + 'ms">' + gsIconHtml(l.icon) + '</button>').join("");
-      return GF.topbar("Search", { back: true }) + '<div class="gs-fieldwrap" id="gs-wrap"><div class="gs-field glass">' + GF.icon("search") + '<span class="gs-scope" id="gs-scope" hidden><span id="gs-scope-label"></span><button type="button" id="gs-scope-x" aria-label="Clear layer">' + GF.icon("close") + '</button></span><span class="gs-ghost" id="gs-ghost" aria-hidden="true"></span><input id="gs-q" type="search" value="' + esc(sq) + '" placeholder="Amazon, ₹500, Food, September 5, UPI…" aria-label="Search" autocomplete="off"><button type="button" class="gs-clear" id="gs-clear" aria-label="Clear search" hidden>' + GF.icon("close") + '</button></div><div class="gs-drops" id="gs-drops">' + drops + '</div></div><div class="gs-chips" id="gs-chips"></div><div id="gs-res" style="margin-top:12px"></div>';
-    },
-    mount(root) {
-      const inp = $("#gs-q", root), res = $("#gs-res", root), wrap = $("#gs-wrap", root), dropsEl = $("#gs-drops", root), chipsEl = $("#gs-chips", root), clearBtn = $("#gs-clear", root), scopeEl = $("#gs-scope", root), ghost = $("#gs-ghost", root);
-      const layersAll = GF.glassSearchLayers();
-      let scope = null, seq = 0, hl = -1, completion = "", topLabel = "", dropTimer = null, blurTimer = null;
-      const syncScope = () => { scopeEl.hidden = !scope; if (scope) { const l = layersAll.find(x => x.id === scope); if (l) $("#gs-scope-label", root).textContent = l.label; } };
-      const hideDrops = () => { clearTimeout(dropTimer); dropsEl.classList.remove("on"); wrap.classList.remove("drops-on"); };
-      const showDrops = () => { if (!inp.value && !scope) { dropsEl.classList.add("on"); wrap.classList.add("drops-on"); } };
-      const scheduleDrops = () => { clearTimeout(dropTimer); dropTimer = setTimeout(showDrops, 700); };
-      inp.addEventListener("focus", () => { clearTimeout(blurTimer); scheduleDrops(); });
-      inp.addEventListener("click", scheduleDrops);
-      inp.addEventListener("blur", () => { blurTimer = setTimeout(hideDrops, 180); });
-      const pickLayer = (id) => { scope = id; hideDrops(); syncScope(); run(); inp.focus(); };
-      $$(".gs-drop", root).forEach(b => { b.addEventListener("pointerdown", e => { e.preventDefault(); pickLayer(b.dataset.layer); }); b.addEventListener("click", () => pickLayer(b.dataset.layer)); });
-      const rowInner = (h, l, s) => '<span class="cat">' + h + '</span><span class="meta"><span class="t">' + esc(l) + '</span>' + (s ? '<span class="s">' + esc(s) + '</span>' : '') + '</span>';
-      const paint = (byLayer) => {
-        let html = ""; const answered = [];
-        for (const l of layersAll) { if (scope && l.id !== scope) continue; const items = byLayer.get(l.id) || []; if (!items.length) continue; answered.push(l);
-          html += '<div class="gs-sec"><h3>' + esc(l.label) + '</h3><div class="list glass">' + items.map(it => it.html || '<button type="button" class="item gs-row" data-gs-href="' + esc(it.href || "") + '">' + rowInner(gsIconHtml(it.icon || l.icon), it.label, it.desc) + '</button>').join("") + '</div></div>'; }
-        chipsEl.innerHTML = (!scope && answered.length > 1) ? answered.map(l => '<button type="button" class="chip" data-chip="' + l.id + '">' + esc(l.label) + '</button>').join("") : "";
-        $$("[data-chip]", chipsEl).forEach(b => (b.onclick = () => pickLayer(b.dataset.chip)));
-        res.innerHTML = html || '<div class="empty glass card"><p>No matches for “' + esc(inp.value.trim()) + '”.</p></div>';
-        hl = -1; completion = ""; topLabel = "";
-        const qv = inp.value, qf = gsFold(qv.trim());
-        if (qv && qv.length < 32 && qf) { let stop = false; for (const l of layersAll) { if (stop) break; if (scope && l.id !== scope) continue; for (const it of byLayer.get(l.id) || []) { if (it.label.length > qv.length && gsFold(it.label.slice(0, qv.length)) === qf) { completion = it.label.slice(qv.length); topLabel = it.label; stop = true; break; } } } }
-        ghost.innerHTML = completion ? esc(qv) + '<span class="gs-ghost-suffix">' + esc(completion) + '</span>' : "";
-        ghost.style.left = inp.offsetLeft + "px";
-        clearBtn.hidden = !inp.value;
-      };
-      const run = () => {
-        const my = ++seq; sq = inp.value; hl = -1; completion = "";
-        clearBtn.hidden = !inp.value;
-        const q = inp.value.trim();
-        if (!q && !scope) { hideDrops(); chipsEl.innerHTML = ""; ghost.innerHTML = ""; res.innerHTML = '<p class="muted small">Search merchant, amount, category, date, account, notes or UPI reference — or pick a layer.</p>'; if (document.activeElement === inp) scheduleDrops(); return; }
-        const byLayer = new Map();
-        for (const l of layersAll) { if (scope && l.id !== scope) continue;
-          Promise.resolve().then(() => l.search(q)).then(items => { if (my !== seq) return; byLayer.set(l.id, (items || []).slice(0, l.limit || 30)); paint(byLayer); }).catch(() => { if (my === seq) paint(byLayer); }); }
-      };
-      inp.oninput = () => { hideDrops(); run(); };
-      clearBtn.onclick = () => { inp.value = ""; run(); inp.focus(); };
-      $("#gs-scope-x", root).onclick = () => { scope = null; syncScope(); run(); inp.focus(); };
-      res.addEventListener("click", e => {
-        const catB = e.target.closest("[data-gs-cat]");
-        if (catB) { inp.value = catB.dataset.gsCat; scope = "tx"; hideDrops(); syncScope(); run(); inp.focus(); return; }
-        const rowB = e.target.closest("[data-gs-href]");
-        if (rowB && rowB.dataset.gsHref) location.hash = rowB.dataset.gsHref;
-      });
-      inp.addEventListener("keydown", e => {
-        if (e.key === "Escape") { if (inp.value) { inp.value = ""; run(); } else if (scope) { scope = null; syncScope(); run(); } }
-        else if (e.key === "Backspace" && !inp.value && scope) { e.preventDefault(); scope = null; syncScope(); run(); }
-        else if ((e.key === "Tab" || (e.key === "ArrowRight" && inp.selectionStart === inp.value.length)) && completion) { e.preventDefault(); inp.value = topLabel; run(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} }
-        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { const rows = $$(".item", res); if (!rows.length) return; e.preventDefault(); hl = e.key === "ArrowDown" ? (hl + 1) % rows.length : (hl - 1 + rows.length) % rows.length; rows.forEach((r, i) => r.classList.toggle("gs-hl", i === hl)); try { rows[hl].scrollIntoView({ block: "nearest" }); } catch (_) {} }
-        else if (e.key === "Enter") { const el = hl >= 0 ? $$(".item", res)[hl] : null; if (el) { e.preventDefault(); el.click(); } }
-      });
-      syncScope(); run(); setTimeout(() => inp.focus(), 50);
-    },
+    render() { return GF.topbar("Search", { back: true }) + GF.glassSearchHtml(""); },
+    mount(root) { GF.mountGlassSearch(root, { autofocus: true }); },
   });
 
   /* ================= PIN LOCK + PRIVACY ================= */

@@ -67,7 +67,7 @@ test("top button group: nested shared body + stand-apart plus, actions intact, n
   const bodyEl = group.querySelector(".glass-bgroup-body");
   assert.ok(bodyEl, "shared glass body exists");
   const items = [...bodyEl.querySelectorAll(".glass-bgroup-item")];
-  assert.deepEqual(items.map((i) => i.getAttribute("href") || i.dataset.act), ["#/settings", "#/search", "toggleHide"], "settings/search/eye share one body in order");
+  assert.deepEqual(items.map((i) => i.getAttribute("href") || i.dataset.act), ["#/settings", "focusSearch", "toggleHide"], "settings/search/eye share one body in order");
   const plus = group.querySelector(".glass-bgroup-plus");
   assert.ok(plus && plus.parentElement === group && !bodyEl.contains(plus), "plus stands apart from the shared body");
   assert.equal(plus.dataset.act, "add");
@@ -128,12 +128,16 @@ test("glass search: finance layers only, in-place typing, droplets/scope, comple
   assert.equal(inp.value, "Qamart Mart");
   // Droplet scope: empty field, focus buds droplets; tapping one scopes to that layer.
   inp.value = ""; inp.dispatchEvent(new w.Event("input", { bubbles: true }));
-  inp.dispatchEvent(new w.FocusEvent("focus", { bubbles: true })); await tick(820);
+  inp.dispatchEvent(new w.FocusEvent("focus", { bubbles: true })); await tick(2150);
   assert.ok(doc.querySelector("#gs-drops").classList.contains("on"), "droplets bud off the field end when empty+focused");
   doc.querySelector('.gs-drop[data-layer="acc"]').click(); await tick(80);
   assert.equal(doc.querySelector("#gs-scope").hidden, false);
   assert.equal(doc.querySelector("#gs-scope-label").textContent, "Accounts");
-  assert.equal(JSON.stringify([...res.querySelectorAll(".gs-sec h3")].map((h) => h.textContent)), JSON.stringify(["Accounts"]), "scoped search shows one layer only");
+  assert.equal(res.querySelector(".gs-sec"), null, "v7.2: one flat surface, no per-layer section headings");
+  const scopedHrefs = [...res.querySelectorAll("a.item")].map((a) => a.getAttribute("href"));
+  assert.ok(scopedHrefs.length > 0 && scopedHrefs.every((h) => h.startsWith("#/account/")), "scoped search shows only Accounts rows: " + scopedHrefs.join(","));
+  assert.equal(res.querySelector(".gs-layer"), null, "scoped rows carry no layer suffix");
+  assert.equal(doc.querySelector("#gs-chips").innerHTML, "", "no scope chips while scoped");
   assert.ok(res.querySelector(`a[href="#/account/${acc.id}"]`), "account selection navigates to the account");
   // Backspace in an empty scoped field releases the layer.
   inp.value = ""; inp.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true })); await tick(40);

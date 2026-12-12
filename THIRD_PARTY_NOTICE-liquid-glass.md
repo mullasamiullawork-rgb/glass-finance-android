@@ -119,8 +119,12 @@ because the upstream renderer needs React and WebGL2 snapshots.
   Escape/Backspace scope clearing, arrow-key highlight with Enter, and late slow-layer
   results joining via a monotonic sequence guard so stale paints are discarded. Layers map
   only to real app data (Transactions, Accounts, Categories, Bills, Budgets, Goals); the
-  demo's example data does not ship. The placeholder marquee and arrive animation were
-  omitted for phone performance. Field height adapted 48px -> 52px to meet tap targets.
+  demo's example data does not ship. The field keeps the upstream 48px height and one
+  glass surface grows into flat ranked rows (layer label at each row's right, layer
+  chips inside the surface, no clear button); the placeholder marquee flow and droplet
+  icon focus-in are implemented in CSS. Droplets overlay the field's end with reserved
+  room (the upstream WebGL engine buds them outside to the right, which a full-width
+  phone field cannot), and growth uses grid-rows instead of a spring height.
 - `controls/Switch.tsx` (plus its demo): existing CSS switch aligned to the controlled
   label/description/checked pattern — descriptions (only where the app already has accurate
   help copy) are associated with `aria-describedby`. Stored keys, defaults and in-place

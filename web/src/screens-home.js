@@ -16,8 +16,8 @@
   GF.acts.quickAdd = (el) => { GF.haptic(); GF.openAdd({ type: el.dataset.v }); };
   GF.dueIn = (iso) => { const n = D.diffDays(D.today(), iso); return n < 0 ? `${-n} day${n === -1 ? "" : "s"} late` : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`; };
   GF.acts.toggleHide = () => { GF.hidden = !GF.hidden; GF.haptic(); GF.render(); };
+  GF.acts.focusSearch = () => { const inp = document.querySelector("#gs-q"); if (!inp) return; try { inp.scrollIntoView({ block: "start" }); } catch (_) {} try { inp.focus({ preventScroll: true }); } catch (_) { inp.focus(); } };
 
-  const greeting = () => { const h = new Date().getHours(); return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
   let counted = false;
 
   GF.screen("home", {
@@ -33,9 +33,11 @@
       const bills = d.bills.filter((b) => !b.paid).sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1)).slice(0, 3);
       const accts = d.accounts.filter((a) => !a.archived);
       const recent = [...txs].sort((a, b) => (a.dateTime < b.dateTime ? 1 : -1)).slice(0, 5);
-      // v7: Settings/Search/Eye/Plus live in one glass button group (see GF.topbar right below).
-      const name = d.settings.name ? ", " + esc(d.settings.name) : "";
-      return `${GF.topbar(greeting() + (d.settings.name ? ", " + d.settings.name : ""), { sub: new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }), right: `<div class="glass-bgroup" role="group" aria-label="Home actions"><div class="glass-bgroup-body"><a class="glass-bgroup-item" href="#/settings" aria-label="Settings">${GF.icon("gear")}<span class="glass-bgroup-label" aria-hidden="true">Settings</span></a><a class="glass-bgroup-item" href="#/search" aria-label="Search">${GF.icon("search")}<span class="glass-bgroup-label" aria-hidden="true">Search</span></a><button type="button" class="glass-bgroup-item" data-act="toggleHide" aria-pressed="${GF.hidden}" aria-label="${GF.hidden ? "Show" : "Hide"} balances">${GF.icon(GF.hidden ? "eyeoff" : "eye")}<span class="glass-bgroup-label" aria-hidden="true">${GF.hidden ? "Show" : "Hide"}</span></button></div><button type="button" class="glass-bgroup-item glass-bgroup-plus" data-act="add" aria-label="Add transaction">${GF.icon("plus")}<span class="glass-bgroup-label" aria-hidden="true">Add</span></button></div>` })}
+      // v7.2: no greeting — the glass search bar sits at the top of Home in its place.
+      // Settings/Search/Eye/Plus stay in one glass button group above it; its Search
+      // item focuses this field instead of opening a second one.
+      return `<header class="home-actions"><h1 class="sr">Home</h1><span class="home-date">${esc(new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }))}</span><div class="glass-bgroup" role="group" aria-label="Home actions"><div class="glass-bgroup-body"><a class="glass-bgroup-item" href="#/settings" aria-label="Settings">${GF.icon("gear")}<span class="glass-bgroup-label" aria-hidden="true">Settings</span></a><button type="button" class="glass-bgroup-item" data-act="focusSearch" aria-label="Search">${GF.icon("search")}<span class="glass-bgroup-label" aria-hidden="true">Search</span></button><button type="button" class="glass-bgroup-item" data-act="toggleHide" aria-pressed="${GF.hidden}" aria-label="${GF.hidden ? "Show" : "Hide"} balances">${GF.icon(GF.hidden ? "eyeoff" : "eye")}<span class="glass-bgroup-label" aria-hidden="true">${GF.hidden ? "Show" : "Hide"}</span></button></div><button type="button" class="glass-bgroup-item glass-bgroup-plus" data-act="add" aria-label="Add transaction">${GF.icon("plus")}<span class="glass-bgroup-label" aria-hidden="true">Add</span></button></div></header>
+      ${GF.glassSearchHtml ? GF.glassSearchHtml("home-search") : ""}
       ${GF.sampleBanner()}${GF.autoHomeCard ? GF.autoHomeCard() : ""}
       <section class="hero glass" aria-label="Total balance">
         <div class="lbl">Total balance</div>
@@ -74,6 +76,7 @@
       ${recent.length ? `<div class="list glass">${recent.map((t) => GF.txRow(t, { showDate: true })).join("")}</div>` : `<div class="empty glass card"><div class="e">🧾</div><p>No transactions yet. Tap + to add your first one.</p></div>`}`;
     },
     mount(root, p, same) {
+      if (GF.mountGlassSearch) GF.mountGlassSearch(root);
       if (!counted && !same) { counted = true; GF.countUp(GF.$("#hero-bal", root), GF.calc.totalBalance(GF.store.data)); }
     },
   });

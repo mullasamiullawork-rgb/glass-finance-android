@@ -1144,38 +1144,71 @@ input.dr-input{cursor:pointer;padding-right:38px;
   .topbar h1{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .topbar h1 .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
-/* GlassSearch adaptation: droplets bud off the field end while empty+focused, melt back on typing;
-   results grow down in place. Transform/opacity only. */
-.gs-fieldwrap{position:relative}
-.gs-field{position:relative;display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 14px;border-radius:999px}
-.gs-field>svg{width:20px;height:20px;flex:none;color:var(--text2)}
-.gs-field input{flex:1;min-width:0;height:100%;background:none;border:0;outline:none;font-size:16px;color:var(--text);transition:padding-right .25s ease}
-.gs-field input[type=search]::-webkit-search-cancel-button{display:none}
-.gs-fieldwrap.drops-on input{padding-right:196px}
-.gs-ghost{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;font-size:16px;white-space:pre;color:transparent}
-.gs-ghost-suffix{color:var(--text2);background:rgba(28,30,36,.10);border-radius:5px;padding:1px 2px}
-:root[data-theme=dark] .gs-ghost-suffix{background:rgba(255,255,255,.16)}
+/* GlassSearch adaptation (v7.2): one glass surface, 48px field / 24px corners per upstream;
+   tint .74 + blur 3.5px + saturate 200% (source OPTICS saturation) over the card-flush shadow.
+   Droplets bud off the field end (48px, as many as leave 120px of room) while empty+rested,
+   melt back on typing; the same surface grows down into flat ranked results. Transform /
+   opacity / padding / grid-height transitions only — no per-frame repaint, no displacement. */
+.home-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin:2px 0 10px}
+.home-date{font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-search{margin-bottom:14px}
+.gs.glass{position:relative;border-radius:24px;color:var(--text);background-color:rgba(255,255,255,.74);-webkit-backdrop-filter:saturate(200%) blur(3.5px);backdrop-filter:saturate(200%) blur(3.5px);border:1px solid rgba(0,0,0,.10);box-shadow:var(--glass-card-shadow),inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(0,0,0,.05)}
+:root[data-theme=dark] .gs.glass{background-color:rgba(36,36,38,.74);border-color:rgba(255,255,255,.15);box-shadow:var(--glass-card-shadow),inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.25)}
+.gs-fieldrow{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px 0 16px;transition:padding-right .248s cubic-bezier(.2,.8,.2,1)}
+.gs.drops-on .gs-fieldrow{transition-duration:.5s}
+.gs-lens{width:18px;height:18px;flex:none;opacity:.6}
+.gs-room{position:relative;flex:1;min-width:0;height:100%}
+.gs-room input{flex:1;min-width:0;width:100%;height:100%;background:none;border:0;outline:none;font-size:16px;font-weight:500;font-family:inherit;color:inherit}
+.gs-room input::placeholder{color:transparent}
+.gs-room input[type=search]::-webkit-search-cancel-button{display:none}
+.gs-ph{position:absolute;inset:0;display:flex;align-items:center;overflow:hidden;white-space:pre;pointer-events:none;color:color-mix(in srgb,currentColor 50%,transparent);font-size:16px;font-weight:500}
+.gs-ph[hidden]{display:none}
+.gs-ph-mask{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.gs-ph-flow{display:flex;width:max-content;animation:gs-ph-flow linear infinite}
+.gs-ph-half{padding-right:40px;white-space:pre}
+@keyframes gs-ph-flow{to{transform:translateX(-50%)}}
+.gs-ph-measure{position:absolute;visibility:hidden;white-space:pre;font-size:16px;font-weight:500}
+.gs-ghost{position:absolute;inset:0;display:flex;align-items:center;overflow:hidden;white-space:pre;pointer-events:none;font-size:16px;font-weight:500;color:transparent}
+.gs-ghost-suffix{color:var(--text);background:color-mix(in srgb,currentColor 15%,transparent);border-radius:5px}
+.gs-ghost-layer{color:var(--text);opacity:.5;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .gs-scope[hidden]{display:none}
-.gs-scope{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.75);border:1px solid var(--line2);border-radius:999px;padding:4px 4px 4px 10px;font-size:12px;font-weight:700;color:#202228;flex:none}
-:root[data-theme=dark] .gs-scope{background:rgba(255,255,255,.20);color:#fff;border-color:rgba(255,255,255,.35)}
-.gs-scope button{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:inherit;cursor:pointer;flex:none}
-.gs-scope button svg{width:12px;height:12px}
-.gs-clear{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:var(--text2);cursor:pointer;flex:none}
-.gs-clear svg{width:16px;height:16px}
-.gs-clear[hidden]{display:none}
-.gs-drops{position:absolute;right:8px;top:6px;display:flex;gap:8px;pointer-events:none}
-.gs-drop{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--glass-2);border:1px solid var(--edge);box-shadow:var(--shadow);color:var(--text);font-size:17px;opacity:0;transform:translateX(10px) scale(.6);transition:opacity .25s ease,transform .25s cubic-bezier(.34,1.4,.64,1);pointer-events:none;cursor:pointer}
-.gs-drop svg{width:18px;height:18px}
-.gs-drops.on .gs-drop{opacity:1;transform:none;pointer-events:auto}
-.gs-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.gs-sec{animation:gs-sec-in .22s ease both;margin-bottom:14px}
-.gs-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin:0 4px 6px}
+.gs-scope{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);border:0;color:inherit;font-size:13px;font-weight:600;cursor:pointer;flex:none}
+.gs-scope:hover{background:color-mix(in srgb,currentColor 15%,transparent)}
+#gs-scope-icon{display:grid;place-items:center}
+#gs-scope-icon svg{width:14px;height:14px}
+.gs-scope-x{font-size:14px;line-height:1;opacity:.7}
+.gs-topicon{width:24px;height:24px;display:grid;place-items:center;flex:none}
+.gs-topicon[hidden]{display:none}
+.gs-topicon svg{width:20px;height:20px}
+.gs-drops{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.gs-drop{position:absolute;top:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:var(--text);font-size:18px;cursor:pointer;opacity:0;transform:translateX(10px) scale(.6);transition:opacity .25s ease,transform .35s cubic-bezier(.34,1.4,.64,1),visibility 0s linear .35s;transition-delay:calc(var(--i,0)*45ms),calc(var(--i,0)*45ms),calc(var(--i,0)*45ms);pointer-events:none;visibility:hidden}
+.gs-drop-fb{position:absolute;inset:0;border-radius:50%;background:rgba(255,255,255,.70);border:1px solid rgba(0,0,0,.10);-webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);box-shadow:var(--glass-card-shadow)}
+:root[data-theme=dark] .gs-drop-fb{background:rgba(23,23,25,.70);border-color:rgba(255,255,255,.15)}
+.gs-drop-icon{position:relative;display:grid;place-items:center;opacity:0;transform:scale(.4);filter:blur(7px);transition:opacity .3s ease,transform .3s ease,filter .3s ease;transition-delay:calc(var(--i,0)*45ms + .12s)}
+.gs-drop svg{width:20px;height:20px}
+.gs-drops.on .gs-drop{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition-delay:calc(var(--i,0)*45ms),calc(var(--i,0)*45ms),0s}
+.gs-drops.on .gs-drop-icon{opacity:1;transform:none;filter:none}
+.gs-panel{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1),visibility 0s linear .28s}
+.gs.open .gs-panel{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.gs-panel-in{overflow:hidden;min-height:0}
+.gs-divider{margin:0 16px;height:1px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.gs-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 2px;scrollbar-width:none}
+.gs-chips:empty{display:none}
+.gs-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);border:0;color:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;flex:none}
+.gs-chip:hover{background:color-mix(in srgb,currentColor 15%,transparent)}
+.gs-chip svg{width:14px;height:14px}
+.gs-list{max-height:min(20rem,60vh);overflow-y:auto;overscroll-behavior:contain;padding:6px}
+.gs-list:empty{display:none}
+.gs-list .item{border-radius:16px;color:inherit;text-decoration:none}
+.gs-list .item span,.gs-list .item b,.gs-list .item strong{text-decoration:none}
+.gs-chips::-webkit-scrollbar{display:none}
 .gs-row{width:100%;text-align:left}
-.gs-hl{outline:2px solid rgba(28,30,36,.45);outline-offset:-2px}
-:root[data-theme=dark] .gs-hl{outline-color:rgba(255,255,255,.55)}
-@keyframes gs-sec-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.gs-sec{animation:none}.gs-drop{transition:none}.gs-field input{transition:none}.glass-bgroup-body,.glass-bgroup-label,.glass-bgroup-plus{transition:none!important}}
-@media(prefers-reduced-transparency:reduce){.gs-drop,.glass-bgroup-body,.glass-bgroup-plus{backdrop-filter:none;-webkit-backdrop-filter:none}}
+.gs-layer{font-size:12px;color:var(--text2);opacity:.65;padding-right:4px;white-space:nowrap;flex:none}
+.gs-hl{background:color-mix(in srgb,currentColor 10%,transparent)}
+.gs-empty{padding:24px 16px;text-align:center;font-size:14px;opacity:.6}
+.gs-scope:focus-visible,.gs-chip:focus-visible,.gs-drop:focus-visible{outline:2px solid var(--text2);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.gs-panel,.gs-drop,.gs-drop-icon,.gs-fieldrow{transition:none!important}.gs-ph-flow{animation:none!important}.glass-bgroup-body,.glass-bgroup-label,.glass-bgroup-plus{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.gs.glass{background-color:var(--glass-card-solid);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}.gs-drop-fb{background:var(--glass-card-solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* v7 switch refresh: neutral ON accent + focus ring (upstream blue overridden) */
 :root{--sw-accent:#2b2e33}
