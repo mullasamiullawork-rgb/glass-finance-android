@@ -85,7 +85,7 @@ jobs:
         working-directory: android
         run: |
           export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
-          export GF_VERSION_NAME="6.0.${{ github.run_number }}-debug"
+          export GF_VERSION_NAME="6.1.${{ github.run_number }}-debug"
           echo "versionCode=$GF_VERSION_CODE versionName=$GF_VERSION_NAME"
           ./gradlew --no-daemon assembleDebug
 

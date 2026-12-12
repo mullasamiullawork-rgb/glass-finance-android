@@ -405,3 +405,67 @@ button.item:active,a.item:active{background:var(--glass-3);transition-duration:.
 @media (prefers-reduced-motion:reduce){
   .tab-pill,.toggle:after,.fab,.btn{transition:none!important}
 }
+
+/* ===== v6.1: GlassButton — adapted from bilalgursen/liquid-glass glass-button.tsx (MIT) =====
+   Source: pill (rounded-full), font-semibold, sizes sm 32px/md 40px/lg 48px/xl 64px,
+   clear fallback (light: border black/10, bg white/60, blur-md, shadow-sm; dark:
+   border white/15, bg white/10), tinted takes the host's own background (our .primary
+   gradient), focus ring #3291FF 2px offset 2, disabled opacity .4, no tap highlight.
+   Motion (glass-layer.tsx): hover swell scale 1.04, press grows to 1.08 on wobbly springs
+   (press omega 16 zeta .6; hoverX 17/.42, hoverY 12/.34), a held button pulls a little
+   and swings back like gel (pull), and a press lights the glass where it lands (glow:
+   reach 1.65x height spreading as it fades).
+   Adaptations for this WebView: Android tap targets stay >=44px (sm is 44px, not the
+   web's 32px; the default .btn is the lg 48px), springs are approximated with an
+   overshoot cubic-bezier (no per-frame JS spring loop), pull is a clamped pointer drag
+   on .btn/.fab only (chips/segmented/keypad grow on press but never hijack scrolling),
+   the glow is a --mx/--my radial layer set from the press point behind the label, and
+   backdrop blur stays on .btn only (chips sit on already-blurred glass, so they stay
+   cheap to scroll). GlassSwap's letter-by-letter label blur is not ported: this app has
+   no in-place button label swaps worth animating (sheets close on save).
+   The bottom-nav pill is unchanged: tab links are not .btn and keep their own press. */
+.btn{position:relative;isolation:isolate;min-height:48px;padding:0 24px;gap:8px;font-size:15px;font-weight:600;border-radius:999px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  background-color:rgba(255,255,255,.60);border:1px solid rgba(15,23,42,.10);color:var(--text);
+  -webkit-backdrop-filter:saturate(165%) blur(12px);backdrop-filter:saturate(165%) blur(12px);
+  box-shadow:0 1px 3px rgba(15,23,42,.10),inset 0 1px 0 var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+:root[data-theme=dark] .btn{background-color:rgba(255,255,255,.10);border-color:rgba(255,255,255,.15);
+  box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 1px 0 var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.sm{min-height:44px;padding:0 16px;gap:6px;font-size:13px}
+.btn.sm svg{width:14px;height:14px}
+.btn.primary{border:0;color:var(--on-accent);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(255,255,255,.18)}
+.btn.danger{border:0;box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.12)}
+:root[data-theme=dark] .btn.primary{color:var(--on-accent)}
+:root[data-theme=dark] .btn.danger{background-color:var(--expense)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.chip:focus-visible,.iconbtn:focus-visible,.fab:focus-visible{outline:2px solid #3291FF;outline-offset:2px}
+.chip{position:relative;isolation:isolate;min-height:44px;padding:0 20px;gap:8px;font-size:14px;color:var(--text);
+  background-color:rgba(255,255,255,.60);border-color:rgba(15,23,42,.10);
+  box-shadow:0 1px 2px rgba(15,23,42,.06),inset 0 1px 0 var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+:root[data-theme=dark] .chip{background-color:rgba(255,255,255,.10);border-color:rgba(255,255,255,.15)}
+:root[data-theme=dark] .chip[aria-pressed=true]{background-color:var(--text);color:var(--bg);border-color:var(--text)}
+.chip svg{width:16px;height:16px;flex:none}
+.iconbtn{position:relative;isolation:isolate}
+.seg button,.toast button{position:relative;isolation:isolate}
+/* press light where the pointer lands (glow), clipped to the pill, behind the label */
+.btn:before,.chip:before,.fab:before,.iconbtn:before,.seg button:before,.toast button:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .25s var(--ease);
+  background:radial-gradient(ellipse at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),rgba(255,255,255,0) 62%)}
+/* hover swell (mouse/pen only): the glass grows a little under the pointer */
+@media (hover:hover) and (pointer:fine){
+  .btn:hover,.chip:hover,.iconbtn:hover,.fab:hover{transform:scale(1.04)}
+  .btn:hover:before,.chip:hover:before,.fab:hover:before,.iconbtn:hover:before{opacity:.7}
+}
+/* press grows the button (1.08), quick in, springy overshoot back out */
+.btn:active,.chip:active,.iconbtn:active,.fab:active{transform:scale(1.08);transition:transform .12s cubic-bezier(.34,1.56,.64,1),background-color .2s var(--ease),color .2s var(--ease),box-shadow .25s var(--ease),opacity .2s}
+.btn:active:before,.chip:active:before,.fab:active:before,.iconbtn:active:before,.seg button:active:before,.btn.glass-pressed:before,.fab.glass-pressed:before{opacity:1}
+.seg button:active,.keypad button:active{transform:scale(1.04)}
+.toast button:active{transform:scale(1.06)}
+.btn:disabled:active{transform:none}
+.glass-pulling{transition:none!important}
+@media (prefers-reduced-motion:reduce){
+  .btn:active,.btn:hover,.chip:active,.chip:hover,.iconbtn:active,.fab:active,.fab:hover{transform:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  .btn{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--glass-2)}
+}

@@ -42,3 +42,36 @@ test("package id and data format are unchanged by the UI refresh", () => {
   const store = readFileSync("web/src/store.js", "utf8");
   assert.match(store, /GF\.VERSION = "5\.0"/);
 });
+
+test("v6.1 GlassButton: source sizes/materials adapted for Android tap targets", () => {
+  assert.match(css, /v6\.1: GlassButton/);
+  assert.match(css, /\.btn\{position:relative[^}]*min-height:48px;padding:0 24px/);
+  assert.match(css, /rgba\(255,255,255,\.60\)/); // clear glass, light (source fallback)
+  assert.match(css, /:root\[data-theme=dark\] \.btn\{background-color:rgba\(255,255,255,\.10\)/);
+  assert.match(css, /\.btn\.sm\{min-height:44px;padding:0 16px;gap:6px;font-size:13px\}/);
+  assert.match(css, /#3291FF/); // source focus ring
+  assert.match(css, /\.btn:disabled\{opacity:\.4/);
+});
+
+test("v6.1 GlassButton: press grows to 1.08 with springy overshoot, hover swells to 1.04", () => {
+  assert.match(css, /\(hover:hover\) and \(pointer:fine\)/);
+  assert.match(css, /\.btn:hover[^{]*\{transform:scale\(1\.04\)\}/);
+  assert.match(css, /\.btn:active[^{]*\{transform:scale\(1\.08\)/);
+  assert.match(css, /cubic-bezier\(\.34,1\.56,\.64,1\)/);
+  assert.match(css, /\.btn:active:before/); // press glow layer
+});
+
+test("v6.1 GlassButton: hold-and-pull is clamped, touch-safe and reduced-motion guarded", () => {
+  assert.match(app, /pointerdown/);
+  assert.match(app, /glass-pulling/);
+  assert.match(app, /Math\.max\(-10, Math\.min\(10, dx \* 0\.35\)\)/);
+  assert.match(app, /Math\.min\(Math\.hypot\(dx, dy\), 48\)/);
+  assert.match(app, /pointercancel/);
+  assert.match(app, /\.btn,\.chip,\.iconbtn,\.fab/); // specular now reaches buttons too
+  assert.match(css, /\.glass-pulling\{transition:none!important\}/);
+});
+
+test("v6.1 keeps the travelling bottom-nav pill working and unchanged", () => {
+  assert.match(css, /\.tabbar a\[aria-current=page\]\{background:transparent/);
+  assert.match(css, /\.tab-pill\{/);
+});
