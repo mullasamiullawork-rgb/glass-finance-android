@@ -2,7 +2,7 @@
 
 ## Liquid Glass components (MIT) — adapted, not copied verbatim
 
-Glass Finance v6.0/v6.1/v6.2/v6.3 recreates the material and interaction behaviour of the
+Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4 recreates the material and interaction behaviour of the
 open-source project **liquid-glass** by Bilal Abdullah Gürşen:
 https://github.com/bilalgursen/liquid-glass
 
@@ -29,8 +29,16 @@ constants:
   settle spring omega 17.5 / zeta 1.04, rubber-band overscroll (limit 3 rows,
   resistance 0.5), 60px wheel delta per row.
 
+- `glass-card.tsx` — the frosted card face: 28px corners, tint .85 white in light / .62 of
+  #282828 in dark, fallback frost blur 3px at saturate(150%), the two-layer soft shadow
+  (0 16.5px 36px / 0 26.4px 55.9px at 8% black), and the dark inner rim line (white 45%
+  just inside the edge, faint black 17% outline). Upstream bends the backdrop through a
+  WebGL2 radial lens (bendDepth .7, bendCurve 12); that refraction is not ported — the
+  tinted translucent face, sheen and rim light recreate the frost in this WebView, and
+  long lists frost only their container, never each row.
+
 No upstream source files are copied into this repository; the adaptations live in
-`web/src/styles.css` (v6.0–v6.3 sections), `web/src/app.js` (pointer specular,
+`web/src/styles.css` (v6.0–v6.4 sections), `web/src/app.js` (pointer specular,
 hold-and-pull and the Glass Tabs lens) and `web/src/glass.js` (action button + date reel).
 
 Full MIT license text:

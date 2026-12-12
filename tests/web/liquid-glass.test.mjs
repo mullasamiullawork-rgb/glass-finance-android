@@ -155,3 +155,47 @@ test("v6.3 GlassTabs behaviour: one selected tab, roving tabindex, arrows move s
   assert.equal(sel()[0].dataset.tab, "tx");
   assert.equal(w.location.hash, "#/tx");
 });
+
+test("v6.4 Frosted Glass Cards: source tint, blur, radius and shadow constants", () => {
+  assert.match(css, /v6\.4: Frosted Glass Cards/);
+  assert.match(css, /glass-card\.tsx/);
+  assert.match(css, /--glass-card-radius:28px/);
+  assert.match(css, /--glass-card-tint:\.85/);
+  assert.match(css, /--glass-card-tint-dark:\.62/);
+  assert.match(css, /--glass-card-bg:rgba\(255,255,255,\.85\)/);
+  assert.match(css, /--glass-card-bg:rgba\(40,40,40,\.62\)/);
+  assert.match(css, /--glass-card-shadow:0 16\.5px 36px rgba\(0,0,0,\.08\),0 26\.4px 55\.9px rgba\(0,0,0,\.08\)/);
+  assert.match(css, /--glass-card-line:rgba\(255,255,255,\.45\)/);
+  assert.match(css, /--glass-card-outline:rgba\(0,0,0,\.17\)/);
+  assert.match(css, /saturate\(150%\) blur\(var\(--glass-card-blur\)\)/);
+  assert.match(css, /@media \(max-width:480px\)\{:root\{--glass-card-blur:3px\}\}/);
+  const notice = readFileSync("THIRD_PARTY_NOTICE-liquid-glass.md", "utf8");
+  assert.match(notice, /glass-card\.tsx/);
+  assert.match(notice, /v6\.4/);
+});
+
+test("v6.4 Frosted Glass Cards: applied to balance, income, expenses, savings, accounts, portfolio, budget, goals, recent transactions and analytics", () => {
+  assert.match(css, /\.card\.glass,\.acard\.glass,\.list\.glass,\.daygroup\.glass\{/);
+  assert.match(css, /border-radius:var\(--glass-card-radius\)/);
+  assert.match(css, /background-color:var\(--glass-card-bg\)/);
+  assert.match(css, /\.hero\.glass\{background-color:var\(--glass-card-bg\);border-radius:var\(--r-xl\)/);
+  assert.match(css, /\.acard\.glass:active\{transform:none/);
+  assert.match(css, /\.kpi\{-webkit-backdrop-filter:none;backdrop-filter:none\}/);
+  const home = readFileSync("web/src/screens-home.js", "utf8");
+  for (const needle of ['class="hero glass"', "card glass", "acard glass", "list glass"]) {
+    assert.ok(home.includes(needle), "home markup keeps " + needle);
+  }
+  const analytics = readFileSync("web/src/screens-analytics.js", "utf8");
+  assert.ok(analytics.includes("card glass"), "analytics cards present");
+  const goals = readFileSync("web/src/screens-goals.js", "utf8");
+  assert.ok(goals.includes("card glass") && goals.includes("hero glass"), "goal cards present");
+  const v5 = readFileSync("web/src/screens-v5.js", "utf8");
+  assert.ok(v5.includes("Portfolio value") && v5.includes("hero glass"), "portfolio hero present");
+});
+
+test("v6.4 Frosted Glass Cards: reduced transparency uses the solid source face, reduced motion stills cards", () => {
+  assert.match(css, /--glass-card-solid:#fff/);
+  assert.match(css, /--glass-card-solid:#282828/);
+  assert.match(css, /@media \(prefers-reduced-transparency:reduce\)\{\s*\.card\.glass,\.acard\.glass,\.list\.glass,\.daygroup\.glass,\.hero\.glass\{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var\(--glass-card-solid\)\}/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s*\.card\.glass,\.acard\.glass,\.list\.glass,\.daygroup\.glass,\.hero\.glass\{transition:none\}/);
+});

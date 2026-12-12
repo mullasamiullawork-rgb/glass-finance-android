@@ -565,3 +565,67 @@ input.dr-input{cursor:pointer;padding-right:38px;
 @media (prefers-reduced-transparency:reduce){
   .tab-pill{background:var(--glass-2);box-shadow:inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
 }
+
+/* ===== v6.4: Frosted Glass Cards — adapted from bilalgursen/liquid-glass glass-card.tsx (MIT) =====
+   Source constants: default corners rounded-[28px]; tint .85 white in light / .62 of #282828 in
+   dark; fallback frost blur 3px at saturate(150%); shadow '0 16.5px 36px rgba(0,0,0,.08),
+   0 26.4px 55.9px rgba(0,0,0,.08)'; dark rim = white line 45% just inside the edge plus a faint
+   black outline 17% on the very edge; a card stays still under the pointer (it is not a button).
+   Upstream draws the face as a WebGL2 radial lens over a DOM snapshot (bendDepth .7, bendCurve 12,
+   refraction 1, frostMix 1) that cannot run verbatim in this vanilla-JS Capacitor WebView, so the
+   frost is recreated with the source tint/blur/saturate/shadow: a translucent face over
+   saturate(150%) backdrop blur (3px at phone widths, as in the source fallback), the v6 diagonal
+   sheen + rim light for reflections, and the source two-layer soft shadow. The hero keeps its
+   larger 32px corners and tinted accent glows; nested .kpi tiles keep the v6 no-second-blur rule.
+   Long lists get the frosted face on their container only — rows inside stay flat with no
+   per-row backdrop blur, so scrolling never re-blurs dozens of layers. */
+:root{
+  --glass-card-radius:28px;
+  --glass-card-tint:.85;
+  --glass-card-tint-dark:.62;
+  --glass-card-bg:rgba(255,255,255,.85);
+  --glass-card-solid:#fff;
+  --glass-card-blur:6px;
+  --glass-card-shadow:0 16.5px 36px rgba(0,0,0,.08),0 26.4px 55.9px rgba(0,0,0,.08);
+  --glass-card-line:transparent;
+  --glass-card-outline:transparent;
+}
+:root[data-theme=dark]{
+  --glass-card-bg:rgba(40,40,40,.62);
+  --glass-card-solid:#282828;
+  --glass-card-shadow:0 16.5px 36px rgba(0,0,0,.45),0 26.4px 55.9px rgba(0,0,0,.35);
+  --glass-card-line:rgba(255,255,255,.45);
+  --glass-card-outline:rgba(0,0,0,.17);
+}
+.card.glass,.acard.glass,.list.glass,.daygroup.glass{
+  border-radius:var(--glass-card-radius);
+  background-color:var(--glass-card-bg);
+  background-image:
+    radial-gradient(420px circle at var(--mx) var(--my),rgba(255,255,255,.28),rgba(255,255,255,0) 46%),
+    var(--sheen-diag),
+    var(--sheen);
+  -webkit-backdrop-filter:saturate(150%) blur(var(--glass-card-blur));
+  backdrop-filter:saturate(150%) blur(var(--glass-card-blur));
+  outline:1px solid var(--glass-card-outline);outline-offset:-1px;
+  box-shadow:var(--glass-card-shadow),inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom),inset 0 0 0 1px var(--glass-card-line);
+}
+:root[data-theme=dark] .card.glass,:root[data-theme=dark] .acard.glass,:root[data-theme=dark] .list.glass,:root[data-theme=dark] .daygroup.glass{
+  background-image:
+    radial-gradient(420px circle at var(--mx) var(--my),rgba(255,255,255,.10),rgba(255,255,255,0) 46%),
+    var(--sheen-diag),
+    var(--sheen);
+}
+.hero.glass{background-color:var(--glass-card-bg);border-radius:var(--r-xl);
+  box-shadow:var(--shadow-lg),inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom),inset 0 0 0 1px var(--glass-card-line)}
+.kpi{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* a card holds content and stays still under the pointer (source behaviour); account cards
+   are links, so a press shows a tint flash instead of shrinking the glass */
+.acard.glass:active{transform:none;background-color:color-mix(in srgb,var(--glass-card-bg) 82%,var(--accent))}
+/* phone widths take the source fallback frost exactly: blur(3px) */
+@media (max-width:480px){:root{--glass-card-blur:3px}}
+@media (prefers-reduced-transparency:reduce){
+  .card.glass,.acard.glass,.list.glass,.daygroup.glass,.hero.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--glass-card-solid)}
+}
+@media (prefers-reduced-motion:reduce){
+  .card.glass,.acard.glass,.list.glass,.daygroup.glass,.hero.glass{transition:none}
+}
