@@ -1,4 +1,5 @@
 // v6.6 GlassButton selector chips: source clear/tinted material on every chip/catgrid/seg
+// NOTE v6.7: seg selected colours + seg focus ring superseded by neutral palette (see v67 tests); chip/catgrid tinted unchanged.
 // group, press glow without scroll-hijack pull, explicit type="button", arrow-key focus.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -27,22 +28,23 @@ test("v6.6 chips: selected state is tinted accent glass, white text, inset ring 
   assert.doesNotMatch(css, /v6\.6:[\s\S]*?\.chip\[aria-pressed=true\]\{[^}]*!important/); // inline colour chips keep their colour
 });
 
-test("v6.6 catgrid + seg: glass faces, tinted selected state, seg.type colours preserved", () => {
+test("v6.6 catgrid tinted state kept; seg selected state superseded by the v6.7 neutral palette", () => {
   assert.match(css, /\.catgrid button\{position:relative[^}]*background-color:rgba\(255,255,255,\.60\)/);
   assert.match(css, /\.catgrid button\[aria-pressed=true\]\{[^}]*border-color:var\(--accent\)/);
   assert.match(css, /\.catgrid button\[aria-pressed=true\]\{[^}]*inset 0 0 0 1px var\(--accent\)/);
-  assert.match(css, /\.seg button\[aria-pressed=true\]\{[^}]*color-mix\(in srgb,var\(--accent\) 18%/);
-  assert.match(css, /\.seg\.type button\[aria-pressed=true\]\[data-v=income\]\{color:var\(--income\)\}/);
-  assert.match(css, /\.seg\.type button\[aria-pressed=true\]\[data-v=expense\]\{color:var\(--expense\)\}/);
-  assert.match(css, /\.seg\.type button\[aria-pressed=true\]\[data-v=transfer\]\{color:var\(--transfer\)\}/);
+  assert.match(css, /v6\.7: Segmented Glass Tabs lens/); // seg selected state is neutral since v6.7
+  assert.match(css, /\.seg button\[aria-pressed=true\]\{background-color:rgba\(255,255,255,\.85\)/);
+  assert.match(css, /\.seg\.type button\[aria-pressed=true\]\[data-v=income\][^{]*\{color:#14161a\}/);
+  assert.match(css, /:root\[data-theme=dark\] \.seg\.type button\[aria-pressed=true\]\[data-v=transfer\][^{]*\{color:#ffffff\}/);
 });
 
-test("v6.6 press behaviour: source grow (chip 1.08, catgrid 1.05), hover 1.04, #3291FF focus ring", () => {
+test("v6.6 press behaviour: source grow (chip 1.08, catgrid 1.05), hover 1.04, focus rings (neutral for seg since v6.7)", () => {
   assert.match(css, /\.btn:active,\.chip:active[^}]*transform:scale\(1\.08\)/); // v6.1 keyframe kept
   assert.match(css, /cubic-bezier\(\.34,1\.56,\.64,1\)/); // springy overshoot
   assert.match(css, /\.catgrid button:active\{transform:scale\(1\.05\)\}/);
   assert.match(css, /@media \(hover:hover\) and \(pointer:fine\)\{[^}]*\.catgrid button:hover\{transform:scale\(1\.04\)\}/);
-  assert.match(css, /\.catgrid button:focus-visible,\.seg button:focus-visible\{outline:2px solid #3291FF;outline-offset:2px\}/);
+  assert.match(css, /\.catgrid button:focus-visible,\.seg button:focus-visible\{outline:2px solid #3291FF;outline-offset:2px\}/); // v6.6 grouped rule (catgrid keeps it)
+  assert.match(css, /\.seg button:focus-visible\{outline:2px solid #374151;outline-offset:2px\}/); // v6.7 neutral ring wins for seg/tab controls (later in file)
   assert.match(css, /\.chip\[aria-disabled=true\]:active\{transform:none\}/);
 });
 

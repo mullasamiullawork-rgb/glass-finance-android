@@ -2,7 +2,7 @@
 
 ## Liquid Glass components (MIT) — adapted, not copied verbatim
 
-Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4/v6.5/v6.6 recreates the material and interaction behaviour of the
+Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4/v6.5/v6.6/v6.7 recreates the material and interaction behaviour of the
 open-source project **liquid-glass** by Bilal Abdullah Gürşen:
 https://github.com/bilalgursen/liquid-glass
 
@@ -30,6 +30,13 @@ constants:
   lens travels and selected-coloured under it. The `@ui-sdk` segmented behaviour (one tab
   stop, arrow keys, `#3291FF` focus ring) is reproduced with role=tablist/tab, aria-selected
   and roving tabindex on the existing links; the WebGL refraction canvas is not ported.
+- v6.7 segmented lens + neutral tab palette — the same `glass-tabs.tsx`/`glass-lens.tsx` springs now drive one
+  travelling lens in the Bills status tabs and the Analytics range selector (spring state is carried across the
+  full re-render those tracks go through on every selection change). Per the app owner's palette direction, every
+  tab/segmented control including the main-navigation lens uses a colour-neutral frosted material (frosted white
+  in light mode, neutral frosted dark in dark mode, neutral shadows and focus rings) instead of the previous
+  coloured tab selection; standalone selector chips keep their v6.6 tinted state. The upstream WebGL2 refraction
+  canvas is not ported, as before.
 - `glass-date-reel.tsx` — the drum date/time reel: 36px rows at 20° per row
   (radius 3.36 rows, `cos^1.5` fade), 42px of drag per row, `e^-3t` flick glide,
   settle spring omega 17.5 / zeta 1.04, rubber-band overscroll (limit 3 rows,
@@ -61,7 +68,7 @@ constants:
   `aria-checked` remain on the same buttons, with a 44px touch target and #3291FF focus ring.
 
 No upstream source files are copied into this repository; the adaptations live in
-`web/src/styles.css` (v6.0–v6.6 sections), `web/src/app.js` (pointer specular,
+`web/src/styles.css` (v6.0–v6.7 sections), `web/src/app.js` (pointer specular,
 hold-and-pull and the Glass Tabs lens) and `web/src/glass.js` (action button + date reel +
 glass menu/switch).
 

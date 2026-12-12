@@ -212,6 +212,275 @@
       });
     })();
 
+    // v6.7 Segmented Glass Tabs lens — adapted from upstream glass-tabs.tsx/glass-lens.tsx (MIT):
+    // one travelling frosted lens per segmented track (Bills status, Analytics range), on the
+    // same damped springs as the main nav (slide 14/.75, press 16/.6, drag 40/.999, travel
+    // swell +12%/+35%, 100ms hold apart, 80ms grace, keyboard snaps). These tracks are rebuilt
+    // by every GF.render(), so spring state is carried per control key and the pill is
+    // re-queried each frame — selection changes therefore travel smoothly across the
+    // re-render instead of snapping. Colour is the neutral frosted palette in the v6.7 CSS.
+    (function segLens() {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const SPRINGS = { slide: { omega: 14, zeta: 0.75 }, press: { omega: 16, zeta: 0.6 }, drag: { omega: 40, zeta: 0.999 } };
+      const TRAVEL_W = 0.12, TRAVEL_H = 0.35, HOLD_MS = 100, GRACE_MS = 80;
+      const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const stepSpring = (s, target, spr, dt) => {
+        const d = s.x - target;
+        if (spr.zeta > 0.9995) {
+          const b = s.v + spr.omega * d, e = Math.exp(-spr.omega * dt);
+          s.x = target + (d + b * dt) * e;
+          s.v = (s.v - spr.omega * b * dt) * e;
+        } else {
+          const wd = spr.omega * Math.sqrt(1 - spr.zeta * spr.zeta);
+          const b = (s.v + spr.zeta * spr.omega * d) / wd;
+          const e = Math.exp(-spr.zeta * spr.omega * dt);
+          const cs = Math.cos(wd * dt), sn = Math.sin(wd * dt);
+          const x = (d * cs + b * sn) * e;
+          s.x = target + x;
+          s.v = e * wd * (b * cs - d * sn) - spr.zeta * spr.omega * x;
+        }
+        const scale = Math.max(1, Math.abs(target));
+        const settled = Math.abs(s.x - target) < 5e-4 * scale && Math.abs(s.v) < 0.005 * scale;
+        if (settled) { s.x = target; s.v = 0; }
+        return !settled;
+      };
+      const states = {};
+      const trackOf = (key) => document.querySelector(`[data-seg-lens="${key}"]`);
+      const btnsOf = (track) => (track ? [...track.querySelectorAll("button")] : []);
+      const boxOf = (el) => (el ? { cx: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth, h: el.offsetHeight, el } : null);
+      const selOf = (track) => track.querySelector('button[aria-pressed="true"]');
+      const nearest = (track, x) => {
+        let best = null, bd = Infinity;
+        for (const el of btnsOf(track)) { const b = boxOf(el); if (b && b.w >= 2 && Math.abs(b.cx - x) < bd) { bd = Math.abs(b.cx - x); best = b; } }
+        return best;
+      };
+      const stateFor = (key) => (states[key] ||= {
+        mx: { x: 0, v: 0 }, mw: { x: 0, v: 0 }, press: { x: 0, v: 0 }, bud: { x: 1, v: 0 },
+        target: null, seen: false, active: false, apart: false, leaving: false,
+        pressed: false, moved: false, finger: -1, downX: 0, dragX: null,
+        holdTimer: 0, graceTimer: 0, raf: 0, lastTs: 0, byKey: false, suppressUntil: 0,
+      });
+      const renderLens = (st, track) => {
+        const pill = track && track.querySelector(".seg-lens-pill");
+        if (!pill || !st.target) return;
+        const p = clampN(st.press.x, -0.12, 1.15);
+        const s = clampN(st.bud.x, 0, 1.15);
+        const baseW = Math.max(st.mw.x, 0.01);
+        const rw = baseW * (1 + TRAVEL_W * p) * s;
+        pill.style.width = baseW.toFixed(2) + "px";
+        pill.style.transform = `translateX(${(st.mx.x - rw / 2).toFixed(2)}px) scale(${(rw / baseW).toFixed(4)},${((1 + TRAVEL_H * p) * s).toFixed(4)})`;
+        pill.style.opacity = s < 0.02 ? "0" : "";
+      };
+      const paintUnder = (st, track) => {
+        const near = st.active ? nearest(track, st.mx.x) : null;
+        btnsOf(track).forEach((el) => el.classList.toggle("seg-under-lens", !!near && el === near.el));
+      };
+      const placeAt = (st, track, b) => {
+        if (!b || b.w < 2) return;
+        st.mx.x = b.cx; st.mx.v = 0; st.mw.x = b.w; st.mw.v = 0;
+        st.press.x = 0; st.press.v = 0; st.bud.x = 1; st.bud.v = 0;
+        renderLens(st, track);
+      };
+      const stopLens = (st, track) => {
+        st.active = false; st.apart = false; st.leaving = false; st.dragX = null;
+        if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0;
+        if (track) {
+          delete track.dataset.glassMoving; delete track.dataset.glassTraveling;
+          btnsOf(track).forEach((el) => el.classList.remove("seg-under-lens"));
+        }
+        if (st.target) placeAt(st, track, st.target);
+      };
+      const frame = (key, ts) => {
+        const st = stateFor(key);
+        st.raf = 0;
+        const track = trackOf(key);
+        if (!track || !st.target) return;
+        const dt = clampN(st.lastTs ? (ts - st.lastTs) / 1000 : 0.016, 0.001, 0.05);
+        st.lastTs = ts;
+        const dragging = st.dragX !== null;
+        let goal = st.target;
+        if (dragging) {
+          const all = btnsOf(track).map(boxOf).filter((b) => b && b.w >= 2);
+          const near = nearest(track, st.dragX);
+          if (all.length && near) goal = { cx: clampN(st.dragX, all[0].cx, all[all.length - 1].cx), w: near.w, h: near.h, el: near.el };
+        } else if (st.apart) {
+          goal = { cx: st.mx.x, w: st.mw.x, h: st.target.h, el: st.target.el };
+        }
+        const spr = dragging ? SPRINGS.drag : SPRINGS.slide;
+        const mX = stepSpring(st.mx, goal.cx, spr, dt);
+        const mW = stepSpring(st.mw, goal.w, spr, dt);
+        const traveling = !dragging && !st.apart && Math.abs(st.mx.x - goal.cx) > goal.w * 0.06;
+        const open = st.pressed || traveling || st.apart;
+        if (st.active) track.dataset.glassMoving = "";
+        if (open && !st.leaving) track.dataset.glassTraveling = ""; else delete track.dataset.glassTraveling;
+        const mP = stepSpring(st.press, open ? 1 : 0, SPRINGS.press, dt);
+        const mB = stepSpring(st.bud, st.leaving ? 0 : 1, SPRINGS.press, dt);
+        renderLens(st, track);
+        paintUnder(st, track);
+        if (st.leaving && st.bud.x < 0.02) { stopLens(st, track); return; }
+        if (mX || mW || mP || mB || st.pressed || st.apart) { st.raf = requestAnimationFrame((t) => frame(key, t)); return; }
+        stopLens(st, track);
+      };
+      const wake = (key) => {
+        const st = stateFor(key);
+        if (!st.raf && st.target && trackOf(key)) { st.lastTs = 0; st.raf = requestAnimationFrame((t) => frame(key, t)); }
+      };
+      const syncOne = (key, slide) => {
+        const track = trackOf(key);
+        if (!track) return;
+        const st = stateFor(key);
+        const next = boxOf(selOf(track));
+        if (!next || next.w < 2) { renderLens(st, track); return; }
+        const same = st.target && Math.abs(next.cx - st.target.cx) < 0.5 && Math.abs(next.w - st.target.w) < 0.5 && Math.abs(next.h - st.target.h) < 0.5;
+        const wasApart = st.apart;
+        const snap = reduced.matches || st.byKey || !slide || !st.seen || !st.target;
+        st.byKey = false;
+        st.seen = true;
+        if (same && !wasApart) {
+          if (st.active) { renderLens(st, track); wake(key); } else placeAt(st, track, st.target);
+          return;
+        }
+        if (wasApart) { st.apart = false; st.leaving = false; clearTimeout(st.graceTimer); st.graceTimer = 0; }
+        st.target = next;
+        if (snap && !st.active && !wasApart && !st.pressed) { stopLens(st, track); return; }
+        st.active = true;
+        renderLens(st, track);
+        wake(key);
+      };
+      const syncAll = (slide) => document.querySelectorAll("[data-seg-lens]").forEach((t) => syncOne(t.dataset.segLens, slide));
+      GF.hooks.afterRender.push(() => syncAll(true));
+      window.addEventListener("resize", () => syncAll(false));
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(() => syncAll(false)).catch(() => {});
+      const localX = (track, e) => e.clientX - track.getBoundingClientRect().left - track.clientLeft;
+      const holdApart = (key) => {
+        const st = stateFor(key);
+        const track = trackOf(key);
+        st.holdTimer = 0;
+        if (!track || !st.pressed || st.apart || !st.target || reduced.matches) return;
+        const x = st.dragX !== null ? st.dragX : st.downX;
+        const all = btnsOf(track).map(boxOf).filter((b) => b && b.w >= 2);
+        const near = nearest(track, x);
+        if (!near || !all.length) return;
+        if (near.el === selOf(track)) { st.active = true; wake(key); return; }
+        st.mx.x = clampN(x, all[0].cx, all[all.length - 1].cx); st.mx.v = 0;
+        st.mw.x = near.w; st.mw.v = 0;
+        st.press.x = 1; st.press.v = 0; st.bud.x = 0; st.bud.v = 0;
+        st.apart = true; st.active = true;
+        renderLens(st, track);
+        wake(key);
+      };
+      const leaveApart = (key) => {
+        const st = stateFor(key);
+        st.graceTimer = 0;
+        if (!st.apart || st.pressed) return;
+        st.leaving = true;
+        wake(key);
+      };
+      const pressedKey = (e) => Object.keys(states).find((k) => states[k].pressed && states[k].finger === e.pointerId);
+      document.addEventListener("pointerdown", (e) => {
+        if (reduced.matches || (e.button !== undefined && e.button !== 0)) return;
+        const b = e.target && e.target.closest ? e.target.closest(".seg-lens button") : null;
+        if (!b) return;
+        const track = b.closest(".seg-lens");
+        const key = track.dataset.segLens;
+        const st = stateFor(key);
+        if (st.finger !== -1) return;
+        st.suppressUntil = 0;
+        clearTimeout(st.graceTimer); st.graceTimer = 0;
+        if (st.leaving) stopLens(st, track);
+        st.pressed = true; st.finger = e.pointerId; st.moved = false; st.dragX = null;
+        st.downX = localX(track, e);
+        if (b === selOf(track)) st.active = true;
+        st.holdTimer = setTimeout(() => holdApart(key), HOLD_MS);
+        wake(key);
+      }, { passive: true });
+      document.addEventListener("pointermove", (e) => {
+        const key = pressedKey(e);
+        if (!key) return;
+        const st = stateFor(key);
+        const track = trackOf(key);
+        if (!track) return;
+        const x = localX(track, e);
+        if (!st.moved && Math.abs(x - st.downX) < 4) return;
+        st.moved = true;
+        st.dragX = x;
+        if (st.holdTimer) { clearTimeout(st.holdTimer); holdApart(key); }
+        wake(key);
+      }, { passive: true });
+      const endPress = (e) => {
+        const key = pressedKey(e);
+        if (!key) return;
+        const st = stateFor(key);
+        const track = trackOf(key);
+        st.finger = -1;
+        const wasMoved = st.moved;
+        st.moved = false;
+        st.pressed = false;
+        if (st.holdTimer) { clearTimeout(st.holdTimer); st.holdTimer = 0; }
+        if (wasMoved && st.dragX !== null && e.type === "pointerup" && track) {
+          const near = nearest(track, st.dragX);
+          const sel = selOf(track);
+          st.dragX = null;
+          if (near && near.el !== sel) {
+            st.apart = false;
+            near.el.click();
+            st.suppressUntil = Date.now() + 400;
+          } else if (st.apart) { st.apart = false; st.active = true; }
+        } else {
+          st.dragX = null;
+          if (st.apart) {
+            if (e.type === "pointercancel") leaveApart(key);
+            else st.graceTimer = setTimeout(() => leaveApart(key), GRACE_MS);
+          }
+        }
+        wake(key);
+      };
+      document.addEventListener("pointerup", endPress, { passive: true });
+      document.addEventListener("pointercancel", endPress, { passive: true });
+      // A drag-release already clicked the nearest segment in endPress; swallow the
+      // trailing native click so the selection is never applied twice.
+      document.addEventListener("click", (e) => {
+        const b = e.target && e.target.closest ? e.target.closest(".seg-lens button") : null;
+        if (!b) return;
+        const st = stateFor(b.closest(".seg-lens").dataset.segLens);
+        if (st.suppressUntil && Date.now() <= st.suppressUntil) {
+          st.suppressUntil = 0;
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+      // Keyboard: arrows/Home/End move focus AND selection (upstream segmented behaviour);
+      // the lens snaps for keyboard picks (byKey). Capture phase + stopImmediatePropagation
+      // keep the v6.6 focus-only handler out of these two groups; it also skips them below.
+      document.addEventListener("keydown", (e) => {
+        if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(e.key)) return;
+        const b = e.target && e.target.closest ? e.target.closest(".seg-lens button") : null;
+        if (!b) return;
+        const track = b.closest(".seg-lens");
+        const key = track.dataset.segLens;
+        const st = stateFor(key);
+        const all = btnsOf(track);
+        const i = all.indexOf(b);
+        if (i < 0) return;
+        let j = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % all.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + all.length) % all.length;
+        else if (e.key === "Home") j = 0;
+        else if (e.key === "End") j = all.length - 1;
+        if (j === null) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        st.byKey = true;
+        all[j].click();
+        setTimeout(() => {
+          st.byKey = false;
+          const t2 = trackOf(key);
+          const sel = t2 && selOf(t2);
+          if (sel) { try { sel.focus({ preventScroll: true }); } catch (_) { sel.focus(); } }
+        }, 0);
+      }, true);
+    })();
+
     // v6 glass specular: light follows a mouse/pen over glass surfaces. Touch scrolling is
     // untouched (pointerType filter), work is rAF-throttled, and reduced-motion disables it.
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -286,6 +555,7 @@
       if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(e.key)) return;
       const b = e.target && e.target.closest ? e.target.closest(".chips .chip,.catgrid button,.seg button") : null;
       if (!b) return;
+      if (b.closest(".seg-lens")) return; // v6.7: seg-lens groups select on arrows; focus-only would fight the re-render
       const group = b.closest(".chips,.catgrid,.seg");
       if (!group) return;
       const all = [...group.querySelectorAll("button")].filter((x) => x.getAttribute("aria-disabled") !== "true" && !x.disabled);

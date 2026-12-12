@@ -51,7 +51,7 @@
       return `${GF.topbar("Bills", { back: true, right: `<button class="iconbtn glass" data-act="billEdit" aria-label="Add bill">${GF.icon("plus")}</button>` })}
       <section class="hero glass"><div class="lbl">Due now</div><div class="big amt ${owed ? "exp" : ""}">${GF.fmt(owed)}</div>
         <div class="grid2"><div class="kpi"><span>Overdue</span><b>${by.overdue.length}</b></div><div class="kpi"><span>Next 30 days</span><b class="amt">${GF.fmt(month)}</b></div></div></section>
-      <div class="seg" role="group" aria-label="Bill status" style="margin:12px 0">${TABS.map(([k, l]) => `<button type="button" data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
+      <div class="seg seg-lens" data-seg-lens="bills" role="group" aria-label="Bill status" style="margin:12px 0"><span class="seg-lens-pill" aria-hidden="true"></span>${TABS.map(([k, l]) => `<button type="button" data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
       ${list.length ? `<div class="list glass">${list.map((b) => row(b, tab === "paid")).join("")}</div>`
         : `<div class="empty glass card"><div class="e">🧾</div><p>${bills.length ? empty : "No bills yet. Add rent, phone, internet or fees to see what's due."}</p>${bills.length ? "" : '<button class="btn primary" data-act="billEdit">Add a bill</button>'}</div>`}`;
     },

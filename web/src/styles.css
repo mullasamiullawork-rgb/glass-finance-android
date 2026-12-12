@@ -763,3 +763,64 @@ input.dr-input{cursor:pointer;padding-right:38px;
   .catgrid button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 30%,var(--glass-2))}
   .seg button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 24%,var(--glass-2));background-image:none}
 }
+
+/* ===== v6.7: Segmented Glass Tabs lens + neutral palette for every tab control — adapted from bilalgursen/liquid-glass glass-tabs.tsx + glass-lens.tsx (MIT) =====
+   Bills status and Analytics range gain one travelling frosted lens on the v6.3 springs.
+   Every tab/segmented control (main nav included) uses a colour-neutral frosted material:
+   the selected lens slightly brighter than its track, soft neutral shadows, dark labels in
+   light mode and white labels in dark, the same material while travelling. Standalone
+   selector chips keep their v6.6 tinted selected state — this section scopes to tab
+   controls only (.seg tracks, the two lens tracks, and the main tab bar). */
+.seg{background-color:rgba(28,30,36,.06);border:1px solid rgba(28,30,36,.10);-webkit-backdrop-filter:saturate(150%) blur(10px);backdrop-filter:saturate(150%) blur(10px);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(28,30,36,.06)}
+:root[data-theme=dark] .seg{background-color:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -1px 1px rgba(0,0,0,.18)}
+.seg button[aria-pressed=true]{background-color:rgba(255,255,255,.85);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.72));color:#14161a;border-color:rgba(255,255,255,.8);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08),0 4px 10px rgba(28,30,36,.12)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background-color:rgba(255,255,255,.18);background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.12));color:#ffffff;border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.35)}
+.seg.type button[aria-pressed=true][data-v=income],.seg.type button[aria-pressed=true][data-v=expense],.seg.type button[aria-pressed=true][data-v=transfer]{color:#14161a}
+:root[data-theme=dark] .seg.type button[aria-pressed=true][data-v=income],:root[data-theme=dark] .seg.type button[aria-pressed=true][data-v=expense],:root[data-theme=dark] .seg.type button[aria-pressed=true][data-v=transfer]{color:#ffffff}
+.seg button:focus-visible{outline:2px solid #374151;outline-offset:2px}
+:root[data-theme=dark] .seg button:focus-visible{outline-color:#e5e5e5}
+/* --- travelling lens tracks (Bills + Analytics) --- */
+.seg-lens{position:relative;overflow:visible;flex-wrap:nowrap;touch-action:pan-y}
+.seg-lens-pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;z-index:0;border:1px solid rgba(255,255,255,.85);background-color:rgba(255,255,255,.82);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.70));-webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08),0 8px 18px rgba(28,30,36,.12),0 1px 3px rgba(28,30,36,.10);will-change:transform,width}
+:root[data-theme=dark] .seg-lens-pill{background-color:rgba(255,255,255,.16);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12));border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(0,0,0,.30),0 8px 18px rgba(0,0,0,.40),0 1px 3px rgba(0,0,0,.35)}
+.seg-lens button{position:relative;z-index:1;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background-color:transparent;background-image:none;border-color:transparent;box-shadow:none;color:#6f7480;font-size:13px;padding:0 6px;user-select:none;-webkit-user-select:none}
+.seg-lens button[aria-pressed=true]{background-color:transparent;background-image:none;color:#14161a;box-shadow:none;border-color:transparent}
+:root[data-theme=dark] .seg-lens button{color:#b5b7bd}
+:root[data-theme=dark] .seg-lens button[aria-pressed=true]{color:#ffffff}
+.seg-lens button.seg-under-lens{color:#14161a}
+:root[data-theme=dark] .seg-lens button.seg-under-lens{color:#ffffff}
+.seg-lens[data-glass-traveling] button[aria-pressed=true]{color:#6f7480;opacity:.78}
+:root[data-theme=dark] .seg-lens[data-glass-traveling] button[aria-pressed=true]{color:#b5b7bd}
+.seg-lens[data-glass-traveling] button.seg-under-lens{color:#14161a;opacity:1}
+:root[data-theme=dark] .seg-lens[data-glass-traveling] button.seg-under-lens{color:#ffffff}
+.seg-lens button:active{transform:none}
+@media (max-width:430px){.seg-lens button{font-size:12.5px;padding:0 4px}}
+@media (max-width:360px){.seg-lens button{font-size:11.5px;padding:0 2px;letter-spacing:-.01em}}
+/* --- main navigation lens: neutral material, motion unchanged --- */
+.tabbar a:focus-visible{outline:2px solid #374151;outline-offset:-2px}
+:root[data-theme=dark] .tabbar a:focus-visible{outline-color:#e5e5e5}
+.tab-pill{background-color:rgba(255,255,255,.82);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.70));border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08),0 8px 18px rgba(28,30,36,.12),0 1px 3px rgba(28,30,36,.10)}
+:root[data-theme=dark] .tab-pill{background-color:rgba(255,255,255,.16);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12));border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(0,0,0,.30),0 8px 18px rgba(0,0,0,.40),0 1px 3px rgba(0,0,0,.35)}
+.tabbar a[aria-current=page]{color:#14161a}
+:root[data-theme=dark] .tabbar a[aria-current=page]{color:#ffffff}
+.tabbar a.tab-under-lens{color:#14161a}
+:root[data-theme=dark] .tabbar a.tab-under-lens{color:#ffffff}
+.tabbar[data-glass-traveling] a[aria-current=page]{color:#6f7480;opacity:.78}
+:root[data-theme=dark] .tabbar[data-glass-traveling] a[aria-current=page]{color:#b5b7bd}
+.tabbar[data-glass-traveling] a.tab-under-lens{color:#14161a;opacity:1}
+:root[data-theme=dark] .tabbar[data-glass-traveling] a.tab-under-lens{color:#ffffff}
+@media (prefers-reduced-transparency:reduce){
+  .seg{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#e8e9ed;border-color:rgba(28,30,36,.14)}
+  :root[data-theme=dark] .seg{background-color:#232428;border-color:rgba(255,255,255,.16)}
+  .seg button[aria-pressed=true]{background-color:#ffffff;background-image:none;color:#14161a}
+  :root[data-theme=dark] .seg button[aria-pressed=true]{background-color:#565861;color:#ffffff}
+  .seg-lens-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none}
+  :root[data-theme=dark] .seg-lens-pill{background-color:#565861;background-image:none}
+  .seg-lens button[aria-pressed=true]{background-color:transparent;background-image:none}
+  .tab-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none}
+  :root[data-theme=dark] .tab-pill{background-color:#3d4048;background-image:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .seg-lens-pill{will-change:auto}
+  .seg-lens button:active{transform:none}
+}
