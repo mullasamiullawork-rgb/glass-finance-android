@@ -50,7 +50,7 @@ test("v6.7 neutral palette: frosted-white track/lens, dark labels light mode, wh
   assert.match(v67, /:root\[data-theme=dark\] \.seg-lens-pill\{[^}]*rgba\(255,255,255,\.26\)/);
   assert.match(v67, /\.seg-lens button\[aria-pressed=true\]\{background-color:transparent[^}]*color:#14161a/);
   assert.match(v67, /:root\[data-theme=dark\] \.seg-lens button\[aria-pressed=true\]\{color:#ffffff\}/);
-  assert.match(v67, /\.seg-lens\[data-glass-traveling\] button\[aria-pressed=true\]\{color:#6f7480;opacity:\.78\}/);
+  assert.match(v67, /\.seg-lens\[data-glass-traveling\] button\[aria-pressed=true\]\{color:#707070;opacity:\.78\}/);
   assert.match(v67, /\.seg-lens button\.seg-under-lens\{color:#14161a\}/);
   // main navigation lens + selected labels neutral too (motion untouched)
   assert.match(v67, /\.tab-pill\{background-color:rgba\(255,255,255,\.82\)/);
@@ -59,9 +59,9 @@ test("v6.7 neutral palette: frosted-white track/lens, dark labels light mode, wh
   assert.match(v67, /:root\[data-theme=dark\] \.tabbar a\[aria-current=page\]\{color:#ffffff\}/);
   assert.match(v67, /\.tabbar a\.tab-under-lens\{color:#14161a\}/);
   // neutral focus rings for tab controls (chips/catgrid keep the v6.6 ring)
-  assert.match(v67, /\.seg button:focus-visible\{outline:2px solid #374151;outline-offset:2px\}/);
+  assert.match(v67, /\.seg button:focus-visible\{outline:2px solid #404040;outline-offset:2px\}/);
   assert.match(v67, /:root\[data-theme=dark\] \.seg button:focus-visible\{outline-color:#e5e5e5\}/);
-  assert.match(v67, /\.tabbar a:focus-visible\{outline:2px solid #374151;outline-offset:-2px\}/);
+  assert.match(v67, /\.tabbar a:focus-visible\{outline:2px solid #404040;outline-offset:-2px\}/);
   assert.match(css, /\.seg button\{min-height:44px\}/); // >=44px tap targets kept (v6.6 rule)
 });
 

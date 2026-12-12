@@ -242,7 +242,14 @@
     view.className = same ? "" : "view";
     view.innerHTML = def.render(param, name);
     if (def.mount) def.mount(view, param, same);
-    if (same) window.scrollTo(0, y); else window.scrollTo(0, 0);
+    // Route changes replace the page before scrolling. The global smooth-scroll rule can
+    // otherwise animate from an old, now-invalid offset through a short destination and
+    // expose a blank WebView frame. Navigation restores/preserves scroll position instantly.
+    const root = document.documentElement;
+    const scrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, same ? y : 0);
+    root.style.scrollBehavior = scrollBehavior;
     lastRoute = key;
     const tab = def.tab || "more";
     $$(".tabbar a").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false"));

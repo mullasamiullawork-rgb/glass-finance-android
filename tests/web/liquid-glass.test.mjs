@@ -40,7 +40,7 @@ test("package id and data format are unchanged by the UI refresh", () => {
   assert.equal(cap.appId, "com.samiulla.glassfinance");
   assert.equal(cap.appName, "Glass Finance");
   const store = readFileSync("web/src/store.js", "utf8");
-  assert.match(store, /GF\.VERSION = "5\.0"/);
+  assert.match(store, /GF\.VERSION = "6\.8"/);
 });
 
 test("v6.1 GlassButton: source sizes/materials adapted for Android tap targets", () => {

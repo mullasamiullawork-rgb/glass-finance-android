@@ -16,8 +16,23 @@
       ? { ...editing, amountStr: GF.fromPaise(editing.amount) }
       : { type: opts.type || "expense", amountStr: "", categoryId: null, accountId: lastAcc.id, toAccountId: null, dateTime: D.isoDT(new Date()), merchant: "", note: "", paymentMethod: pmFor(lastAcc) };
     let dupOk = false, err = "", warn = "";
+    let saving = false;
     const cats = () => d.categories.filter((c) => c.kind === "both" || c.kind === s.type);
     const accChips = (key, exclude) => `<div class="chips scroll" data-acc="${key}">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${s[key] === a.id}" ${exclude === a.id ? 'aria-disabled="true" style="opacity:.4"' : ""}>${a.icon} ${esc(a.name)}</button>`).join("")}</div>`;
+    const merchantLabel = () => s.type === "income" ? "Source" : s.type === "transfer" ? "Description" : "Merchant";
+    const merchantPlaceholder = () => s.type === "income" ? "e.g. Allowance" : s.type === "transfer" ? "e.g. ATM withdrawal" : "e.g. Swiggy";
+    const recentMerchants = () => GF.recentMerchants ? GF.recentMerchants(s.type) : [];
+    function recentMarkup() {
+      return recentMerchants().map((r) => `<button type="button" class="chip" data-m="${esc(r.merchant)}" data-c="${r.categoryId || ""}">${esc(r.merchant)}</button>`).join("");
+    }
+    function typeFields() {
+      return s.type === "transfer"
+        ? `<label class="field"><span>From</span></label>${accChips("accountId")}<label class="field" style="margin-top:12px"><span>To</span></label>${accChips("toAccountId", s.accountId)}`
+        : `<label class="field"><span>Category</span></label><div class="catgrid">${cats().map((c) => `<button type="button" data-cat="${c.id}" aria-pressed="${s.categoryId === c.id}">${GF.catIcon(c)}<span>${esc(c.name)}</span></button>`).join("")}</div><label class="field" style="margin-top:12px"><span>Account</span></label>${accChips("accountId")}`;
+    }
+    function feedbackMarkup() {
+      return `${err ? `<div class="errbox" role="alert">${err}</div>` : ""}${warn ? `<div class="warnbox" role="alert">${warn}</div>` : ""}`;
+    }
     const day = s.dateTime.slice(0, 10);
 
     function body() {
@@ -27,17 +42,14 @@
       <div class="amountbox" aria-live="polite"><div class="v amt ${sign[0]}" id="qa-amt">${sign[1]}₹${s.amountStr ? Number(s.amountStr.split(".")[0]).toLocaleString("en-IN") + (s.amountStr.includes(".") ? "." + s.amountStr.split(".")[1] : "") : "0"}</div></div>
       ${!editing ? `<div class="chips scroll" id="qa-quick" aria-label="Quick amounts" style="margin:-4px 0 10px">${[20, 50, 100, 200, 500, 1000].map((v) => `<button type="button" class="chip" data-q="${v}">₹${v.toLocaleString("en-IN")}</button>`).join("")}</div>` : ""}
       <div class="keypad" role="group" aria-label="Amount keypad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((k) => `<button type="button" data-k="${k}" aria-label="${k === "⌫" ? "Delete digit" : k === "." ? "Decimal point" : k}">${k}</button>`).join("")}</div>
-      ${s.type === "transfer"
-        ? `<label class="field"><span>From</span></label>${accChips("accountId")}<label class="field" style="margin-top:12px"><span>To</span></label>${accChips("toAccountId", s.accountId)}`
-        : `<label class="field"><span>Category</span></label><div class="catgrid">${cats().map((c) => `<button type="button" data-cat="${c.id}" aria-pressed="${s.categoryId === c.id}">${GF.catIcon(c)}<span>${esc(c.name)}</span></button>`).join("")}</div>
-           <label class="field" style="margin-top:12px"><span>Account</span></label>${accChips("accountId")}`}
+      <div id="qa-type-fields">${typeFields()}</div>
       <label class="field" style="margin-top:14px"><span>Date and time</span><input class="input" type="datetime-local" id="qa-dt" value="${s.dateTime}" max="${D.isoDT(new Date(Date.now() + 864e5 * 366))}"></label>
-      <div class="chips" style="margin:-4px 0 12px"><button type="button" class="chip" data-day="${today}" aria-pressed="${cur === today}">Today</button><button type="button" class="chip" data-day="${yest}" aria-pressed="${cur === yest}">Yesterday</button></div>
-      <label class="field"><span>${s.type === "income" ? "Source" : s.type === "transfer" ? "Description" : "Merchant"}</span><input class="input" id="qa-merchant" value="${esc(s.merchant)}" placeholder="${s.type === "income" ? "e.g. Allowance" : s.type === "transfer" ? "e.g. ATM withdrawal" : "e.g. Swiggy"}" autocomplete="off" maxlength="60"></label>
-      ${(() => { const rec = GF.recentMerchants ? GF.recentMerchants(s.type) : []; return rec.length && !editing ? `<div class="chips scroll" id="qa-recent" aria-label="Recent" style="margin:-4px 0 12px">${rec.map((r) => `<button type="button" class="chip" data-m="${esc(r.merchant)}" data-c="${r.categoryId || ""}">${esc(r.merchant)}</button>`).join("")}</div>` : ""; })()}
+      <div class="chips" id="qa-days" style="margin:-4px 0 12px"><button type="button" class="chip" data-day="${today}" aria-pressed="${cur === today}">Today</button><button type="button" class="chip" data-day="${yest}" aria-pressed="${cur === yest}">Yesterday</button></div>
+      <label class="field"><span id="qa-merchant-label">${merchantLabel()}</span><input class="input" id="qa-merchant" value="${esc(s.merchant)}" placeholder="${merchantPlaceholder()}" autocomplete="off" maxlength="60"></label>
+      <div class="chips scroll" id="qa-recent" aria-label="Recent" style="margin:-4px 0 12px" ${recentMerchants().length && !editing ? "" : "hidden"}>${!editing ? recentMarkup() : ""}</div>
       <label class="field"><span>Payment method</span></label><div class="chips" style="margin-bottom:12px" id="qa-pm">${GF.PAYMENT_METHODS.map((p) => `<button type="button" class="chip" data-v="${p}" aria-pressed="${s.paymentMethod === p}">${p}</button>`).join("")}</div>
       <label class="field"><span>Note</span><input class="input" id="qa-note" value="${esc(s.note)}" placeholder="Optional" maxlength="200"></label>
-      ${err ? `<div class="errbox" role="alert">${err}</div>` : ""}${warn ? `<div class="warnbox" role="alert">${warn}</div>` : ""}
+      <div id="qa-feedback" aria-live="polite">${feedbackMarkup()}</div>
       <button class="btn primary block" id="qa-save" style="min-height:52px;font-size:17px">${dupOk ? "Save anyway" : editing ? "Save changes" : "Save"}</button>`;
     }
     function readInputs(el) {
@@ -61,30 +73,77 @@
       }
       s.amountStr = v; dupOk = false; setAmount(el); GF.haptic(4);
     }
-    function draw(el) {
-      const sb = $(".sbody", el), y = sb.scrollTop;
-      sb.innerHTML = body();
-      sb.scrollTop = y;
-      $$(".seg button", sb).forEach((b) => (b.onclick = () => {
-        readInputs(el); s.type = b.dataset.v; err = warn = ""; dupOk = false;
-        if (s.type !== "transfer" && s.categoryId && !cats().some((c) => c.id === s.categoryId)) s.categoryId = null;
-        if (s.type === "transfer") { s.categoryId = null; if (!s.toAccountId || s.toAccountId === s.accountId) s.toAccountId = (live.find((a) => a.id !== s.accountId) || {}).id || null; }
-        draw(el);
+    function updateFeedback(el) {
+      const feedback = $("#qa-feedback", el);
+      if (feedback) feedback.innerHTML = feedbackMarkup();
+      const saveButton = $("#qa-save", el);
+      if (saveButton) saveButton.textContent = dupOk ? "Save anyway" : editing ? "Save changes" : "Save";
+    }
+    function bindTypeFields(el) {
+      const fields = $("#qa-type-fields", el);
+      if (!fields) return;
+      $$("[data-cat]", fields).forEach((b) => (b.onclick = () => {
+        readInputs(el); s.categoryId = b.dataset.cat; err = "";
+        $$("[data-cat]", fields).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        updateFeedback(el); GF.haptic();
       }));
-      $$("[data-k]", sb).forEach((b) => (b.onclick = () => key(b.dataset.k, el)));
-      $$("#qa-quick [data-q]", sb).forEach((b) => (b.onclick = () => { s.amountStr = b.dataset.q; dupOk = false; setAmount(el); GF.haptic(6); }));
-      $$("#qa-recent [data-m]", sb).forEach((b) => (b.onclick = () => { readInputs(el); s.merchant = b.dataset.m; if (b.dataset.c && cats().some((c) => c.id === b.dataset.c)) s.categoryId = b.dataset.c; GF.haptic(); draw(el); }));
-      $$("[data-cat]", sb).forEach((b) => (b.onclick = () => { readInputs(el); s.categoryId = b.dataset.cat; err = ""; GF.haptic(); draw(el); }));
-      $$("[data-acc] .chip", sb).forEach((b) => (b.onclick = () => {
+      $$("[data-acc] .chip", fields).forEach((b) => (b.onclick = () => {
         const k = b.parentElement.dataset.acc;
         if (b.getAttribute("aria-disabled") === "true") return;
         readInputs(el); s[k] = b.dataset.v;
         if (k === "accountId" && s.type !== "transfer") s.paymentMethod = pmFor(GF.acc(s.accountId));
         if (k === "accountId" && s.type === "transfer" && s.toAccountId === s.accountId) s.toAccountId = (live.find((a) => a.id !== s.accountId) || {}).id || null;
-        err = ""; draw(el);
+        err = "";
+        syncTypeFields(el);
+        $$("#qa-pm .chip", el).forEach((x) => x.setAttribute("aria-pressed", String(s.paymentMethod === x.dataset.v)));
+        updateFeedback(el); GF.haptic();
       }));
-      $$("[data-day]", sb).forEach((b) => (b.onclick = () => { readInputs(el); s.dateTime = b.dataset.day + "T" + (s.dateTime.slice(11, 16) || "12:00"); draw(el); }));
-      $$("#qa-pm .chip", sb).forEach((b) => (b.onclick = () => { s.paymentMethod = b.dataset.v; $$("#qa-pm .chip", sb).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+    }
+    function syncTypeFields(el) {
+      const fields = $("#qa-type-fields", el);
+      if (fields) { fields.innerHTML = typeFields(); bindTypeFields(el); }
+    }
+    function syncTypePresentation(el) {
+      $$(".seg.type button", el).forEach((b) => b.setAttribute("aria-pressed", String(s.type === b.dataset.v)));
+      const label = $("#qa-merchant-label", el), input = $("#qa-merchant", el), recent = $("#qa-recent", el);
+      if (label) label.textContent = merchantLabel();
+      if (input) input.placeholder = merchantPlaceholder();
+      if (recent) { recent.innerHTML = !editing ? recentMarkup() : ""; recent.hidden = !recent.children.length; }
+      setAmount(el);
+      updateFeedback(el);
+    }
+    function syncDayButtons(el) {
+      const cur = s.dateTime.slice(0, 10);
+      $$("[data-day]", el).forEach((b) => b.setAttribute("aria-pressed", String(cur === b.dataset.day)));
+    }
+    function draw(el) {
+      const sb = $(".sbody", el), y = sb.scrollTop;
+      sb.innerHTML = body();
+      sb.scrollTop = y;
+      $$(".seg.type button", sb).forEach((b) => (b.onclick = () => {
+        readInputs(el); s.type = b.dataset.v; err = warn = ""; dupOk = false;
+        if (s.type !== "transfer" && s.categoryId && !cats().some((c) => c.id === s.categoryId)) s.categoryId = null;
+        if (s.type === "transfer") { s.categoryId = null; if (!s.toAccountId || s.toAccountId === s.accountId) s.toAccountId = (live.find((a) => a.id !== s.accountId) || {}).id || null; }
+        syncTypeFields(el); syncTypePresentation(el); GF.haptic();
+      }));
+      $$("[data-k]", sb).forEach((b) => (b.onclick = () => key(b.dataset.k, el)));
+      $$("#qa-quick [data-q]", sb).forEach((b) => (b.onclick = () => { s.amountStr = b.dataset.q; dupOk = false; setAmount(el); updateFeedback(el); GF.haptic(6); }));
+      $$("#qa-recent [data-m]", sb).forEach((b) => (b.onclick = () => {
+        readInputs(el); s.merchant = b.dataset.m;
+        const input = $("#qa-merchant", el); if (input) input.value = s.merchant;
+        if (b.dataset.c && cats().some((c) => c.id === b.dataset.c)) {
+          s.categoryId = b.dataset.c;
+          $$("[data-cat]", el).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.cat === s.categoryId)));
+        }
+        GF.haptic();
+      }));
+      bindTypeFields(el);
+      $$("[data-day]", sb).forEach((b) => (b.onclick = () => {
+        readInputs(el); s.dateTime = b.dataset.day + "T" + (s.dateTime.slice(11, 16) || "12:00");
+        const input = $("#qa-dt", el); if (input) input.value = s.dateTime;
+        syncDayButtons(el);
+      }));
+      $$("#qa-pm .chip", sb).forEach((b) => (b.onclick = () => { s.paymentMethod = b.dataset.v; $$("#qa-pm .chip", sb).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
       $("#qa-save", sb).onclick = () => save(el);
     }
     function save(el) {
@@ -108,7 +167,9 @@
         const dup = GF.calc.isDuplicate(GF.store.data, tx);
         if (dup) { warn = `Possible duplicate: a ${GF.fmt(dup.amount, { force: true })} ${dup.type} on the same account and category within 2 minutes (${D.time(dup.dateTime)}).`; dupOk = true; }
       }
-      if (err || warn) { draw(el); GF.haptic(30); const b = $(".errbox,.warnbox", el); b && b.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+      if (err || warn) { updateFeedback(el); GF.haptic(30); const b = $(".errbox,.warnbox", el); b && b.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+      if (saving) return;
+      saving = true;
       GF.store.data.settings.lastAccountId = s.accountId;
       GF.closeAll(() => {
         GF.store.upsert("transactions", tx);

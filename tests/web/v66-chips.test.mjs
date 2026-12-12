@@ -44,7 +44,7 @@ test("v6.6 press behaviour: source grow (chip 1.08, catgrid 1.05), hover 1.04, f
   assert.match(css, /\.catgrid button:active\{transform:scale\(1\.05\)\}/);
   assert.match(css, /@media \(hover:hover\) and \(pointer:fine\)\{[^}]*\.catgrid button:hover\{transform:scale\(1\.04\)\}/);
   assert.match(css, /\.catgrid button:focus-visible,\.seg button:focus-visible\{outline:2px solid #3291FF;outline-offset:2px\}/); // v6.6 grouped rule (catgrid keeps it)
-  assert.match(css, /\.seg button:focus-visible\{outline:2px solid #374151;outline-offset:2px\}/); // v6.7 neutral ring wins for seg/tab controls (later in file)
+  assert.match(css, /\.seg button:focus-visible\{outline:2px solid #404040;outline-offset:2px\}/); // v6.7 neutral ring wins for seg/tab controls (later in file)
   assert.match(css, /\.chip\[aria-disabled=true\]:active\{transform:none\}/);
 });
 

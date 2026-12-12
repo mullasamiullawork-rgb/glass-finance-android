@@ -2,7 +2,7 @@
 
 ## Liquid Glass components (MIT) — adapted, not copied verbatim
 
-Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4/v6.5/v6.6/v6.7 recreates the material and interaction behaviour of the
+Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4/v6.5/v6.6/v6.7/v6.8 recreates the material and interaction behaviour of the
 open-source project **liquid-glass** by Bilal Abdullah Gürşen:
 https://github.com/bilalgursen/liquid-glass
 
@@ -95,3 +95,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+- v6.8 stability and neutral Home action button polish; upstream Liquid Glass attribution remains unchanged.
