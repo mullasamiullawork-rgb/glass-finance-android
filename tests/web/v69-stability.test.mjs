@@ -127,13 +127,13 @@ test("selected vs unselected tabs are unmistakable in both themes, strictly neut
   assert.doesNotMatch(v69, /purple|violet|indigo|79,\s*92,\s*240|139,\s*92,\s*246|var\(--accent|#3291ff/i);
 });
 
-test("lens motion is compositor-only: cached boxes, width written once per target, faster springs", () => {
+test("lens motion is compositor-only: cached boxes, width writes stay outside animation frames", () => {
   const app = readFileSync("web/src/app.js", "utf8");
   const ui = readFileSync("web/src/ui.js", "utf8");
-  assert.equal((app.match(/slide: \{ omega: 18, zeta: 0\.85 \}/g) || []).length, 2, "both lenses use the faster slide spring");
+  assert.equal((app.match(/slide: \{ omega: 14, zeta: 0\.75 \}/g) || []).length, 2, "both lenses use the upstream slide spring");
   assert.match(app, /let boxCache = \[\]/);
   assert.match(app, /const measureBoxes = /);
-  assert.equal((app.match(/translate3d\(/g) || []).length, 2, "both lens renderers move via translate3d");
+  assert.equal((app.match(/pill\.style\.transform = `translate3d\(/g) || []).length, 2, "both lens renderers move via translate3d; button motion is checked separately");
   assert.equal((app.match(/const setPillWidth = /g) || []).length, 2);
   assert.equal((app.match(/\.style\.width = v;/g) || []).length, 2, "pill width written only inside setPillWidth helpers");
   assert.doesNotMatch(app, /pill\.style\.width = baseW/);

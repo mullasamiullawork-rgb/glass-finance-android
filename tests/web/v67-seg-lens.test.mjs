@@ -1,7 +1,5 @@
-// v6.7: original animated Liquid Glass segmented lens on the Bills status tabs and the
-// Analytics range selector (adapted from glass-tabs.tsx/glass-lens.tsx springs), and the
-// colour-neutral frosted palette applied to every tab/segmented control (main nav lens
-// included). Standalone selector chips keep their v6.6 tinted selected state.
+// v6.7–v6.10: adapted Liquid Glass lenses, now persistent during Bills/Analytics selection
+// and date updates, with neutral frosted states and upstream spring constants.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -28,13 +26,15 @@ test("v6.7 placements: one travelling-lens pill on Bills + Analytics, stored val
   }
 });
 
-test("v6.7 lens engine: upstream springs/swell/hold, state carried across re-renders", () => {
+test("v6.7 lens engine: upstream springs/swell/hold, persistent track state and sync", () => {
   const zone = app.slice(app.indexOf("function segLens()"));
-  assert.match(zone, /slide: \{ omega: 18, zeta: 0\.85 \}/); // v6.9 faster slide spring
-  assert.match(zone, /press: \{ omega: 20, zeta: 0\.7 \}/); // v6.9 press spring
+  assert.match(zone, /slide: \{ omega: 14, zeta: 0\.75 \}/); // upstream spring
+  assert.match(zone, /press: \{ omega: 16, zeta: 0\.6 \}/); // upstream spring
   assert.match(zone, /drag: \{ omega: 40, zeta: 0\.999 \}/);
   assert.match(zone, /TRAVEL_W = 0\.12, TRAVEL_H = 0\.35, HOLD_MS = 100, GRACE_MS = 80/);
-  assert.match(zone, /trackOf\(key\)/); // pill re-queried after each GF.render rebuild
+  assert.match(zone, /trackOf\(key\)/); // keyed state can bind to a rebuilt route if needed
+  assert.match(zone, /GF\.syncGlassTabs = /); // stable in-place screens request lens sync directly
+  assert.match(zone, /trackObserver\.observe\(document\.body/);
   assert.match(zone, /GF\.hooks\.afterRender\.push\(\(\) => syncAll\(true\)\)/);
   assert.match(zone, /byKey/); // keyboard picks snap
   assert.match(zone, /closest\("\.seg-lens button"\)/); // pointer + keyboard delegation
@@ -79,13 +79,17 @@ test("v6.7 reduced transparency/motion solids + 360px fitting for the six-segmen
   assert.match(v67, /@media \(max-width:360px\)\{\.seg-lens button\{font-size:11\.5px/);
 });
 
-test("v6.7 preserved logic wiring: Custom picker, analytics periods, bills buckets", () => {
+test("v6.10 preserved logic wiring: Custom dates and Bills buckets update in place", () => {
   assert.match(analytics, /id="an-from"/);
   assert.match(analytics, /id="an-to"/);
-  assert.match(analytics, /GF\.an\.from = f\.value; GF\.an\.to = t\.value; GF\.render\(\)/);
-  assert.match(analytics, /GF\.acts\.anKind = \(el\) => \{ GF\.an\.kind = el\.dataset\.k;/);
+  assert.match(analytics, /GF\.an\.from = f\.value; GF\.an\.to = t\.value; update\(\)/);
+  assert.match(analytics, /GF\.updateAnalytics = update/);
+  assert.match(analytics, /GF\.syncGlassTabs\("analytics", true\)/);
+  assert.match(analytics, /GF\.acts\.anKind = \(el\) => \{/);
   assert.match(bills, /const by = \{ upcoming: \[\], due: \[\], overdue: \[\], paid: \[\] \}/);
-  assert.match(bills, /GF\.acts\.billTab = \(el\) => \{ tab = el\.dataset\.v;/);
+  assert.match(bills, /id="bills-content"/);
+  assert.match(bills, /GF\.acts\.billTab = \(el\) => \{/);
+  assert.match(bills, /GF\.syncGlassTabs\("bills", true\)/);
 });
 
 test("v6.7 behaviour (jsdom boot): periods + Custom, bills tabs, arrow keys select and keep focus", async () => {

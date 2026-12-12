@@ -965,3 +965,65 @@ input.dr-input{cursor:pointer;padding-right:38px;
   :root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{background-color:#4a4d55;color:#ffffff;border-color:rgba(255,255,255,.4)}
 }
 
+
+
+/* v6.10: neutral, optical Liquid Glass controls. Vanilla CSS/SVG layer adaptation;
+   the upstream WebGL2 surface cannot be embedded unchanged in this Capacitor UI. */
+.btn.primary{color:#14161a;background-color:rgba(255,255,255,.86);background-image:linear-gradient(180deg,rgba(255,255,255,.96),rgba(244,245,247,.88)),var(--sheen-diag);border:1px solid rgba(28,30,36,.18);box-shadow:0 6px 16px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.96),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .btn.primary{color:#fff;background-color:rgba(255,255,255,.22);background-image:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.16)),var(--sheen-diag);border:1px solid rgba(255,255,255,.32);box-shadow:0 6px 16px rgba(0,0,0,.42),inset 0 1px 1px rgba(255,255,255,.38),inset 0 -1px 1px rgba(0,0,0,.25)}
+.chip[aria-pressed=true],.catgrid button[aria-pressed=true],.seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#fff,rgba(244,245,247,.94)),var(--sheen-diag);color:#0a0a0c;border-color:rgba(28,30,36,.30);font-weight:800;box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.96)}
+:root[data-theme=dark] .chip[aria-pressed=true],:root[data-theme=dark] .catgrid button[aria-pressed=true],:root[data-theme=dark] .seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20)),var(--sheen-diag);color:#fff;border-color:rgba(255,255,255,.50);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
+.seg-lens{isolation:isolate;overflow:hidden;background-color:rgba(28,30,36,.10);border:1px solid rgba(28,30,36,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .seg-lens{background-color:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -1px 1px rgba(0,0,0,.22)}
+.seg-lens-pill,.tab-pill{overflow:hidden;isolation:isolate}
+.seg-lens-pill:before,.tab-pill:before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:.76;filter:url(#gf-glass-refraction);background:radial-gradient(90% 75% at 50% 0%,rgba(255,255,255,.72),transparent 68%),radial-gradient(60% 65% at var(--mx,50%) var(--my,50%),rgba(255,255,255,.42),transparent 72%)}
+.seg-lens-pill:after,.tab-pill:after{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;opacity:.68;background:linear-gradient(180deg,rgba(255,255,255,.74),transparent 44%,rgba(255,255,255,.06));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .seg-lens-pill:before,:root[data-theme=dark] .tab-pill:before{opacity:.5;background:radial-gradient(90% 75% at 50% 0%,rgba(255,255,255,.46),transparent 68%),radial-gradient(60% 65% at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 72%)}
+:root[data-theme=dark] .seg-lens-pill:after,:root[data-theme=dark] .tab-pill:after{opacity:.56;background:linear-gradient(180deg,rgba(255,255,255,.48),transparent 46%,rgba(0,0,0,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(0,0,0,.2)}
+.btn:before,.chip:before,.fab:before,.iconbtn:before,.catgrid button:before,.seg:not(.seg-lens) button:before,.keypad button:before,.toast button:before{filter:url(#gf-glass-button-refraction)}
+.btn:after,.chip:after,.fab:after,.iconbtn:after,.catgrid button:after,.seg:not(.seg-lens) button:after,.keypad button:after,.toast button:after{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.5;filter:url(#gf-glass-button-refraction);background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 42%,rgba(255,255,255,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.72),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .btn:after,:root[data-theme=dark] .chip:after,:root[data-theme=dark] .fab:after,:root[data-theme=dark] .iconbtn:after,:root[data-theme=dark] .catgrid button:after,:root[data-theme=dark] .seg:not(.seg-lens) button:after,:root[data-theme=dark] .keypad button:after,:root[data-theme=dark] .toast button:after{background:linear-gradient(180deg,rgba(255,255,255,.38),transparent 44%,rgba(0,0,0,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.42),inset 0 -1px 1px rgba(0,0,0,.2)}
+.btn>*,.chip>*,.fab>*,.iconbtn>*,.catgrid button>*,.seg button>*,.keypad button>*,.toast button>*{position:relative;z-index:1}
+.glass-spring-motion{will-change:transform;transition:none!important}
+.btn:active,.chip:active,.iconbtn:active,.fab:active,.catgrid button:active,.seg button:active,.keypad button:active,.toast button:active{transform:none;transition:none}
+@media (hover:hover) and (pointer:fine){.btn:hover,.chip:hover,.iconbtn:hover,.fab:hover{transform:none}}
+.btn:focus-visible,.chip:focus-visible,.iconbtn:focus-visible,.fab:focus-visible,.seg button:focus-visible,.catgrid button:focus-visible{outline-color:#404040}
+:root[data-theme=dark] .btn:focus-visible,:root[data-theme=dark] .chip:focus-visible,:root[data-theme=dark] .iconbtn:focus-visible,:root[data-theme=dark] .fab:focus-visible,:root[data-theme=dark] .seg button:focus-visible,:root[data-theme=dark] .catgrid button:focus-visible{outline-color:#e5e5e5}
+@media (prefers-reduced-transparency:reduce){
+  .seg-lens-pill:before,.tab-pill:before,.btn:after,.chip:after,.fab:after,.iconbtn:after,.catgrid button:after,.seg button:after{display:none}
+  .seg-lens-pill,.tab-pill{filter:none;background-image:none}
+  .btn.primary,.chip[aria-pressed=true],.catgrid button[aria-pressed=true]{background-image:none}
+}
+@media (prefers-reduced-motion:reduce){.glass-spring-motion{will-change:auto;transition:none!important}.seg-lens-pill,.tab-pill{will-change:auto}}
+
+/* v6.10: keep segmented item geometry invariant while the travelling lens changes colour.
+   A font-weight jump changes flex-basis mid-flight on narrow Android WebViews, leaving the
+   pill offset at rest. Equal label weight keeps measurements stable; contrast and glass keep
+   the chosen item unmistakable. */
+.seg-lens button,
+.seg-lens[data-glass-traveling] button[aria-pressed="true"],
+.seg-lens[data-glass-traveling] button.seg-under-lens,
+:root[data-theme="dark"] .seg-lens button,
+:root[data-theme="dark"] .seg-lens[data-glass-traveling] button[aria-pressed="true"],
+:root[data-theme="dark"] .seg-lens[data-glass-traveling] button.seg-under-lens {
+  font-weight: 700;
+}
+.seg-lens button{font-weight:700!important}
+
+/* v6.10 palette finish: remove the inherited cool ambient glow so the glass reads as neutral
+   frosted material in both themes. Semantic income/expense colors remain. */
+:root{
+  --bg:#f2f3f4;--bg2:#e9ebed;--accent:#565b60;--accent-2:#85898d;
+  --orb1:#d8dade;--orb2:#d3d4d6;--orb3:#d9ddda;
+  --shadow:0 10px 30px rgba(34,36,39,.12),0 1px 2px rgba(34,36,39,.06);
+  --shadow-lg:0 24px 60px rgba(34,36,39,.20);
+}
+:root[data-theme="dark"]{
+  --bg:#111214;--bg2:#18191b;--glass:rgba(34,36,38,.55);--glass-2:rgba(45,47,49,.82);
+  --accent:#d1d3d5;--accent-2:#eeeeef;--orb1:#282a2c;--orb2:#262729;--orb3:#282b29;
+}
+.orbs i{opacity:.38;filter:blur(68px)}
+.hero:before{background:radial-gradient(rgba(255,255,255,.72),transparent 70%)}
+:root[data-theme="dark"] .hero:before{background:radial-gradient(rgba(255,255,255,.20),transparent 70%)}
+@media(max-width:430px){.seg-lens button{font-size:11.5px;padding-left:2px;padding-right:2px;letter-spacing:-.02em}}
+@media(max-width:380px){.seg-lens button{font-size:10.75px;padding-left:1px;padding-right:1px;letter-spacing:-.025em}}

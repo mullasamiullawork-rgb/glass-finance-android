@@ -85,7 +85,7 @@ jobs:
         working-directory: android
         run: |
           export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
-          export GF_VERSION_NAME="6.9.${{ github.run_number }}-debug"
+          export GF_VERSION_NAME="6.10.${{ github.run_number }}-debug"
           echo "versionCode=$GF_VERSION_CODE versionName=$GF_VERSION_NAME"
           ./gradlew --no-daemon assembleDebug
 
@@ -106,7 +106,7 @@ jobs:
           grep -qi "SHA-256 digest: $EXPECTED" certs.txt || { echo "::error::APK is not signed with the fixed debug key ($EXPECTED). Updates would fail and users would lose data."; exit 1; }
           VC=$("$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
           echo "versionCode=$VC"
-          [ "$VC" -gt 20 ] || { echo "::error::versionCode $VC is not higher than v2's (20)"; exit 1; }
+          [ "$VC" -gt 30036 ] || { echo "::error::versionCode $VC must be newer than v6.9 (30036)"; exit 1; }
 
       - name: Upload test reports
         if: always()
@@ -134,5 +134,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Glass Finance 6.9 (latest debug build #${{ github.run_number }})" \
-            --notes "Glass Finance 6.9.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install. From v3 on, every build including v4 is signed with the same key, so it installs as an update and keeps all your data. v6.9 makes tab switching fast and flash-free (lens moves on the compositor alone, no per-frame layout reads, blur paused while travelling), keeps the Add sheet mounted without rebuilds on type/account taps, and makes the selected tab obvious at a glance with a brighter frosted lens plus bold dark/white labels against muted unselected labels, all strictly neutral; UI only: same package, same database, no data-format change, every saved value unchanged."
+            --title "Glass Finance 6.10 (latest debug build #${{ github.run_number }})" \
+            --notes "Glass Finance 6.10.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install over the existing app, keeping data. v6.10 fixes Settings toggle blanking and Bills lens updates in place; adapts the upstream Liquid Glass tabs and buttons with their spring motion and optical layers in the Capacitor UI; preserves clear neutral selected states, saved values, package and database. The upstream React/WebGL2 material cannot run unchanged in this app, so the surface effects are a native CSS/SVG adaptation rather than the original WebGL renderer."

@@ -211,7 +211,7 @@
     </div>`;
   });
   GF.acts = GF.acts || {};
-  GF.acts.persistToggle = (el) => { const k = el.dataset.k; GF.store.setSettings({ [k]: GF.store.data.settings[k] === false }); GF.haptic && GF.haptic(); };
+  GF.acts.persistToggle = (el) => { const k = el.dataset.k, next = GF.store.data.settings[k] === false; GF.store.setSettings({ [k]: next }, true); el.setAttribute("aria-checked", String(next)); GF.haptic && GF.haptic(); };
   GF.acts.persistBackupNow = async () => { const r = await P.backupNow({ force: true }); GF.toast(r ? "Backed up" + (r.documents ? " · also in Documents/FinanceTracker" : "") : P.backupError ? "Backup failed: " + P.backupError : "Nothing of yours to back up yet"); GF.render(); };
   GF.acts.persistPick = () => P.pickAutoBackup();
   GF.acts.persistFile = () => P.restoreFromFile();

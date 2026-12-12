@@ -4,7 +4,7 @@
   GF.hooks = GF.hooks || { afterSave: [], beforeRender: [], screens: {}, moreItems: [] };
   const KEY = "glassfinance.v1"; // localStorage key. Never renamed: older versions stored the ledger here.
   const SCHEMA = 5; // stored-data format. Only goes up; GF.migrations[n] upgrades n-1 → n without dropping anything.
-  GF.VERSION = "6.9";
+  GF.VERSION = "6.10";
   const COLLECTIONS = ["accounts", "categories", "transactions", "budgets", "goals", "recurring", "bills", "assets", "liabilities", "investments", "loans", "invTx", "watchlist"];
   GF.COLLECTIONS = COLLECTIONS;
 
@@ -213,7 +213,7 @@
       this.save(silent);
       return removed;
     },
-    setSettings(patch) { Object.assign(this.data.settings, patch); this.save(); },
+    setSettings(patch, silent = false) { Object.assign(this.data.settings, patch); this.save(silent); },
     replaceAll(d) { this.data = migrate(d); this.save(); },
     mergeAll(d) {
       d = migrate(d);

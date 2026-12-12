@@ -379,8 +379,8 @@
   document.addEventListener("click", async (e) => {
     const t = e.target.closest("#st-billrem,#st-budal"); if (!t) return;
     const s = GF.store.data.settings;
-    if (t.id === "st-billrem") { const on = !s.billReminders; if (on && GF.requestNotifyPermission && !(await GF.requestNotifyPermission())) return GF.toast("Notifications are blocked for Finance Tracker in Android settings."); if (on && !GF.native?.isNative && "Notification" in window && Notification.permission === "default") await Notification.requestPermission(); GF.store.setSettings({ billReminders: on }); GF.scheduleBillReminders && GF.scheduleBillReminders(); }
-    else GF.store.setSettings({ budgetAlerts: s.budgetAlerts === false });
+    if (t.id === "st-billrem") { const on = !s.billReminders; if (on && GF.requestNotifyPermission && !(await GF.requestNotifyPermission())) return GF.toast("Notifications are blocked for Finance Tracker in Android settings."); if (on && !GF.native?.isNative && "Notification" in window && Notification.permission === "default") await Notification.requestPermission(); GF.store.setSettings({ billReminders: on }, true); t.setAttribute("aria-checked", String(on)); GF.scheduleBillReminders && GF.scheduleBillReminders(); }
+    else { const on = s.budgetAlerts === false; GF.store.setSettings({ budgetAlerts: on }, true); t.setAttribute("aria-checked", String(on)); }
   });
   GF.acts.pinSetup = () => {
     const s = GF.store.data.settings;

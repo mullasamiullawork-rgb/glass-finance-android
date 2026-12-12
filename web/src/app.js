@@ -17,7 +17,7 @@
     GF.applyTheme();
     document.getElementById("tabbar").innerHTML = `<span class="tab-pill" aria-hidden="true"></span>` + TABS.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" role="tab" aria-selected="false" tabindex="-1">${GF.icon(ic)}<span>${l}</span></a>`).join("");
     // v6.3 Glass Tabs lens, adapted from the upstream liquid-glass kit (MIT): selection is
-    // a glass lens on damped springs (slide omega 18/zeta .85, press 20/.7, drag 40/.999,
+    // a glass lens on damped springs (slide omega 14/zeta .75, press 16/.6, drag 40/.999,
     // same stepSpring form upstream). Travelling swells it (+12% w, +35% h) while the old
     // label reads unselected; the tab under the lens takes the selected colour. Press-hold
     // grows glass at the press point; drag-release picks a tab; quick tap travels. Keyboard
@@ -32,7 +32,7 @@
       bar.querySelectorAll("a").forEach((a) => { a.draggable = false; });
       bar.addEventListener("dragstart", (e) => e.preventDefault());
       const tabReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const SPRINGS = { slide: { omega: 18, zeta: 0.85 }, press: { omega: 20, zeta: 0.7 }, drag: { omega: 40, zeta: 0.999 } };
+      const SPRINGS = { slide: { omega: 14, zeta: 0.75 }, press: { omega: 16, zeta: 0.6 }, drag: { omega: 40, zeta: 0.999 } };
       const TRAVEL_W = 0.12, TRAVEL_H = 0.35, HOLD_MS = 100, GRACE_MS = 80;
       const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
       const stepSpring = (s, target, spr, dt) => {
@@ -222,14 +222,14 @@
 
     // v6.7 Segmented Glass Tabs lens — adapted from upstream glass-tabs.tsx/glass-lens.tsx (MIT):
     // one travelling frosted lens per segmented track (Bills status, Analytics range), on the
-    // same damped springs as the main nav (slide 18/.85, press 20/.7, drag 40/.999, travel
+    // same damped springs as the main nav (slide 14/.75, press 16/.6, drag 40/.999, travel
     // swell +12%/+35%, 100ms hold apart, 80ms grace, keyboard snaps). These tracks are rebuilt
     // by every GF.render(), so spring state is carried per control key and the pill is
     // re-queried each frame — selection changes therefore travel smoothly across the
     // re-render instead of snapping. Colour is the neutral frosted palette in the v6.7 CSS.
     (function segLens() {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const SPRINGS = { slide: { omega: 18, zeta: 0.85 }, press: { omega: 20, zeta: 0.7 }, drag: { omega: 40, zeta: 0.999 } };
+      const SPRINGS = { slide: { omega: 14, zeta: 0.75 }, press: { omega: 16, zeta: 0.6 }, drag: { omega: 40, zeta: 0.999 } };
       const TRAVEL_W = 0.12, TRAVEL_H = 0.35, HOLD_MS = 100, GRACE_MS = 80;
       const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
       const stepSpring = (s, target, spr, dt) => {
@@ -361,9 +361,38 @@
         renderLens(st, track);
         wake(key);
       };
-      const syncAll = (slide) => document.querySelectorAll("[data-seg-lens]").forEach((t) => syncOne(t.dataset.segLens, slide));
+      const ensureTracks = () => {
+        const route = ((location.hash || "#/home").split("?")[0].replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home").toLowerCase();
+        let index = 0;
+        document.querySelectorAll(".seg").forEach((track) => {
+          const n = index++;
+          if (!track.dataset.segLens) {
+            const identity = (track.id || track.dataset.group || track.getAttribute("aria-label") || "group").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "group";
+            track.dataset.segLens = `auto-${route}-${identity}-${n}`;
+            track.classList.add("seg-lens");
+          }
+          if (!track.querySelector(".seg-lens-pill")) {
+            const pill = document.createElement("span");
+            pill.className = "seg-lens-pill";
+            pill.setAttribute("aria-hidden", "true");
+            track.insertBefore(pill, track.firstChild);
+          }
+        });
+      };
+      const syncAll = (slide) => { ensureTracks(); document.querySelectorAll("[data-seg-lens]").forEach((t) => syncOne(t.dataset.segLens, slide)); };
+      GF.syncGlassTabs = (key = null, slide = true) => {
+        ensureTracks();
+        if (key) syncOne(key, slide); else syncAll(slide);
+      };
       GF.hooks.afterRender.push(() => syncAll(true));
       window.addEventListener("resize", () => syncAll(false));
+      let domSyncQueued = false;
+      const trackObserver = new MutationObserver(() => {
+        if (domSyncQueued) return;
+        domSyncQueued = true;
+        requestAnimationFrame(() => { domSyncQueued = false; syncAll(true); });
+      });
+      trackObserver.observe(document.body, { childList: true, subtree: true });
       if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(() => syncAll(false)).catch(() => {});
       const localX = (track, e) => e.clientX - track.getBoundingClientRect().left - track.clientLeft;
       const holdApart = (key) => {
@@ -515,54 +544,95 @@
         el.style.setProperty("--my", (((ev.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
       });
     }, { passive: true });
-    // v6.1 GlassButton pull: a held .btn/.fab follows the pointer a little way,
-    // stretches along the pull, then swings back on release (glass-layer's pull, gel-like).
-    // Travel is clamped to 10px so taps and scrolling are never hijacked; pointercancel
-    // (scroll takeover) releases it. Reduced-motion turns it off entirely.
-    let heldBtn = null;
-    const releaseBtn = () => {
-      if (!heldBtn) return;
-      const el = heldBtn.el; heldBtn = null;
-      el.classList.remove("glass-pulling");
-      void el.offsetWidth; // reflow so the release transition runs from the pulled transform
-      el.style.transform = "";
+    // v6.10 GlassButton adaptation: spring-driven press/release (ω=16, ζ=.6),
+    // transform-only pull for primary buttons/FAB, exact rest cleanup, one native click.
+    const BUTTON_SPRING = { omega: 16, zeta: 0.6 };
+    const buttonStep = (s, target, dt) => {
+      const d = s.x - target, spr = BUTTON_SPRING;
+      const wd = spr.omega * Math.sqrt(1 - spr.zeta * spr.zeta);
+      const b = (s.v + spr.zeta * spr.omega * d) / wd;
+      const e = Math.exp(-spr.zeta * spr.omega * dt);
+      const cs = Math.cos(wd * dt), sn = Math.sin(wd * dt);
+      const x = (d * cs + b * sn) * e;
+      s.x = target + x;
+      s.v = e * wd * (b * cs - d * sn) - spr.zeta * spr.omega * x;
+      const settled = Math.abs(s.x - target) < 0.0005 && Math.abs(s.v) < 0.005;
+      if (settled) { s.x = target; s.v = 0; }
+      return !settled;
+    };
+    let buttonMotion = null, heldBtn = null, buttonRaf = 0, buttonLastTs = 0;
+    const clearButtonMotion = () => {
+      if (!buttonMotion) return;
+      buttonMotion.el.style.transform = "";
+      buttonMotion.el.classList.remove("glass-pressed", "glass-pulling", "glass-spring-motion");
+      buttonMotion = null; heldBtn = null; buttonRaf = 0; buttonLastTs = 0;
+    };
+    const buttonFrame = (ts) => {
+      buttonRaf = 0;
+      const m = buttonMotion;
+      if (!m) return;
+      const dt = Math.max(0.001, Math.min(0.05, buttonLastTs ? (ts - buttonLastTs) / 1000 : 0.016));
+      buttonLastTs = ts;
+      const tx = buttonStep(m.tx, m.pressed ? m.pullX : 0, dt);
+      const ty = buttonStep(m.ty, m.pressed ? m.pullY : 0, dt);
+      const sx = buttonStep(m.sx, m.pressed ? m.base * m.stretchX : 1, dt);
+      const sy = buttonStep(m.sy, m.pressed ? m.base * m.stretchY : 1, dt);
+      m.el.style.transform = `translate3d(${m.tx.x.toFixed(2)}px,${m.ty.x.toFixed(2)}px,0) scale(${m.sx.x.toFixed(4)},${m.sy.x.toFixed(4)})`;
+      if (!m.pressed && !tx && !ty && !sx && !sy) { clearButtonMotion(); return; }
+      buttonRaf = requestAnimationFrame(buttonFrame);
+    };
+    const wakeButton = () => { if (!buttonRaf) { buttonLastTs = 0; buttonRaf = requestAnimationFrame(buttonFrame); } };
+    const pressButton = (el, id, x, y) => {
+      if (!el || el.disabled || el.getAttribute("aria-disabled") === "true" || el.closest(".seg-lens")) return;
+      if (buttonMotion && buttonMotion.el !== el) clearButtonMotion();
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height && Number.isFinite(x) && Number.isFinite(y)) {
+        el.style.setProperty("--mx", (((x - r.left) / r.width) * 100).toFixed(1) + "%");
+        el.style.setProperty("--my", (((y - r.top) / r.height) * 100).toFixed(1) + "%");
+      }
+      const pullable = !!el.closest(".btn,.fab");
+      if (!buttonMotion) buttonMotion = { el, pressed: true, base: pullable ? 1.08 : 1.04, stretchX: 1, stretchY: 1, pullX: 0, pullY: 0,
+        sx: { x: 1, v: 0 }, sy: { x: 1, v: 0 }, tx: { x: 0, v: 0 }, ty: { x: 0, v: 0 }, pullable };
+      else { buttonMotion.pressed = true; buttonMotion.base = pullable ? 1.08 : 1.04; buttonMotion.stretchX = 1; buttonMotion.stretchY = 1; buttonMotion.pullable = pullable; }
+      heldBtn = { el, id, x, y };
+      el.classList.add("glass-pressed", "glass-spring-motion");
+      wakeButton();
+    };
+    const releaseButton = (id) => {
+      if (!buttonMotion || !heldBtn || heldBtn.id !== id) return;
+      buttonMotion.pressed = false;
+      buttonMotion.stretchX = buttonMotion.stretchY = 1;
+      heldBtn.el.classList.remove("glass-pressed", "glass-pulling");
+      heldBtn = null;
+      wakeButton();
     };
     document.addEventListener("pointerdown", (e) => {
-      if (reduced.matches) return;
-      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.catgrid button,.seg button") : null;
-      if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
-      // v6.6: chips/catgrid/seg get the press glow at the touch point only; hold-and-pull
-      // below stays .btn/.fab so selector rows never hijack horizontal/vertical scrolling.
-      const pullable = el.closest(".btn,.fab");
-      const r = el.getBoundingClientRect();
-      if (r.width && r.height) {
-        el.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
-        el.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
-      }
-      if (!pullable) return; // chip/catgrid/seg: glow vars set above, :active CSS does the rest
-      el.classList.add("glass-pressed");
-      heldBtn = { el, id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (reduced.matches || (e.button !== undefined && e.button !== 0)) return;
+      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.catgrid button,.seg button,.keypad button,.toast button") : null;
+      pressButton(el, e.pointerId, e.clientX, e.clientY);
     }, { passive: true });
     document.addEventListener("pointermove", (e) => {
-      if (!heldBtn || e.pointerId !== heldBtn.id || reduced.matches) return;
-      const el = heldBtn.el;
-      const dx = e.clientX - heldBtn.x, dy = e.clientY - heldBtn.y;
-      const tx = Math.max(-10, Math.min(10, dx * 0.35));
-      const ty = Math.max(-10, Math.min(10, dy * 0.35));
+      if (!heldBtn || heldBtn.id !== e.pointerId || !buttonMotion || !buttonMotion.pullable || reduced.matches) return;
+      const m = buttonMotion, dx = e.clientX - heldBtn.x, dy = e.clientY - heldBtn.y;
+      m.pullX = Math.max(-10, Math.min(10, dx * 0.35));
+      m.pullY = Math.max(-10, Math.min(10, dy * 0.35));
       const stretch = 1 + (Math.min(Math.hypot(dx, dy), 48) / 48) * 0.06;
       const thin = 1 - (stretch - 1) * 0.5;
-      const sx = Math.abs(dx) >= Math.abs(dy) ? stretch : thin;
-      const sy = Math.abs(dx) >= Math.abs(dy) ? thin : stretch;
-      el.classList.add("glass-pulling");
-      el.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${(1.08 * sx).toFixed(3)},${(1.08 * sy).toFixed(3)})`;
+      m.stretchX = Math.abs(dx) >= Math.abs(dy) ? stretch : thin;
+      m.stretchY = Math.abs(dx) >= Math.abs(dy) ? thin : stretch;
+      m.el.classList.add("glass-pulling");
+      wakeButton();
     }, { passive: true });
-    const endBtn = (e) => {
-      if (!heldBtn || e.pointerId !== heldBtn.id) return;
-      heldBtn.el.classList.remove("glass-pressed");
-      releaseBtn();
-    };
-    document.addEventListener("pointerup", endBtn, { passive: true });
-    document.addEventListener("pointercancel", endBtn, { passive: true });
+    document.addEventListener("pointerup", (e) => releaseButton(e.pointerId), { passive: true });
+    document.addEventListener("pointercancel", (e) => releaseButton(e.pointerId), { passive: true });
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
+      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.catgrid button,.seg button,.keypad button,.toast button") : null;
+      if (!el || el.closest(".seg-lens")) return;
+      pressButton(el, -2, NaN, NaN);
+    }, true);
+    document.addEventListener("keyup", (e) => { if (e.key === "Enter" || e.key === " ") releaseButton(-2); }, true);
+    window.addEventListener("blur", () => { if (heldBtn) releaseButton(heldBtn.id); });
     // v6.6: arrow keys move focus within a selector group (chips/catgrid/seg);
     // activation stays native Space/Enter button click, so values/semantics are unchanged.
     document.addEventListener("keydown", (e) => {

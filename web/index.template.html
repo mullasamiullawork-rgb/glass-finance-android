@@ -10,6 +10,18 @@
     <link rel="stylesheet" href="src/styles.css" />
   </head>
   <body>
+    <svg class="glass-filter-defs" aria-hidden="true" width="0" height="0" focusable="false" style="position:absolute;overflow:hidden">
+      <defs>
+        <filter id="gf-glass-refraction" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".018 .035" numOctaves="1" seed="7" result="surface" />
+          <feDisplacementMap in="SourceGraphic" in2="surface" scale="4" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="gf-glass-button-refraction" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".025 .04" numOctaves="1" seed="11" result="surface" />
+          <feDisplacementMap in="SourceGraphic" in2="surface" scale="3" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
     <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="app">
       <div id="storebanner" class="banner glass" role="alert" hidden><p>⚠ Storage is unavailable, so changes are kept only until you close the app.</p></div>

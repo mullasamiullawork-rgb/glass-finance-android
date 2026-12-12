@@ -46,19 +46,13 @@
     return `<span class="d ${Math.abs(ch) < 0.5 ? "muted" : good ? "inc" : "exp"}">${up ? "▲" : "▼"} ${Math.abs(Math.round(ch))}%</span>`;
   };
 
-  GF.screen("analytics", {
-    tab: "analytics",
-    title: () => "Analytics",
-    render() {
-      const a = GF.an, r = C.range(a.kind, { from: a.from, to: a.to }), txs = GF.store.data.transactions;
-      const cur = C.totals(txs, r.from, r.to), prev = C.totals(txs, r.prevFrom, r.prevTo);
-      const rows = C.byCategory(txs, r.from, r.to), prevRows = C.byCategory(txs, r.prevFrom, r.prevTo);
-      const prevMap = Object.fromEntries(prevRows.map((x) => [x.categoryId, x.amount]));
-      const maxCat = rows[0] ? rows[0].amount : 1;
-      return `${GF.topbar("Analytics", { sub: `${D.short(r.from)} – ${D.short(r.to)} ${r.to.slice(0, 4)}` })}
-      <div class="seg seg-lens" data-seg-lens="analytics" role="group" aria-label="Range" style="margin-bottom:12px"><span class="seg-lens-pill" aria-hidden="true"></span>${KINDS.map(([k, l]) => `<button type="button" data-act="anKind" data-k="${k}" aria-pressed="${a.kind === k}">${l}</button>`).join("")}</div>
-      ${a.kind === "custom" ? `<div class="grid2"><label class="field"><span>From</span><input class="input" type="date" id="an-from" value="${a.from}"></label><label class="field"><span>To</span><input class="input" type="date" id="an-to" value="${a.to}"></label></div>` : ""}
-      <div class="grid2" style="margin-bottom:14px">
+  function analyticsDashboard() {
+    const a = GF.an, r = C.range(a.kind, { from: a.from, to: a.to }), txs = GF.store.data.transactions;
+    const cur = C.totals(txs, r.from, r.to), prev = C.totals(txs, r.prevFrom, r.prevTo);
+    const rows = C.byCategory(txs, r.from, r.to), prevRows = C.byCategory(txs, r.prevFrom, r.prevTo);
+    const prevMap = Object.fromEntries(prevRows.map((x) => [x.categoryId, x.amount]));
+    const maxCat = rows[0] ? rows[0].amount : 1;
+    return `<div class="grid2" style="margin-bottom:14px">
         <div class="card glass" style="margin:0"><div class="small muted">↑ Income</div><div class="amt inc" style="font-size:20px;font-weight:700">+${GF.fmt(cur.income)}</div></div>
         <div class="card glass" style="margin:0"><div class="small muted">↓ Expense</div><div class="amt exp" style="font-size:20px;font-weight:700">−${GF.fmt(cur.expense)}</div></div>
         <div class="card glass" style="margin:0"><div class="small muted">Net savings</div><div class="amt" style="font-size:20px;font-weight:700">${GF.fmt(cur.savings)}</div></div>
@@ -75,11 +69,44 @@
         <span>↓ Expense</span><span class="amt small">${GF.fmt(prev.expense)} → ${GF.fmt(cur.expense)}</span>${delta(cur.expense, prev.expense, false)}
         <span>Savings</span><span class="amt small">${GF.fmt(prev.savings)} → ${GF.fmt(cur.savings)}</span>${delta(cur.savings, prev.savings, true)}</div>
         <p class="tiny muted" style="margin:10px 0 0">Green means better for you, coral means worse. Transfers are not counted.</p></section>`;
+  }
+  function rangeLabel() {
+    const r = C.range(GF.an.kind, { from: GF.an.from, to: GF.an.to });
+    return `${D.short(r.from)} – ${D.short(r.to)} ${r.to.slice(0, 4)}`;
+  }
+  GF.screen("analytics", {
+    tab: "analytics",
+    title: () => "Analytics",
+    render() {
+      const a = GF.an;
+      return `${GF.topbar("Analytics")}
+      <div class="seg seg-lens" data-seg-lens="analytics" role="group" aria-label="Range" style="margin-bottom:12px"><span class="seg-lens-pill" aria-hidden="true"></span>${KINDS.map(([k, l]) => `<button type="button" data-act="anKind" data-k="${k}" aria-pressed="${a.kind === k}">${l}</button>`).join("")}</div>
+      <div class="small muted" id="an-range-summary">${rangeLabel()}</div>
+      <div class="grid2" id="analytics-custom-dates" ${a.kind !== "custom" ? "hidden" : ""}><label class="field"><span>From</span><input class="input" type="date" id="an-from" value="${a.from}"></label><label class="field"><span>To</span><input class="input" type="date" id="an-to" value="${a.to}"></label></div>
+      <div id="analytics-dashboard">${analyticsDashboard()}</div>`;
     },
     mount(root) {
+      const update = () => {
+        const dates = $("#analytics-custom-dates", root), dash = $("#analytics-dashboard", root), summary = $("#an-range-summary", root);
+        if (!dates || !dash || !summary) return;
+        dates.hidden = GF.an.kind !== "custom";
+        summary.textContent = rangeLabel();
+        dash.innerHTML = analyticsDashboard();
+        if (GF.syncGlassTabs) GF.syncGlassTabs("analytics", true);
+      };
+      GF.updateAnalytics = update;
       const f = $("#an-from", root), t = $("#an-to", root);
-      if (f) [f, t].forEach((i) => (i.onchange = () => { if (f.value && t.value) { GF.an.from = f.value; GF.an.to = t.value; GF.render(); } }));
+      if (f && t) [f, t].forEach((i) => (i.onchange = () => {
+        if (f.value && t.value) { GF.an.from = f.value; GF.an.to = t.value; update(); }
+      }));
     },
   });
-  GF.acts.anKind = (el) => { GF.an.kind = el.dataset.k; GF.haptic(); GF.render(); };
+  GF.acts.anKind = (el) => {
+    if (!KINDS.some(([k]) => k === el.dataset.k) || GF.an.kind === el.dataset.k) return;
+    GF.an.kind = el.dataset.k;
+    const track = el.closest('[data-seg-lens="analytics"]');
+    if (track) track.querySelectorAll("button[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === GF.an.kind)));
+    if (GF.updateAnalytics) GF.updateAnalytics();
+    GF.haptic();
+  };
 })();

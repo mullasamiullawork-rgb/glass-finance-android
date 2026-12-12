@@ -35,28 +35,46 @@
         <button class="btn" data-act="billEdit" data-id="${b.id}" aria-label="Edit ${esc(b.name)}">${GF.icon("edit")} Edit</button></span></div>`;
   }
 
+  function bucketData() {
+    const bills = GF.store.data.bills.slice();
+    const by = { upcoming: [], due: [], overdue: [], paid: [] };
+    bills.forEach((b) => { if (!b.paid) by[stateOf(b)].push(b); if (isPaidRow(b)) by.paid.push(b); });
+    ["upcoming", "due", "overdue"].forEach((k) => by[k].sort((x, y) => (x.dueDate < y.dueDate ? -1 : 1)));
+    by.paid.sort((x, y) => ((x.paidOn || x.lastPaid || "") < (y.paidOn || y.lastPaid || "") ? 1 : -1));
+    return { bills, by };
+  }
+  function tabContent(bills, by, selected) {
+    const list = by[selected];
+    const empty = { upcoming: "Nothing coming up.", due: "Nothing due today.", overdue: "Nothing overdue. Nice.", paid: "No bills paid yet." }[selected];
+    return list.length ? `<div class="list glass">${list.map((b) => row(b, selected === "paid")).join("")}</div>`
+      : `<div class="empty glass card"><div class="e">🧾</div><p>${bills.length ? empty : "No bills yet. Add rent, phone, internet or fees to see what's due."}</p>${bills.length ? "" : '<button class="btn primary" data-act="billEdit">Add a bill</button>'}</div>`;
+  }
+
   GF.screen("bills", {
     tab: "more",
     title: () => "Bills",
     render() {
-      const bills = GF.store.data.bills.slice();
-      const by = { upcoming: [], due: [], overdue: [], paid: [] };
-      bills.forEach((b) => { if (!b.paid) by[stateOf(b)].push(b); if (isPaidRow(b)) by.paid.push(b); });
-      ["upcoming", "due", "overdue"].forEach((k) => by[k].sort((x, y) => (x.dueDate < y.dueDate ? -1 : 1)));
-      by.paid.sort((x, y) => ((x.paidOn || x.lastPaid || "") < (y.paidOn || y.lastPaid || "") ? 1 : -1));
-      const list = by[tab];
+      const { bills, by } = bucketData();
       const owed = [...by.due, ...by.overdue].reduce((s, b) => s + b.amount, 0);
       const month = by.upcoming.filter((b) => D.diffDays(D.today(), b.dueDate) <= 30).reduce((s, b) => s + b.amount, 0);
-      const empty = { upcoming: "Nothing coming up.", due: "Nothing due today.", overdue: "Nothing overdue. Nice.", paid: "No bills paid yet." }[tab];
       return `${GF.topbar("Bills", { back: true, right: `<button class="iconbtn glass" data-act="billEdit" aria-label="Add bill">${GF.icon("plus")}</button>` })}
       <section class="hero glass"><div class="lbl">Due now</div><div class="big amt ${owed ? "exp" : ""}">${GF.fmt(owed)}</div>
         <div class="grid2"><div class="kpi"><span>Overdue</span><b>${by.overdue.length}</b></div><div class="kpi"><span>Next 30 days</span><b class="amt">${GF.fmt(month)}</b></div></div></section>
       <div class="seg seg-lens" data-seg-lens="bills" role="group" aria-label="Bill status" style="margin:12px 0"><span class="seg-lens-pill" aria-hidden="true"></span>${TABS.map(([k, l]) => `<button type="button" data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
-      ${list.length ? `<div class="list glass">${list.map((b) => row(b, tab === "paid")).join("")}</div>`
-        : `<div class="empty glass card"><div class="e">🧾</div><p>${bills.length ? empty : "No bills yet. Add rent, phone, internet or fees to see what's due."}</p>${bills.length ? "" : '<button class="btn primary" data-act="billEdit">Add a bill</button>'}</div>`}`;
+      <div id="bills-content" aria-live="polite">${tabContent(bills, by, tab)}</div>`;
     },
   });
-  GF.acts.billTab = (el) => { tab = el.dataset.v; GF.haptic(); GF.render(); };
+  GF.acts.billTab = (el) => {
+    const next = el.dataset.v;
+    if (!TABS.some(([k]) => k === next) || next === tab) return;
+    tab = next;
+    const track = el.closest('[data-seg-lens="bills"]');
+    if (track) track.querySelectorAll("button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === next)));
+    const content = $("#bills-content");
+    if (content) { const { bills, by } = bucketData(); content.innerHTML = tabContent(bills, by, tab); }
+    GF.haptic();
+    if (GF.syncGlassTabs) GF.syncGlassTabs("bills", true);
+  };
 
   GF.acts.billPay = (el) => {
     const b = GF.store.get("bills", el.dataset.id);

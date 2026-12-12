@@ -193,7 +193,7 @@ test("save counter and app version are stamped on every save; settings show Back
   const r0 = w.GF.store.data.meta.rev;
   w.GF.store.setSettings({ name: "Sami" });
   assert.equal(w.GF.store.data.meta.rev, r0 + 1);
-  assert.equal(w.GF.store.data.meta.appVersion, "6.9");
+  assert.equal(w.GF.store.data.meta.appVersion, "6.10");
   w.location.hash = "#/settings"; w.GF.render();
   const html = w.document.getElementById("view").innerHTML;
   assert.match(html, /Backups &amp; updates/); assert.match(html, /Automatic backups/); assert.match(html, /Restore from a backup file/);

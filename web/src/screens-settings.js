@@ -32,15 +32,26 @@
     },
     mount(root) {
       $("#st-name", root).onchange = (e) => { GF.store.setSettings({ name: e.target.value.trim() }); GF.toast("Name saved"); };
-      [["st-hap", "haptics"], ["st-hide", "hideBalances"]].forEach(([id, k]) => ($("#" + id, root).onclick = () => { GF.store.setSettings({ [k]: !GF.store.data.settings[k] }); if (k === "hideBalances") GF.hidden = GF.store.data.settings.hideBalances; GF.haptic(); }));
+      [["st-hap", "haptics"], ["st-hide", "hideBalances"]].forEach(([id, k]) => {
+        const el = $("#" + id, root);
+        el.onclick = () => {
+          const next = !GF.store.data.settings[k];
+          GF.store.setSettings({ [k]: next }, true);
+          el.setAttribute("aria-checked", String(next));
+          if (k === "hideBalances") GF.hidden = next;
+          GF.haptic();
+        };
+      });
     },
   });
-  GF.acts.setTheme = (el) => { GF.store.setSettings({ theme: el.dataset.v }); GF.applyTheme(); };
+  GF.acts.setTheme = (el) => { GF.store.setSettings({ theme: el.dataset.v }, true); GF.applyTheme();
+    document.querySelectorAll('[data-act="setTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b === el)));
+    if (GF.syncGlassTabs) GF.syncGlassTabs(null, true); };
   GF.acts.settingsMore = (el) => {
     if (!GF.glassMenu || !el) return;
     const s = GF.store.data.settings;
     const setTheme = (v) => {
-      GF.store.setSettings({ theme: v }); GF.applyTheme();
+      GF.store.setSettings({ theme: v }, true); GF.applyTheme();
       document.querySelectorAll('[data-act="setTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
     };
     GF.glassMenu(el, [
@@ -50,7 +61,7 @@
         { type: "radio", group: "theme", value: "dark", label: "Dark", checked: s.theme === "dark", onValueChange: setTheme },
       ] },
       { type: "separator" },
-      { type: "checkbox", label: "Hide balances", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }); GF.hidden = on; if (GF.syncSwitches) GF.syncSwitches(); } },
+      { type: "checkbox", label: "Hide balances", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }, true); GF.hidden = on; if (GF.syncSwitches) GF.syncSwitches(); } },
       { type: "separator" },
       { type: "sub", label: "Your data", items: [
         { type: "item", label: "Export transactions…", onSelect: () => GF.acts.exportSheet() },
