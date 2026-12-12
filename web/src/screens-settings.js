@@ -46,7 +46,7 @@
   });
   GF.acts.setTheme = (el) => { GF.store.setSettings({ theme: el.dataset.v }, true); GF.applyTheme();
     document.querySelectorAll('[data-act="setTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b === el)));
-    if (GF.syncGlassTabs) GF.syncGlassTabs(null, true); };
+  };
   GF.acts.settingsMore = (el) => {
     if (!GF.glassMenu || !el) return;
     const s = GF.store.data.settings;

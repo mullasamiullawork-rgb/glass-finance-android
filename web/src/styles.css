@@ -64,6 +64,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .h2{font-size:17px;font-weight:700;margin:22px 4px 10px;display:flex;justify-content:space-between;align-items:center}
 .h2 a,.h2 button{min-width:48px;justify-content:flex-end;font-size:14px;color:var(--accent);font-weight:600;text-decoration:none;min-height:var(--tap);display:inline-flex;align-items:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>*{min-width:0}.grid2 .input{min-width:0}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 /* sign colours — always paired with symbols */
 .inc{color:var(--income)}.exp{color:var(--expense)}.trf{color:var(--transfer)}
@@ -266,10 +267,7 @@ button.item:active,a.item:active{background:var(--glass-3);transition-duration:.
 .swipe .item{z-index:1;background:linear-gradient(var(--glass-2),var(--glass-2)),var(--bg)}.swipe .acts{z-index:0}
 /* ============ v5: morphing Liquid Glass bottom nav + market UI ============ */
 .tabbar{overflow:visible}
-.tab-pill{position:absolute;top:6px;bottom:6px;border-radius:999px;pointer-events:none;z-index:0;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,var(--accent-2) 14%,transparent));
-  box-shadow:inset 0 1px 0 var(--edge),0 4px 14px color-mix(in srgb,var(--accent) 25%,transparent);
-  transition:transform .42s cubic-bezier(.34,1.45,.64,1),width .42s cubic-bezier(.34,1.45,.64,1);will-change:transform,width}
+
 .tabbar a{position:relative;z-index:1}
 .tabbar a[aria-current=page]{background:transparent;box-shadow:none;color:var(--accent)}
 .tabbar a{transition:transform .35s var(--spring),color .25s var(--ease)}
@@ -287,7 +285,7 @@ button.item:active,a.item:active{background:var(--glass-3);transition-duration:.
 .view{animation:viewin .3s cubic-bezier(.2,.9,.3,1)}
 @keyframes viewin{from{opacity:0;transform:translate3d(0,8px,0)}}
 @media (prefers-reduced-motion:reduce){
-  .view,.tab-pill,.skel{animation:none!important;transition:none!important}
+  .view,.skel{animation:none!important;transition:none!important}
   .tabbar a[aria-current=page] svg{transform:none}
 }
 /* dark hero big value readability */
@@ -364,15 +362,12 @@ button.item:active,a.item:active{background:var(--glass-3);transition-duration:.
 /* toggle knob swells as it crosses, then settles (the Switch verb, in CSS) */
 .toggle[aria-checked=true]:after{transform:translateX(20px) scale(1.10)}
 .toggle[aria-checked=false]:after{transform:scale(1)}
-/* floating tab bar: the selection is a travelling lens */
+/* floating tab bar */
 .tabbar{
   box-shadow:var(--shadow-lg),inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom);
   padding:6px;gap:2px;
 }
-.tab-pill{
-  background:var(--lens),var(--glass-2);
-  box-shadow:inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom),0 6px 18px color-mix(in srgb,var(--accent) 28%,transparent);
-}
+
 .tabbar a{color:var(--text2)}
 .tabbar a:not([aria-current=page]){opacity:.78}
 .tabbar a[aria-current=page]{color:var(--accent);opacity:1}
@@ -403,7 +398,7 @@ button.item:active,a.item:active{background:var(--glass-3);transition-duration:.
   .glass,.sheet,.tabbar,.hero{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .tab-pill,.toggle:after,.fab,.btn{transition:none!important}
+  .toggle:after,.fab,.btn{transition:none!important}
 }
 
 /* ===== v6.1: GlassButton — adapted from bilalgursen/liquid-glass glass-button.tsx (MIT) =====
@@ -532,39 +527,28 @@ input.dr-input{cursor:pointer;padding-right:38px;
 @media (prefers-reduced-motion:reduce){.dr-shake{animation:none}}
 @media (prefers-reduced-transparency:reduce){.dr-band{background:var(--glass-2)}}
 
-/* ===== v6.3: Glass Tabs — adapted from bilalgursen/liquid-glass glass-tabs.tsx + glass-lens.tsx (MIT) =====
-   Upstream: segmented track (p-1, gap-1, rounded-full), pill highlight, one tab stop with arrow
-   keys, #3291FF focus ring. There the lens is a WebGL canvas over a DOM snapshot; here the flat
-   highlight (.tab-pill, the v6 lens material) is driven by JS springs in app.js: slide omega
-   14/zeta .75, press 16/.6, drag 40/.999; swell +12% width / +35% height while travelling or
-   pressed; press-and-hold grows glass at the press point (100ms hold, 80ms grace, drag-release
-   picks). At rest the pill IS the flat highlight. While travelling the selected label reads
-   unselected; the tab under the lens takes the selected colour (upstream colour-cut, by class).
-   Phone sizes: tabs stay >=48px tall (source md is 40px; tap targets win); at <=430px the bar
-   tightens (5px padding, 11px labels, 20px icons) so all five labels fit one row at 360px. */
+
 .tabbar{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .tabbar a{min-width:0}
-.tab-pill{left:0;top:6px;bottom:6px;width:0;transform-origin:left center;transition:none;will-change:transform,width}
+
 .tabbar a:focus-visible{outline:2px solid #3291FF;outline-offset:-2px}
-.tabbar[data-glass-traveling] a[aria-current=page]{color:var(--text2);opacity:.78}
-.tabbar a.tab-under-lens{color:var(--accent);opacity:1}
-.tabbar a.tab-under-lens svg{transform:translateY(-1px) scale(1.14)}
-.tabbar a.tab-under-lens span{font-weight:700}
+
+
+
+
 @media (max-width:430px){
   .tabbar{padding:5px;gap:0}
-  .tab-pill{top:5px;bottom:5px}
+
   .tabbar a{min-height:50px;font-size:11px;gap:1px;padding:0 1px}
   .tabbar a span{white-space:nowrap}
   .tabbar svg{width:20px;height:20px}
 }
 @media (max-width:360px){.tabbar a{font-size:10.5px;letter-spacing:-.02em}}
 @media (prefers-reduced-motion:reduce){
-  .tabbar a.tab-under-lens svg,.tabbar a[aria-current=page] svg{transform:none}
-  .tab-pill{will-change:auto}
+  .tabbar a[aria-current=page] svg{transform:none}
+
 }
-@media (prefers-reduced-transparency:reduce){
-  .tab-pill{background:var(--glass-2);box-shadow:inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
-}
+
 
 /* ===== v6.4: Frosted Glass Cards — adapted from bilalgursen/liquid-glass glass-card.tsx (MIT) =====
    Source constants: default corners rounded-[28px]; tint .85 white in light / .62 of #282828 in
@@ -764,13 +748,7 @@ input.dr-input{cursor:pointer;padding-right:38px;
   .seg button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 24%,var(--glass-2));background-image:none}
 }
 
-/* ===== v6.7: Segmented Glass Tabs lens + neutral palette for every tab control — adapted from bilalgursen/liquid-glass glass-tabs.tsx + glass-lens.tsx (MIT) =====
-   Bills status and Analytics range gain one travelling frosted lens on the v6.3 springs.
-   Every tab/segmented control (main nav included) uses a colour-neutral frosted material:
-   the selected lens slightly brighter than its track, soft neutral shadows, dark labels in
-   light mode and white labels in dark, the same material while travelling. Standalone
-   selector chips keep their v6.6 tinted selected state — this section scopes to tab
-   controls only (.seg tracks, the two lens tracks, and the main tab bar). */
+
 .seg{background-color:rgba(28,30,36,.06);border:1px solid rgba(28,30,36,.10);-webkit-backdrop-filter:saturate(150%) blur(10px);backdrop-filter:saturate(150%) blur(10px);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(28,30,36,.06)}
 :root[data-theme=dark] .seg{background-color:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -1px 1px rgba(0,0,0,.18)}
 .seg button[aria-pressed=true]{background-color:rgba(255,255,255,.85);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.72));color:#14161a;border-color:rgba(255,255,255,.8);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08),0 4px 10px rgba(28,30,36,.12)}
@@ -779,56 +757,53 @@ input.dr-input{cursor:pointer;padding-right:38px;
 :root[data-theme=dark] .seg.type button[aria-pressed=true][data-v=income],:root[data-theme=dark] .seg.type button[aria-pressed=true][data-v=expense],:root[data-theme=dark] .seg.type button[aria-pressed=true][data-v=transfer]{color:#ffffff}
 .seg button:focus-visible{outline:2px solid #404040;outline-offset:2px}
 :root[data-theme=dark] .seg button:focus-visible{outline-color:#e5e5e5}
-/* --- travelling lens tracks (Bills + Analytics) --- */
-.seg-lens{position:relative;overflow:visible;flex-wrap:nowrap;touch-action:pan-y}
-.seg-lens-pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;z-index:0;border:1px solid rgba(255,255,255,.85);background-color:rgba(255,255,255,.82);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.70));-webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08),0 8px 18px rgba(28,30,36,.12),0 1px 3px rgba(28,30,36,.10);will-change:transform,width}
-:root[data-theme=dark] .seg-lens-pill{background-color:rgba(255,255,255,.16);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12));border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(0,0,0,.30),0 8px 18px rgba(0,0,0,.40),0 1px 3px rgba(0,0,0,.35)}
-.seg-lens button{position:relative;z-index:1;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background-color:transparent;background-image:none;border-color:transparent;box-shadow:none;color:#707070;font-size:13px;padding:0 6px;user-select:none;-webkit-user-select:none}
-.seg-lens button[aria-pressed=true]{background-color:transparent;background-image:none;color:#14161a;box-shadow:none;border-color:transparent}
-:root[data-theme=dark] .seg-lens button{color:#b8b8b8}
-:root[data-theme=dark] .seg-lens button[aria-pressed=true]{color:#ffffff}
-.seg-lens button.seg-under-lens{color:#14161a}
-:root[data-theme=dark] .seg-lens button.seg-under-lens{color:#ffffff}
-.seg-lens[data-glass-traveling] button[aria-pressed=true]{color:#707070;opacity:.78}
-:root[data-theme=dark] .seg-lens[data-glass-traveling] button[aria-pressed=true]{color:#b8b8b8}
-.seg-lens[data-glass-traveling] button.seg-under-lens{color:#14161a;opacity:1}
-:root[data-theme=dark] .seg-lens[data-glass-traveling] button.seg-under-lens{color:#ffffff}
-.seg-lens button:active{transform:none}
-@media (max-width:430px){.seg-lens button{font-size:12.5px;padding:0 4px}}
-@media (max-width:360px){.seg-lens button{font-size:11.5px;padding:0 2px;letter-spacing:-.01em}}
-/* --- main navigation lens: neutral material, motion unchanged --- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* --- main navigation focus and neutral colors --- */
 .tabbar a:focus-visible{outline:2px solid #404040;outline-offset:-2px}
 :root[data-theme=dark] .tabbar a:focus-visible{outline-color:#e5e5e5}
-.tab-pill{background-color:rgba(255,255,255,.82);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.70));border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08),0 8px 18px rgba(28,30,36,.12),0 1px 3px rgba(28,30,36,.10)}
-:root[data-theme=dark] .tab-pill{background-color:rgba(255,255,255,.16);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12));border-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(0,0,0,.30),0 8px 18px rgba(0,0,0,.40),0 1px 3px rgba(0,0,0,.35)}
+
+
 .tabbar a[aria-current=page]{color:#14161a}
 :root[data-theme=dark] .tabbar a[aria-current=page]{color:#ffffff}
-.tabbar a.tab-under-lens{color:#14161a}
-:root[data-theme=dark] .tabbar a.tab-under-lens{color:#ffffff}
-.tabbar[data-glass-traveling] a[aria-current=page]{color:#707070;opacity:.78}
-:root[data-theme=dark] .tabbar[data-glass-traveling] a[aria-current=page]{color:#b8b8b8}
-.tabbar[data-glass-traveling] a.tab-under-lens{color:#14161a;opacity:1}
-:root[data-theme=dark] .tabbar[data-glass-traveling] a.tab-under-lens{color:#ffffff}
+
+
+
+
+
+
 @media (prefers-reduced-transparency:reduce){
   .seg{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#e8e9ed;border-color:rgba(28,30,36,.14)}
   :root[data-theme=dark] .seg{background-color:#232428;border-color:rgba(255,255,255,.16)}
   .seg button[aria-pressed=true]{background-color:#ffffff;background-image:none;color:#14161a}
   :root[data-theme=dark] .seg button[aria-pressed=true]{background-color:#565861;color:#ffffff}
-  .seg-lens-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none}
-  :root[data-theme=dark] .seg-lens-pill{background-color:#565861;background-image:none}
-  .seg-lens button[aria-pressed=true]{background-color:transparent;background-image:none}
-  .tab-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none}
-  :root[data-theme=dark] .tab-pill{background-color:#3d4048;background-image:none}
+
+
+
+
+
 }
-@media (prefers-reduced-motion:reduce){
-  .seg-lens-pill{will-change:auto}
-  .seg-lens button:active{transform:none}
-}
+
 
 
 /* ===== v6.8: stable Android tab changes + neutral Quick Add glass =====
    Avoid re-fading the whole destination screen and staggered cards on every route change;
-   the travelling lens remains the navigation animation. The Add sheet also updates only the
+   navigation selection is a static indicator (v6.11). The Add sheet also updates only the
    changed control groups so Android WebView does not flash while replacing a blurred full sheet. */
 .view,.view .list.glass,.view .card,.view .hero,.view > *{animation:none!important}
 /* The author .chips display:flex rule must not override the semantic hidden state. */
@@ -854,9 +829,7 @@ input.dr-input{cursor:pointer;padding-right:38px;
 
 /* v6.8: selectors highlighted in the transaction sheet use neutral glass too.
    Keep these scoped to Quick Add/Edit so other app chips retain their v6.6 styling. */
-.sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],
-.sheet #qa-days .chip[aria-pressed=true],
-.sheet #qa-pm .chip[aria-pressed=true]{
+.sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true]{
   background-color:rgba(255,255,255,.85);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.72)),var(--sheen-diag);
   color:#14161a;border-color:rgba(255,255,255,.8);
   box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08),0 4px 10px rgba(28,30,36,.12)
@@ -870,99 +843,84 @@ input.dr-input{cursor:pointer;padding-right:38px;
   background-color:rgba(255,255,255,.85);background-image:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.72));
   color:#14161a;border-color:rgba(255,255,255,.8);box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 4px 10px rgba(28,30,36,.12)
 }
-:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],
-:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],
-:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true]{
+:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true]{
   background-color:rgba(255,255,255,.18);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12)),var(--sheen-diag);
   color:#fff;border-color:rgba(255,255,255,.28);
   box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.35)
 }
-:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],
-:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{
+:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{
   background-color:rgba(255,255,255,.18);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12));
   color:#fff;border-color:rgba(255,255,255,.28);
   box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.35)
 }
-.sheet #qa-type-fields [data-acc] .chip:focus-visible,.sheet #qa-days .chip:focus-visible,.sheet #qa-pm .chip:focus-visible,
-.sheet #qa-type-fields .catgrid button:focus-visible,.sheet .seg.type button:focus-visible{outline:2px solid #404040;outline-offset:2px}
-:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip:focus-visible,:root[data-theme=dark] .sheet #qa-days .chip:focus-visible,
-:root[data-theme=dark] .sheet #qa-pm .chip:focus-visible,:root[data-theme=dark] .sheet #qa-type-fields .catgrid button:focus-visible,
-:root[data-theme=dark] .sheet .seg.type button:focus-visible{outline-color:#e5e5e5}
+.sheet #qa-type-fields [data-acc] .chip:focus-visible,.sheet #qa-days .chip:focus-visible,.sheet #qa-pm .chip:focus-visible,.sheet #qa-type-fields .catgrid button:focus-visible,.sheet .seg.type button:focus-visible{outline:2px solid #404040;outline-offset:2px}
+:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip:focus-visible,:root[data-theme=dark] .sheet #qa-days .chip:focus-visible,:root[data-theme=dark] .sheet #qa-pm .chip:focus-visible,:root[data-theme=dark] .sheet #qa-type-fields .catgrid button:focus-visible,:root[data-theme=dark] .sheet .seg.type button:focus-visible{outline-color:#e5e5e5}
 @media (prefers-reduced-transparency:reduce){
-  .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],
-  .sheet #qa-type-fields .catgrid button[aria-pressed=true],.sheet .seg.type button[aria-pressed=true]{
+  .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],.sheet #qa-type-fields .catgrid button[aria-pressed=true],.sheet .seg.type button[aria-pressed=true]{
     -webkit-backdrop-filter:none;backdrop-filter:none;background-color:#fff;background-image:none;color:#14161a;border-color:rgba(28,30,36,.16);box-shadow:0 4px 10px rgba(28,30,36,.12)
   }
-  :root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],
-  :root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],
-  :root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{background-color:#565861;color:#fff;border-color:rgba(255,255,255,.24)}
+  :root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{background-color:#565861;color:#fff;border-color:rgba(255,255,255,.24)}
 }
 
 /* ===== v6.9: fast switching + unmistakable neutral selected states =====
    On-device feedback: switching felt slow/flashy and every tab looked white, so the
    selected tab could not be identified. Fixes applied with this section:
-   - the travelling lens drops its backdrop blur while moving (restored at settle),
-     so Poco-class WebViews composite the move instead of repainting blur per frame;
-   - the lens pill is near-solid frosted white with a dark neutral rim ring, clearly
-     brighter than its muted track, in light and dark mode;
+   - the selected tab has a static, high-contrast neutral frosted state;
+   - all controls retain stable dimensions and clear focus states in both themes;
    - selected labels are near-black/white at weight 800, unselected labels muted grey
      at weight 500 with reduced opacity on the main nav, on every tab control;
    - the Add sheet mirrors this: muted 500 unselected chips/categories, near-solid
      800 selected chips with a neutral ring. Selected stays obvious even with reduced
      transparency (solid fill + ring + weight) and reduced motion (no travel at all). */
-.tab-pill,.seg-lens-pill{transform-origin:left center;will-change:transform}
-.tabbar[data-glass-traveling] .tab-pill,.seg-lens[data-glass-traveling] .seg-lens-pill{-webkit-backdrop-filter:none;backdrop-filter:none}
-.tab-pill,.seg-lens-pill{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#ffffff,rgba(244,245,247,.94));border-color:rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(28,30,36,.16),0 6px 16px rgba(28,30,36,.18),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08)}
-:root[data-theme=dark] .tab-pill,:root[data-theme=dark] .seg-lens-pill{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20));border-color:rgba(255,255,255,.5);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 6px 16px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(0,0,0,.25)}
+
+
+
+
 .tabbar a{color:#6f6f6f;font-weight:500;opacity:.85}
-.tabbar a[aria-current=page],.tabbar a.tab-under-lens{color:#0a0a0c;font-weight:800;opacity:1}
-.tabbar[data-glass-traveling] a[aria-current=page]:not(.tab-under-lens){color:#6f6f6f;font-weight:500;opacity:.78}
-.tabbar[data-glass-traveling] a.tab-under-lens{color:#0a0a0c;font-weight:800;opacity:1}
+.tabbar a[aria-current=page]{color:#0a0a0c;font-weight:800;opacity:1}
+
+
 :root[data-theme=dark] .tabbar a{color:#a3a3a3;font-weight:500}
-:root[data-theme=dark] .tabbar a[aria-current=page],:root[data-theme=dark] .tabbar a.tab-under-lens{color:#ffffff;font-weight:800}
-:root[data-theme=dark] .tabbar[data-glass-traveling] a[aria-current=page]:not(.tab-under-lens){color:#a3a3a3;font-weight:500}
-:root[data-theme=dark] .tabbar[data-glass-traveling] a.tab-under-lens{color:#ffffff;font-weight:800}
+:root[data-theme=dark] .tabbar a[aria-current=page]{color:#ffffff;font-weight:800}
+
+
 .seg{background-color:rgba(28,30,36,.10)}
 :root[data-theme=dark] .seg{background-color:rgba(255,255,255,.10)}
 .seg button{color:#6f6f6f;font-weight:500}
-.seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#ffffff,rgba(244,245,247,.94));color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.28);box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.95)}
-:root[data-theme=dark] .seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20));color:#ffffff;font-weight:800;border-color:rgba(255,255,255,.5);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
-.seg-lens button{color:#6f6f6f;font-weight:500}
-.seg-lens button[aria-pressed=true],.seg-lens button.seg-under-lens{color:#0a0a0c;font-weight:800}
-.seg-lens[data-glass-traveling] button[aria-pressed=true]:not(.seg-under-lens){color:#6f6f6f;font-weight:500;opacity:.78}
-.seg-lens[data-glass-traveling] button.seg-under-lens{color:#0a0a0c;font-weight:800;opacity:1}
-:root[data-theme=dark] .seg-lens button{color:#a3a3a3;font-weight:500}
-:root[data-theme=dark] .seg-lens button[aria-pressed=true],:root[data-theme=dark] .seg-lens button.seg-under-lens{color:#ffffff;font-weight:800}
-:root[data-theme=dark] .seg-lens[data-glass-traveling] button[aria-pressed=true]:not(.seg-under-lens){color:#a3a3a3;font-weight:500}
-:root[data-theme=dark] .seg-lens[data-glass-traveling] button.seg-under-lens{color:#ffffff;font-weight:800}
+.seg button[aria-pressed=true]{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#ffffff,rgba(244,245,247,.94));color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.28);box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.95)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20));color:#ffffff;font-weight:800;border-color:rgba(255,255,255,.5);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
+
+
+
+
+
+
+
+
 .sheet .seg.type button[aria-pressed=true]{color:#0a0a0c;font-weight:800}
 :root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{color:#ffffff;font-weight:800}
 .sheet #qa-type-fields [data-acc] .chip,.sheet #qa-days .chip,.sheet #qa-pm .chip{color:#5f5f5f;font-weight:500}
 .sheet #qa-type-fields .catgrid button{color:#555555;font-weight:500}
-.sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],
-.sheet #qa-type-fields .catgrid button[aria-pressed=true]{
+.sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],.sheet #qa-type-fields .catgrid button[aria-pressed=true]{
   background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#ffffff,rgba(244,245,247,.94)),var(--sheen-diag);
   color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.28);
   box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08)}
 :root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip,.sheet #qa-days .chip,.sheet #qa-pm .chip{color:#b5b5b5;font-weight:500}
 :root[data-theme=dark] .sheet #qa-type-fields .catgrid button{color:#b5b5b5;font-weight:500}
-:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],
-:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true]{
+:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true]{
   background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20)),var(--sheen-diag);
   color:#ffffff;font-weight:800;border-color:rgba(255,255,255,.5);
   box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
 .sheet #qa-type-fields .catgrid[hidden]{display:none!important}
 .sheet #qa-catsec[hidden],.sheet #qa-tosec[hidden]{display:none!important}
 @media (prefers-reduced-transparency:reduce){
-  .tab-pill,.seg-lens-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none;border-color:rgba(28,30,36,.25);box-shadow:0 0 0 1px rgba(28,30,36,.22),0 4px 10px rgba(28,30,36,.18)}
-  :root[data-theme=dark] .tab-pill,:root[data-theme=dark] .seg-lens-pill{background-color:#4a4d55;border-color:rgba(255,255,255,.4);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.4)}
-  .seg:not(.seg-lens) button[aria-pressed=true]{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none;color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.35);box-shadow:0 0 0 1px rgba(28,30,36,.25)}
-  :root[data-theme=dark] .seg:not(.seg-lens) button[aria-pressed=true]{background-color:#4a4d55;color:#ffffff;border-color:rgba(255,255,255,.4)}
-  .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],
-  .sheet #qa-type-fields .catgrid button[aria-pressed=true],.sheet .seg.type button[aria-pressed=true]{
+
+
+  .seg button[aria-pressed=true]{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none;color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.35);box-shadow:0 0 0 1px rgba(28,30,36,.25)}
+  :root[data-theme=dark] .seg button[aria-pressed=true]{background-color:#4a4d55;color:#ffffff;border-color:rgba(255,255,255,.4)}
+  .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],.sheet #qa-type-fields .catgrid button[aria-pressed=true],.sheet .seg.type button[aria-pressed=true]{
     -webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none;color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.35);box-shadow:0 0 0 1px rgba(28,30,36,.25)}
-  :root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],
-  :root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{background-color:#4a4d55;color:#ffffff;border-color:rgba(255,255,255,.4)}
+  :root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{background-color:#4a4d55;color:#ffffff;border-color:rgba(255,255,255,.4)}
 }
 
 
@@ -971,18 +929,18 @@ input.dr-input{cursor:pointer;padding-right:38px;
    the upstream WebGL2 surface cannot be embedded unchanged in this Capacitor UI. */
 .btn.primary{color:#14161a;background-color:rgba(255,255,255,.86);background-image:linear-gradient(180deg,rgba(255,255,255,.96),rgba(244,245,247,.88)),var(--sheen-diag);border:1px solid rgba(28,30,36,.18);box-shadow:0 6px 16px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.96),inset 0 -1px 1px rgba(28,30,36,.08)}
 :root[data-theme=dark] .btn.primary{color:#fff;background-color:rgba(255,255,255,.22);background-image:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.16)),var(--sheen-diag);border:1px solid rgba(255,255,255,.32);box-shadow:0 6px 16px rgba(0,0,0,.42),inset 0 1px 1px rgba(255,255,255,.38),inset 0 -1px 1px rgba(0,0,0,.25)}
-.chip[aria-pressed=true],.catgrid button[aria-pressed=true],.seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#fff,rgba(244,245,247,.94)),var(--sheen-diag);color:#0a0a0c;border-color:rgba(28,30,36,.30);font-weight:800;box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.96)}
-:root[data-theme=dark] .chip[aria-pressed=true],:root[data-theme=dark] .catgrid button[aria-pressed=true],:root[data-theme=dark] .seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20)),var(--sheen-diag);color:#fff;border-color:rgba(255,255,255,.50);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
-.seg-lens{isolation:isolate;overflow:hidden;background-color:rgba(28,30,36,.10);border:1px solid rgba(28,30,36,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -1px 1px rgba(28,30,36,.08)}
-:root[data-theme=dark] .seg-lens{background-color:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -1px 1px rgba(0,0,0,.22)}
-.seg-lens-pill,.tab-pill{overflow:hidden;isolation:isolate}
-.seg-lens-pill:before,.tab-pill:before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:.76;filter:url(#gf-glass-refraction);background:radial-gradient(90% 75% at 50% 0%,rgba(255,255,255,.72),transparent 68%),radial-gradient(60% 65% at var(--mx,50%) var(--my,50%),rgba(255,255,255,.42),transparent 72%)}
-.seg-lens-pill:after,.tab-pill:after{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;opacity:.68;background:linear-gradient(180deg,rgba(255,255,255,.74),transparent 44%,rgba(255,255,255,.06));box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(28,30,36,.08)}
-:root[data-theme=dark] .seg-lens-pill:before,:root[data-theme=dark] .tab-pill:before{opacity:.5;background:radial-gradient(90% 75% at 50% 0%,rgba(255,255,255,.46),transparent 68%),radial-gradient(60% 65% at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 72%)}
-:root[data-theme=dark] .seg-lens-pill:after,:root[data-theme=dark] .tab-pill:after{opacity:.56;background:linear-gradient(180deg,rgba(255,255,255,.48),transparent 46%,rgba(0,0,0,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(0,0,0,.2)}
-.btn:before,.chip:before,.fab:before,.iconbtn:before,.catgrid button:before,.seg:not(.seg-lens) button:before,.keypad button:before,.toast button:before{filter:url(#gf-glass-button-refraction)}
-.btn:after,.chip:after,.fab:after,.iconbtn:after,.catgrid button:after,.seg:not(.seg-lens) button:after,.keypad button:after,.toast button:after{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.5;filter:url(#gf-glass-button-refraction);background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 42%,rgba(255,255,255,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.72),inset 0 -1px 1px rgba(28,30,36,.08)}
-:root[data-theme=dark] .btn:after,:root[data-theme=dark] .chip:after,:root[data-theme=dark] .fab:after,:root[data-theme=dark] .iconbtn:after,:root[data-theme=dark] .catgrid button:after,:root[data-theme=dark] .seg:not(.seg-lens) button:after,:root[data-theme=dark] .keypad button:after,:root[data-theme=dark] .toast button:after{background:linear-gradient(180deg,rgba(255,255,255,.38),transparent 44%,rgba(0,0,0,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.42),inset 0 -1px 1px rgba(0,0,0,.2)}
+.chip[aria-pressed=true],.catgrid button[aria-pressed=true],.seg button[aria-pressed=true]{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#fff,rgba(244,245,247,.94)),var(--sheen-diag);color:#0a0a0c;border-color:rgba(28,30,36,.30);font-weight:800;box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.96)}
+:root[data-theme=dark] .chip[aria-pressed=true],:root[data-theme=dark] .catgrid button[aria-pressed=true],:root[data-theme=dark] .seg button[aria-pressed=true]{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20)),var(--sheen-diag);color:#fff;border-color:rgba(255,255,255,.50);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
+
+
+
+
+
+
+
+.btn:before,.chip:before,.fab:before,.iconbtn:before,.catgrid button:before,.seg button:before,.keypad button:before,.toast button:before{filter:url(#gf-glass-button-refraction)}
+.btn:after,.chip:after,.fab:after,.iconbtn:after,.catgrid button:after,.seg button:after,.keypad button:after,.toast button:after{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.5;filter:url(#gf-glass-button-refraction);background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 42%,rgba(255,255,255,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.72),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .btn:after,:root[data-theme=dark] .chip:after,:root[data-theme=dark] .fab:after,:root[data-theme=dark] .iconbtn:after,:root[data-theme=dark] .catgrid button:after,:root[data-theme=dark] .seg button:after,:root[data-theme=dark] .keypad button:after,:root[data-theme=dark] .toast button:after{background:linear-gradient(180deg,rgba(255,255,255,.38),transparent 44%,rgba(0,0,0,.08));box-shadow:inset 0 1px 1px rgba(255,255,255,.42),inset 0 -1px 1px rgba(0,0,0,.2)}
 .btn>*,.chip>*,.fab>*,.iconbtn>*,.catgrid button>*,.seg button>*,.keypad button>*,.toast button>*{position:relative;z-index:1}
 .glass-spring-motion{will-change:transform;transition:none!important}
 .btn:active,.chip:active,.iconbtn:active,.fab:active,.catgrid button:active,.seg button:active,.keypad button:active,.toast button:active{transform:none;transition:none}
@@ -990,25 +948,15 @@ input.dr-input{cursor:pointer;padding-right:38px;
 .btn:focus-visible,.chip:focus-visible,.iconbtn:focus-visible,.fab:focus-visible,.seg button:focus-visible,.catgrid button:focus-visible{outline-color:#404040}
 :root[data-theme=dark] .btn:focus-visible,:root[data-theme=dark] .chip:focus-visible,:root[data-theme=dark] .iconbtn:focus-visible,:root[data-theme=dark] .fab:focus-visible,:root[data-theme=dark] .seg button:focus-visible,:root[data-theme=dark] .catgrid button:focus-visible{outline-color:#e5e5e5}
 @media (prefers-reduced-transparency:reduce){
-  .seg-lens-pill:before,.tab-pill:before,.btn:after,.chip:after,.fab:after,.iconbtn:after,.catgrid button:after,.seg button:after{display:none}
-  .seg-lens-pill,.tab-pill{filter:none;background-image:none}
+  .btn:after,.chip:after,.fab:after,.iconbtn:after,.catgrid button:after,.seg button:after{display:none}
+
   .btn.primary,.chip[aria-pressed=true],.catgrid button[aria-pressed=true]{background-image:none}
 }
-@media (prefers-reduced-motion:reduce){.glass-spring-motion{will-change:auto;transition:none!important}.seg-lens-pill,.tab-pill{will-change:auto}}
+@media (prefers-reduced-motion:reduce){.glass-spring-motion{will-change:auto;transition:none!important}}
 
-/* v6.10: keep segmented item geometry invariant while the travelling lens changes colour.
-   A font-weight jump changes flex-basis mid-flight on narrow Android WebViews, leaving the
-   pill offset at rest. Equal label weight keeps measurements stable; contrast and glass keep
-   the chosen item unmistakable. */
-.seg-lens button,
-.seg-lens[data-glass-traveling] button[aria-pressed="true"],
-.seg-lens[data-glass-traveling] button.seg-under-lens,
-:root[data-theme="dark"] .seg-lens button,
-:root[data-theme="dark"] .seg-lens[data-glass-traveling] button[aria-pressed="true"],
-:root[data-theme="dark"] .seg-lens[data-glass-traveling] button.seg-under-lens {
-  font-weight: 700;
-}
-.seg-lens button{font-weight:700!important}
+/* v6.10: preserve segmented-control geometry and label contrast. */
+
+
 
 /* v6.10 palette finish: remove the inherited cool ambient glow so the glass reads as neutral
    frosted material in both themes. Semantic income/expense colors remain. */
@@ -1025,5 +973,58 @@ input.dr-input{cursor:pointer;padding-right:38px;
 .orbs i{opacity:.38;filter:blur(68px)}
 .hero:before{background:radial-gradient(rgba(255,255,255,.72),transparent 70%)}
 :root[data-theme="dark"] .hero:before{background:radial-gradient(rgba(255,255,255,.20),transparent 70%)}
-@media(max-width:430px){.seg-lens button{font-size:11.5px;padding-left:2px;padding-right:2px;letter-spacing:-.02em}}
-@media(max-width:380px){.seg-lens button{font-size:10.75px;padding-left:1px;padding-right:1px;letter-spacing:-.025em}}
+
+
+/* v6.11: tab selection is static, neutral frosted glass; there is no moving lens. */
+.tabbar a{border:1px solid transparent;color:#6f6f6f;font-weight:500;opacity:.86;transition:none!important;transform:none!important}
+.tabbar a[aria-current=page]{border-color:rgba(28,30,36,.24);border-radius:999px;background-color:rgba(255,255,255,.88)!important;background-image:none!important;color:#0a0a0c!important;font-weight:800;opacity:1;box-shadow:0 2px 8px rgba(28,30,36,.12),inset 0 1px 1px rgba(255,255,255,.92)!important}
+.tabbar a[aria-current=page] svg{transform:none!important;transition:none!important}
+:root[data-theme=dark] .tabbar a{color:#a3a3a3;font-weight:500}
+:root[data-theme=dark] .tabbar a[aria-current=page]{border-color:rgba(255,255,255,.34);background-color:rgba(255,255,255,.20)!important;background-image:none!important;color:#fff!important;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 1px rgba(255,255,255,.22)!important}
+.tabbar a:active{transform:none!important}
+.seg-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-y}
+.seg-tabs::-webkit-scrollbar{display:none}
+.seg-tabs button{position:relative;z-index:1;flex:1 0 auto;min-width:44px;min-height:44px;white-space:nowrap;transition:none!important;transform:none!important}
+.seg-tabs button[aria-pressed=true]{background-color:rgba(255,255,255,.92)!important;background-image:none!important;color:#0a0a0c!important;font-weight:800;border-color:rgba(28,30,36,.28)!important;box-shadow:0 2px 8px rgba(28,30,36,.14),inset 0 1px 1px rgba(255,255,255,.94)!important}
+:root[data-theme=dark] .seg-tabs button[aria-pressed=true]{background-color:rgba(255,255,255,.22)!important;background-image:none!important;color:#fff!important;font-weight:800;border-color:rgba(255,255,255,.38)!important;box-shadow:0 2px 8px rgba(0,0,0,.36),inset 0 1px 1px rgba(255,255,255,.24)!important}
+.seg-tabs button:before,.seg-tabs button:after{filter:none!important}
+.seg-tabs button:not([aria-pressed=true]){color:#6f6f6f!important;font-weight:500}
+:root[data-theme=dark] .seg-tabs button:not([aria-pressed=true]){color:#a3a3a3!important;font-weight:500}
+@media(max-width:430px){.seg-tabs button{font-size:12px;padding-left:4px;padding-right:4px}}
+@media(max-width:360px){.seg-tabs button{font-size:11px;padding-left:2px;padding-right:2px;letter-spacing:-.02em}}
+@media(prefers-reduced-transparency:reduce){
+ .tabbar a[aria-current=page],.seg-tabs button[aria-pressed=true]{-webkit-backdrop-filter:none;backdrop-filter:none;background-image:none!important;background-color:#fff!important;color:#0a0a0c!important;border-color:rgba(28,30,36,.35)!important}
+ :root[data-theme=dark] .tabbar a[aria-current=page],:root[data-theme=dark] .seg-tabs button[aria-pressed=true]{background-color:#4a4d55!important;color:#fff!important;border-color:rgba(255,255,255,.42)!important}
+}
+/* v6.11 add-income/expense slide-to-confirm; neutral in both themes. */
+#qa-submit-control{margin-top:8px}
+.slide-confirm{--slide-progress:0;position:relative;width:100%;height:58px;min-height:58px;border-radius:999px;overflow:hidden;isolation:isolate;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;border:1px solid rgba(28,30,36,.20);background:rgba(28,30,36,.10);-webkit-backdrop-filter:saturate(160%) blur(8px);backdrop-filter:saturate(160%) blur(8px);box-shadow:inset 0 1px 2px rgba(255,255,255,.65),inset 0 -1px 2px rgba(28,30,36,.08)}
+.slide-confirm[hidden],.slide-confirm-help[hidden]{display:none!important}
+#qa-save[hidden]{display:none!important}
+.slide-confirm:focus-visible{outline:3px solid #303238;outline-offset:3px}
+.slide-confirm-track{position:absolute;inset:4px;border-radius:999px;overflow:hidden;pointer-events:none}
+.slide-confirm-fill{position:absolute;inset:0 auto 0 0;width:100%;border-radius:inherit;transform:scaleX(var(--slide-progress,0));transform-origin:left center;transition:transform 360ms cubic-bezier(.22,.8,.24,1.12);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(236,238,242,.92));box-shadow:inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(28,30,36,.10);pointer-events:none}
+.slide-confirm-label{position:absolute;inset:0 54px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;color:#32343a;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.slide-confirm-status{position:absolute;right:12px;top:50%;z-index:2;transform:translateY(-50%);font-size:12px;font-weight:700;color:#25272d;pointer-events:none}
+.slide-confirm-thumb{position:absolute;left:4px;top:4px;bottom:4px;width:48px;border-radius:999px;display:grid;place-items:center;transform:translate3d(var(--slide-x,0px),0,0);transition:transform 360ms cubic-bezier(.22,.8,.24,1.12);will-change:transform;background:radial-gradient(ellipse at 50% 34%,rgba(255,255,255,.96) 0%,rgba(241,242,244,.84) 78%);-webkit-backdrop-filter:saturate(170%) blur(8px);backdrop-filter:saturate(170%) blur(8px);border:1px solid rgba(255,255,255,.96);box-shadow:0 3px 8px rgba(28,30,36,.20),inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(28,30,36,.10);color:#202228;pointer-events:auto;touch-action:pan-y;cursor:grab}
+.slide-confirm-thumb:active{cursor:grabbing}
+.slide-confirm-thumb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.slide-confirm.is-dragging .slide-confirm-thumb,.slide-confirm.is-dragging .slide-confirm-fill{transition:none}.slide-confirm.is-dragging .slide-confirm-thumb{filter:brightness(1.03)}
+.slide-confirm[data-state=pending] .slide-confirm-thumb{border-color:rgba(28,30,36,.28)}
+.slide-confirm[data-state=pending] .slide-confirm-thumb:after{content:"";position:absolute;inset:12px;border:2px solid rgba(28,30,36,.22);border-top-color:#24262b;border-radius:50%;animation:slide-confirm-spin .8s linear infinite}
+.slide-confirm[data-state=pending] .slide-confirm-thumb svg{opacity:0}
+.slide-confirm[data-state=success] .slide-confirm-thumb{background:#fff;color:#111}
+.slide-confirm[data-state=success] .slide-confirm-thumb:after{content:"✓";font-size:24px;font-weight:800}
+.slide-confirm[data-state=success] .slide-confirm-thumb svg{opacity:0}
+.slide-confirm.is-resetting .slide-confirm-thumb{transition:transform 150ms cubic-bezier(.2,.8,.2,1)}
+.slide-confirm-help{margin:5px 6px 0;text-align:center}
+@keyframes slide-confirm-spin{to{transform:rotate(360deg)}}
+:root[data-theme=dark] .slide-confirm{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.10);box-shadow:inset 0 1px 2px rgba(255,255,255,.14),inset 0 -1px 2px rgba(0,0,0,.24)}
+:root[data-theme=dark] .slide-confirm:focus-visible{outline-color:#fff}
+:root[data-theme=dark] .slide-confirm-fill{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.17));box-shadow:inset 0 1px 1px rgba(255,255,255,.34),inset 0 -1px 1px rgba(0,0,0,.28)}
+:root[data-theme=dark] .slide-confirm-label,:root[data-theme=dark] .slide-confirm-status{color:#f4f4f5}
+:root[data-theme=dark] .slide-confirm-thumb{background:radial-gradient(ellipse at 50% 34%,rgba(243,244,246,.90) 0%,rgba(185,187,193,.76) 78%);border-color:rgba(255,255,255,.65);color:#16171b;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.8)}
+:root[data-theme=dark] .slide-confirm[data-state=pending] .slide-confirm-thumb:after{border-color:rgba(0,0,0,.20);border-top-color:#18191d}
+@media(prefers-reduced-transparency:reduce){.slide-confirm,.slide-confirm-fill,.slide-confirm-thumb{backdrop-filter:none;-webkit-backdrop-filter:none}.slide-confirm{background:#dedfe2}.slide-confirm-fill{background:#fff}.slide-confirm-thumb{background:#fff}}
+@media(prefers-reduced-transparency:reduce){:root[data-theme=dark] .slide-confirm{background:#30333a}:root[data-theme=dark] .slide-confirm-fill{background:#50535a}:root[data-theme=dark] .slide-confirm-thumb{background:#c7c8cc}}
+@media(prefers-reduced-motion:reduce){.slide-confirm *{animation:none!important;transition:none!important}.slide-confirm-thumb{will-change:auto}}

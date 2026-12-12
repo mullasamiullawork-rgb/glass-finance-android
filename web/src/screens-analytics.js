@@ -80,7 +80,7 @@
     render() {
       const a = GF.an;
       return `${GF.topbar("Analytics")}
-      <div class="seg seg-lens" data-seg-lens="analytics" role="group" aria-label="Range" style="margin-bottom:12px"><span class="seg-lens-pill" aria-hidden="true"></span>${KINDS.map(([k, l]) => `<button type="button" data-act="anKind" data-k="${k}" aria-pressed="${a.kind === k}">${l}</button>`).join("")}</div>
+      <div class="seg seg-tabs" role="group" aria-label="Range" style="margin-bottom:12px">${KINDS.map(([k, l]) => `<button type="button" data-act="anKind" data-k="${k}" aria-pressed="${a.kind === k}">${l}</button>`).join("")}</div>
       <div class="small muted" id="an-range-summary">${rangeLabel()}</div>
       <div class="grid2" id="analytics-custom-dates" ${a.kind !== "custom" ? "hidden" : ""}><label class="field"><span>From</span><input class="input" type="date" id="an-from" value="${a.from}"></label><label class="field"><span>To</span><input class="input" type="date" id="an-to" value="${a.to}"></label></div>
       <div id="analytics-dashboard">${analyticsDashboard()}</div>`;
@@ -92,7 +92,6 @@
         dates.hidden = GF.an.kind !== "custom";
         summary.textContent = rangeLabel();
         dash.innerHTML = analyticsDashboard();
-        if (GF.syncGlassTabs) GF.syncGlassTabs("analytics", true);
       };
       GF.updateAnalytics = update;
       const f = $("#an-from", root), t = $("#an-to", root);
@@ -104,7 +103,7 @@
   GF.acts.anKind = (el) => {
     if (!KINDS.some(([k]) => k === el.dataset.k) || GF.an.kind === el.dataset.k) return;
     GF.an.kind = el.dataset.k;
-    const track = el.closest('[data-seg-lens="analytics"]');
+    const track = el.closest(".seg-tabs");
     if (track) track.querySelectorAll("button[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === GF.an.kind)));
     if (GF.updateAnalytics) GF.updateAnalytics();
     GF.haptic();

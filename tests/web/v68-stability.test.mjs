@@ -74,16 +74,17 @@ test("base text palette is neutral grey, so selected-label transitions never pas
   assert.doesNotMatch(css, /--text:#0d1222|--text2:#5b6478|--text2:#a3abbe/);
 });
 
-test("route changes scroll instantly, while reduced-motion keeps lens behavior accessible", () => {
+test("route changes scroll instantly and tabs stay static with accessible selection", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
   const ui = readFileSync("web/src/ui.js", "utf8");
   const v68 = css.slice(css.indexOf("v6.8: stable Android tab changes"));
   assert.match(ui, /root\.style\.scrollBehavior = "auto";[\s\S]*?window\.scrollTo\(0, same \? y : 0\)/);
   assert.match(v68, /\.view,\.view \.list\.glass,\.view \.card,\.view \.hero,\.view > \*\{animation:none!important\}/);
   assert.match(v68, /\.chips\[hidden\]\{display:none!important\}/); // CSS must preserve the hidden recent-merchants state
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.seg-lens-pill\{will-change:auto\}/);
-  assert.match(css, /\.tab-pill\{background-color:rgba\(255,255,255,\.82\)/);
-  assert.match(css, /\.seg-lens-pill\{[^}]*background-color:rgba\(255,255,255,\.82\)/);
+  assert.match(css, /\.tabbar a\[aria-current=page\][^}]*background-color:rgba\(255,255,255,\.88\)!important/);
+  assert.match(css, /\.seg-tabs button\[aria-pressed=true\][^}]*font-weight:800/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.doesNotMatch(css, /\.tab-pill|\.seg-lens-pill|data-glass-traveling/);
 });
 
 test("Home FAB uses neutral frosted glass and a contrasting dark plus in both themes", () => {

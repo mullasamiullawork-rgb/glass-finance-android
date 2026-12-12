@@ -93,53 +93,28 @@ test("Add-sheet type/account taps update fields in place: nodes never rebuilt, s
   assert.equal(body.querySelector("#qa-merchant-label").textContent, "Source");
 });
 
-test("selected vs unselected tabs are unmistakable in both themes, strictly neutral", () => {
+test("v6.11 static tab selection is clear, neutral, motionless and available in both themes", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
-  const v69 = css.slice(css.indexOf("v6.9: fast switching"));
-  assert.ok(v69.length > 500, "v6.9 section present at end of stylesheet");
-  // Main nav: bold near-black selected vs muted 500 unselected, dark mirrored.
-  assert.match(v69, /\.tabbar a\{color:#6f6f6f;font-weight:500;opacity:\.85\}/);
-  assert.match(v69, /\.tabbar a\[aria-current=page\][^}]*\{color:#0a0a0c;font-weight:800;opacity:1\}/);
-  assert.match(v69, /:root\[data-theme=dark\] \.tabbar a\{color:#a3a3a3;font-weight:500\}/);
-  assert.match(v69, /:root\[data-theme=dark\] \.tabbar a\[aria-current=page\][^}]*\{color:#ffffff;font-weight:800\}/);
-  // Segmented controls (Bills / Analytics incl. Custom) share the same separation.
-  assert.match(v69, /\.seg-lens button\{color:#6f6f6f;font-weight:500\}/);
-  assert.match(v69, /\.seg-lens button\[aria-pressed=true\][^}]*\{color:#0a0a0c;font-weight:800\}/);
-  assert.match(v69, /:root\[data-theme=dark\] \.seg-lens button\[aria-pressed=true\][^}]*\{color:#ffffff;font-weight:800\}/);
-  assert.match(v69, /\.seg\{background-color:rgba\(28,30,36,\.10\)\}/);
-  assert.match(v69, /\.seg:not\(\.seg-lens\) button\[aria-pressed=true\][^}]*box-shadow:0 0 0 1px rgba\(28,30,36,\.20\)/);
-  // Lens material: near-solid frosted white + neutral rim ring vs the muted track.
-  assert.match(v69, /\.tab-pill,\.seg-lens-pill\{background-color:rgba\(255,255,255,\.95\)/);
-  assert.match(v69, /:root\[data-theme=dark\] \.tab-pill,:root\[data-theme=dark\] \.seg-lens-pill\{background-color:rgba\(255,255,255,\.30\)[^}]*border-color:rgba\(255,255,255,\.5\)/);
-  // Blur pauses while the lens travels, so the move composites instead of repainting.
-  assert.match(v69, /\.tabbar\[data-glass-traveling\] \.tab-pill,\.seg-lens\[data-glass-traveling\] \.seg-lens-pill\{-webkit-backdrop-filter:none;backdrop-filter:none\}/);
-  // Add-sheet selectors mirror the separation (muted 500 vs solid-ring 800).
-  assert.match(v69, /\.sheet #qa-type-fields \[data-acc\] \.chip,\.sheet #qa-days \.chip,\.sheet #qa-pm \.chip\{color:#5f5f5f;font-weight:500\}/);
-  assert.match(v69, /\.sheet #qa-type-fields \.catgrid button\{color:#555555;font-weight:500\}/);
-  assert.match(v69, /\.sheet #qa-type-fields \[data-acc\] \.chip\[aria-pressed=true\][^}]*color:#0a0a0c;font-weight:800[^}]*box-shadow:0 0 0 1px rgba\(28,30,36,\.20\)/);
-  assert.match(v69, /:root\[data-theme=dark\] \.sheet #qa-type-fields \[data-acc\] \.chip\[aria-pressed=true\][^}]*color:#ffffff;font-weight:800/);
-  assert.match(v69, /\.sheet #qa-type-fields \.catgrid\[hidden\]\{display:none!important\}/);
-  // Reduced transparency: solid fills keep the selected tab identifiable.
-  const rt = v69.slice(v69.indexOf("prefers-reduced-transparency:reduce"));
-  assert.match(rt, /\.tab-pill,\.seg-lens-pill\{[^}]*background-color:#ffffff/);
-  assert.match(rt, /:root\[data-theme=dark\] \.tab-pill,:root\[data-theme=dark\] \.seg-lens-pill\{background-color:#4a4d55/);
-  assert.match(rt, /\.sheet #qa-type-fields \[data-acc\] \.chip\[aria-pressed=true\][^}]*background-color:#ffffff[^}]*font-weight:800/);
-  assert.doesNotMatch(v69, /purple|violet|indigo|79,\s*92,\s*240|139,\s*92,\s*246|var\(--accent|#3291ff/i);
+  const tabStyles = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v6.11 add-income/expense"));
+  assert.match(tabStyles, /\.tabbar a\{[^}]*transition:none!important;transform:none!important/);
+  assert.match(tabStyles, /\.tabbar a\[aria-current=page\][^}]*background-color:rgba\(255,255,255,\.88\)!important[^}]*color:#0a0a0c!important;font-weight:800/);
+  assert.match(tabStyles, /:root\[data-theme=dark\] \.tabbar a\[aria-current=page\][^}]*color:#fff!important/);
+  assert.match(tabStyles, /\.seg-tabs button\[aria-pressed=true\][^}]*background-color:rgba\(255,255,255,\.92\)!important[^}]*font-weight:800/);
+  assert.match(tabStyles, /:root\[data-theme=dark\] \.seg-tabs button\[aria-pressed=true\][^}]*color:#fff!important/);
+  assert.match(tabStyles, /min-width:44px;min-height:44px/);
+  assert.match(tabStyles, /prefers-reduced-transparency:reduce/);
+  assert.doesNotMatch(tabStyles, /purple|violet|indigo|79,\s*92,\s*240|139,\s*92,\s*246|var\(--accent|linear-gradient/i);
+  assert.doesNotMatch(css, /\.tab-pill|\.seg-lens-pill|data-glass-traveling|tab-under-lens|seg-under-lens/);
 });
 
-test("lens motion is compositor-only: cached boxes, width writes stay outside animation frames", () => {
+test("v6.11 no tab motion engine or lens remains; sheet fields still update without rebuild", () => {
   const app = readFileSync("web/src/app.js", "utf8");
-  const ui = readFileSync("web/src/ui.js", "utf8");
-  assert.equal((app.match(/slide: \{ omega: 14, zeta: 0\.75 \}/g) || []).length, 2, "both lenses use the upstream slide spring");
-  assert.match(app, /let boxCache = \[\]/);
-  assert.match(app, /const measureBoxes = /);
-  assert.equal((app.match(/pill\.style\.transform = `translate3d\(/g) || []).length, 2, "both lens renderers move via translate3d; button motion is checked separately");
-  assert.equal((app.match(/const setPillWidth = /g) || []).length, 2);
-  assert.equal((app.match(/\.style\.width = v;/g) || []).length, 2, "pill width written only inside setPillWidth helpers");
-  assert.doesNotMatch(app, /pill\.style\.width = baseW/);
-  assert.match(ui, /dur = GF\.reducedMotion\(\) \? 0 : 450;/, "Home count-up shortened so returning Home does not feel laggy");
+  const bills = readFileSync("web/src/screens-bills.js", "utf8");
+  const analytics = readFileSync("web/src/screens-analytics.js", "utf8");
   const sheetAdd = readFileSync("web/src/sheet-add.js", "utf8");
+  for (const source of [app, bills, analytics]) assert.doesNotMatch(source, /seg-lens|GlassTabsLens|segLens\(|syncGlassTabs|glassTraveling|seg-under-lens|tab-under-lens/);
   assert.doesNotMatch(sheetAdd, /fields\.innerHTML = typeFields\(\)/, "sheet type fields are never rebuilt after first draw");
   assert.match(sheetAdd, /data-cat-for="income"/);
   assert.match(sheetAdd, /id="qa-acc-label"/);
+  assert.doesNotMatch(app, /omega: 14, zeta: 0\.75|TRAVEL_W = 0\.12|data-glass-traveling/);
 });

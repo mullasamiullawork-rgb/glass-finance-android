@@ -60,7 +60,7 @@
       return `${GF.topbar("Bills", { back: true, right: `<button class="iconbtn glass" data-act="billEdit" aria-label="Add bill">${GF.icon("plus")}</button>` })}
       <section class="hero glass"><div class="lbl">Due now</div><div class="big amt ${owed ? "exp" : ""}">${GF.fmt(owed)}</div>
         <div class="grid2"><div class="kpi"><span>Overdue</span><b>${by.overdue.length}</b></div><div class="kpi"><span>Next 30 days</span><b class="amt">${GF.fmt(month)}</b></div></div></section>
-      <div class="seg seg-lens" data-seg-lens="bills" role="group" aria-label="Bill status" style="margin:12px 0"><span class="seg-lens-pill" aria-hidden="true"></span>${TABS.map(([k, l]) => `<button type="button" data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
+      <div class="seg seg-tabs" role="group" aria-label="Bill status" style="margin:12px 0">${TABS.map(([k, l]) => `<button type="button" data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
       <div id="bills-content" aria-live="polite">${tabContent(bills, by, tab)}</div>`;
     },
   });
@@ -68,12 +68,11 @@
     const next = el.dataset.v;
     if (!TABS.some(([k]) => k === next) || next === tab) return;
     tab = next;
-    const track = el.closest('[data-seg-lens="bills"]');
+    const track = el.closest(".seg-tabs");
     if (track) track.querySelectorAll("button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === next)));
     const content = $("#bills-content");
     if (content) { const { bills, by } = bucketData(); content.innerHTML = tabContent(bills, by, tab); }
     GF.haptic();
-    if (GF.syncGlassTabs) GF.syncGlassTabs("bills", true);
   };
 
   GF.acts.billPay = (el) => {

@@ -40,6 +40,31 @@
     }
     const day = s.dateTime.slice(0, 10);
 
+    const slideLabel = () => dupOk ? "Slide to save anyway" : `Slide to save ${s.type}`;
+    function submitMarkup() {
+      const showSlide = !editing && s.type !== "transfer";
+      return `${!editing ? `<div id="qa-slide" class="slide-confirm" role="slider" tabindex="0" aria-label="${slideLabel()}" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Ready to save ${s.type}" aria-describedby="qa-slide-help" data-state="idle" ${showSlide ? "" : "hidden"}>
+        <span class="slide-confirm-track" aria-hidden="true"><span class="slide-confirm-fill"></span></span>
+        <span class="slide-confirm-label" id="qa-slide-label">${slideLabel()}</span>
+        <span class="slide-confirm-status" id="qa-slide-status" aria-live="polite" aria-atomic="true"></span>
+        <span class="slide-confirm-thumb" id="qa-slide-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>
+      </div><p class="tiny muted slide-confirm-help" id="qa-slide-help" ${showSlide ? "" : "hidden"}>Drag the handle to save, or focus it and use arrow keys; End confirms.</p>` : ""}
+        <button class="btn primary block" id="qa-save" style="min-height:52px;font-size:17px" ${showSlide ? "hidden" : ""}>${dupOk ? "Save anyway" : editing ? "Save changes" : "Save"}</button>`;
+    }
+    function syncConfirmControl(el) {
+      const slide = $("#qa-slide", el), help = $("#qa-slide-help", el), button = $("#qa-save", el);
+      const showSlide = !!slide && !editing && s.type !== "transfer";
+      if (slide) {
+        if (!showSlide && slide._resetSlide) slide._resetSlide(true);
+        slide.hidden = !showSlide;
+        if (help) help.hidden = !showSlide;
+        const label = slideLabel();
+        slide.setAttribute("aria-label", label);
+        const text = $("#qa-slide-label", el); if (text) text.textContent = label;
+        if (button) button.hidden = showSlide;
+      } else if (button) button.hidden = false;
+      if (button) button.textContent = dupOk ? "Save anyway" : editing ? "Save changes" : "Save";
+    }
     function body() {
       const sign = s.type === "income" ? ["inc", "+"] : s.type === "expense" ? ["exp", "−"] : ["trf", "⇄ "];
       const today = D.today(), yest = D.addDays(today, -1), cur = s.dateTime.slice(0, 10);
@@ -55,7 +80,7 @@
       <label class="field"><span>Payment method</span></label><div class="chips" style="margin-bottom:12px" id="qa-pm">${GF.PAYMENT_METHODS.map((p) => `<button type="button" class="chip" data-v="${p}" aria-pressed="${s.paymentMethod === p}">${p}</button>`).join("")}</div>
       <label class="field"><span>Note</span><input class="input" id="qa-note" value="${esc(s.note)}" placeholder="Optional" maxlength="200"></label>
       <div id="qa-feedback" aria-live="polite">${feedbackMarkup()}</div>
-      <button class="btn primary block" id="qa-save" style="min-height:52px;font-size:17px">${dupOk ? "Save anyway" : editing ? "Save changes" : "Save"}</button>`;
+      <div id="qa-submit-control">${submitMarkup()}</div>`;
     }
     function readInputs(el) {
       s.dateTime = $("#qa-dt", el).value || s.dateTime;
@@ -81,8 +106,7 @@
     function updateFeedback(el) {
       const feedback = $("#qa-feedback", el);
       if (feedback) feedback.innerHTML = feedbackMarkup();
-      const saveButton = $("#qa-save", el);
-      if (saveButton) saveButton.textContent = dupOk ? "Save anyway" : editing ? "Save changes" : "Save";
+      syncConfirmControl(el);
     }
     function bindTypeFields(el) {
       const fields = $("#qa-type-fields", el);
@@ -141,6 +165,117 @@
       const cur = s.dateTime.slice(0, 10);
       $$("[data-day]", el).forEach((b) => b.setAttribute("aria-pressed", String(cur === b.dataset.day)));
     }
+    function bindSlideConfirm(el) {
+      const root = $("#qa-slide", el);
+      if (!root) return;
+      const thumb = $("#qa-slide-thumb", root), status = $("#qa-slide-status", root);
+      const reduceMotion = () => GF.reducedMotion && GF.reducedMotion();
+      let x = 0, progress = 0, travel = 1, pointer = -1, grab = 0, trail = [], holdFrame = 0, holdStart = 0;
+      const geometry = () => {
+        const r = root.getBoundingClientRect();
+        const w = root.clientWidth || r.width || 320;
+        const h = thumb.offsetWidth || 48;
+        travel = Math.max(1, w - h - 8);
+        return { r, h };
+      };
+      const paint = (v, animate = false) => {
+        const p = Math.max(0, Math.min(1, v));
+        const { h } = geometry();
+        progress = p; x = p * travel;
+        root.classList.toggle("is-dragging", !animate && pointer !== -1);
+        root.style.setProperty("--slide-x", `${x.toFixed(2)}px`);
+        root.style.setProperty("--slide-progress", p.toFixed(4));
+        root.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+        if (root.dataset.state === "idle") root.setAttribute("aria-valuetext", `${Math.round(p * 100)}% complete; ${slideLabel().toLowerCase()}`);
+        if (thumb) thumb.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+        void h;
+      };
+      const setState = (name, message = "") => {
+        root.dataset.state = name;
+        root.setAttribute("aria-disabled", name === "pending" || name === "success" ? "true" : "false");
+        root.tabIndex = name === "pending" || name === "success" ? -1 : 0;
+        if (status) status.textContent = message;
+        root.setAttribute("aria-valuetext", message || `${Math.round(progress * 100)}% complete; ${slideLabel().toLowerCase()}`);
+      };
+      const reset = (animate = true) => {
+        if (holdFrame) cancelAnimationFrame(holdFrame);
+        holdFrame = 0; holdStart = 0; pointer = -1; trail = [];
+        root.classList.remove("is-dragging");
+        setState("idle");
+        paint(0, animate);
+      };
+      const complete = () => {
+        if (saving || root.dataset.state !== "idle") return;
+        if (editing || s.type === "transfer" || root.hidden) { reset(true); return; }
+        pointer = -1; root.classList.remove("is-dragging");
+        setState("pending", "Saving…");
+        const saved = save(el, true);
+        if (!saved) reset(true);
+      };
+      const point = (e) => {
+        const { r } = geometry();
+        return Math.max(0, Math.min(travel, e.clientX - r.left - grab));
+      };
+      root.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || pointer !== -1 || saving || root.dataset.state !== "idle" || !e.target.closest(".slide-confirm-thumb")) return;
+        const { r } = geometry();
+        pointer = e.pointerId == null ? 1 : e.pointerId;
+        grab = e.clientX - (r.left + x);
+        trail = [{ x, t: e.timeStamp }];
+        root.classList.add("is-dragging");
+        try { root.setPointerCapture(pointer); } catch (_) {}
+        e.preventDefault();
+      });
+      root.addEventListener("pointermove", (e) => {
+        if (pointer === -1 || (e.pointerId != null && e.pointerId !== pointer) || root.dataset.state !== "idle") return;
+        const next = point(e); paint(next / travel);
+        trail.push({ x: next, t: e.timeStamp });
+        while (trail.length > 2 && e.timeStamp - trail[0].t > 80) trail.shift();
+        if (next >= travel) complete();
+      });
+      const pointerEnd = (e) => {
+        if (pointer === -1 || (e.pointerId != null && e.pointerId !== pointer)) return;
+        const first = trail[0];
+        const speed = first && e.timeStamp > first.t && e.timeStamp - first.t <= 160 ? (x - first.x) / (e.timeStamp - first.t) : 0;
+        const shouldComplete = e.type === "pointerup" && (progress >= 0.9 || (progress >= 0.5 && speed >= 0.6));
+        pointer = -1; root.classList.remove("is-dragging");
+        if (shouldComplete) complete(); else reset(true);
+      };
+      root.addEventListener("pointerup", pointerEnd);
+      root.addEventListener("pointercancel", pointerEnd);
+      root.addEventListener("keydown", (e) => {
+        if (saving || root.dataset.state !== "idle") return;
+        if (["ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Enter"].includes(e.key)) e.preventDefault();
+        if (["ArrowRight", "ArrowUp", "PageUp"].includes(e.key)) { paint(progress + (e.key.startsWith("Page") ? 0.25 : 0.1), true); return; }
+        if (["ArrowLeft", "ArrowDown", "PageDown"].includes(e.key)) { paint(progress - (e.key.startsWith("Page") ? 0.25 : 0.1), true); return; }
+        if (e.key === "Home") { reset(true); return; }
+        if (e.key === "End") { paint(1, true); complete(); return; }
+        if ((e.key === " " || e.key === "Enter") && !e.repeat && !holdFrame) {
+          holdStart = 0;
+          const step = (now) => {
+            if (!holdStart) holdStart = now;
+            const p = Math.min(1, (now - holdStart) / (reduceMotion() ? 1 : 900));
+            paint(p, true);
+            if (p >= 1) { holdFrame = 0; complete(); }
+            else holdFrame = requestAnimationFrame(step);
+          };
+          holdFrame = requestAnimationFrame(step);
+        }
+      });
+      root.addEventListener("keyup", (e) => {
+        if ((e.key === " " || e.key === "Enter") && holdFrame) {
+          cancelAnimationFrame(holdFrame); holdFrame = 0; holdStart = 0;
+          if (progress >= 0.9) complete(); else reset(true);
+        }
+      });
+      root.addEventListener("blur", () => {
+        if (holdFrame && root.dataset.state === "idle") { cancelAnimationFrame(holdFrame); holdFrame = 0; reset(true); }
+      });
+      window.addEventListener("resize", () => { if (root.dataset.state === "idle") paint(progress, true); }, { passive: true });
+      root._resetSlide = reset;
+      root.setAttribute("aria-valuetext", `0% complete; ${slideLabel().toLowerCase()}`);
+      paint(0, true);
+    }
     function draw(el) {
       const sb = $(".sbody", el), y = sb.scrollTop;
       sb.innerHTML = body();
@@ -170,9 +305,15 @@
         syncDayButtons(el);
       }));
       $$("#qa-pm .chip", sb).forEach((b) => (b.onclick = () => { s.paymentMethod = b.dataset.v; $$("#qa-pm .chip", sb).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
-      $("#qa-save", sb).onclick = () => save(el);
+      const saveButton = $("#qa-save", sb);
+      if (saveButton) saveButton.onclick = () => save(el, false);
+      bindSlideConfirm(el);
+      syncConfirmControl(el);
     }
-    function save(el) {
+    function save(el, viaSlide = false) {
+      if (saving) return false;
+      if (viaSlide && (editing || s.type === "transfer")) return false;
+      if (!editing && s.type !== "transfer" && !viaSlide) return false;
       readInputs(el);
       const amount = GF.toPaise(s.amountStr);
       err = warn = "";
@@ -193,16 +334,36 @@
         const dup = GF.calc.isDuplicate(GF.store.data, tx);
         if (dup) { warn = `Possible duplicate: a ${GF.fmt(dup.amount, { force: true })} ${dup.type} on the same account and category within 2 minutes (${D.time(dup.dateTime)}).`; dupOk = true; }
       }
-      if (err || warn) { updateFeedback(el); GF.haptic(30); const b = $(".errbox,.warnbox", el); b && b.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
-      if (saving) return;
+      if (err || warn) { updateFeedback(el); if (!viaSlide) GF.haptic(30); const b = $(".errbox,.warnbox", el); b && b.scrollIntoView({ block: "center", behavior: "smooth" }); return false; }
       saving = true;
       GF.store.data.settings.lastAccountId = s.accountId;
-      GF.closeAll(() => {
+      const notice = `${editing ? "Updated" : "Saved"} ${s.type} of ${GF.fmt(amount, { force: true })}`;
+      const persist = () => {
         GF.store.upsert("transactions", tx);
         GF.haptic(12);
-        GF.toast(`${editing ? "Updated" : "Saved"} ${s.type} of ${GF.fmt(amount, { force: true })}`);
+        GF.toast(notice);
         (GF.hooks.afterTxSave || []).forEach((f) => f(tx));
-      });
+      };
+      if (viaSlide) {
+        // The validated completion is the commit point: save exactly once, then show success.
+        // Closing is delayed for feedback, but the saved transaction is already durable.
+        GF.store.upsert("transactions", tx);
+        GF.haptic(12);
+        (GF.hooks.afterTxSave || []).forEach((f) => f(tx));
+        const slide = $("#qa-slide", el), label = $("#qa-slide-label", el), status = $("#qa-slide-status", el);
+        if (slide) { slide.dataset.state = "success"; slide.setAttribute("aria-disabled", "true"); slide.tabIndex = -1; slide.setAttribute("aria-valuenow", "100"); slide.setAttribute("aria-valuetext", "Saved"); }
+        if (label) label.textContent = "Saved";
+        if (status) status.textContent = "Saved";
+        // Do not close a different sheet if the person closes this one and opens another first.
+        setTimeout(() => {
+          if (slide) { slide.classList.add("is-resetting"); slide.style.setProperty("--slide-x", "0px"); slide.style.setProperty("--slide-progress", "0"); const thumb = $("#qa-slide-thumb", slide); if (thumb) thumb.style.transform = "translate3d(0,0,0)"; }
+          const stack = GF.sheetStack || [];
+          if (stack.length && stack[stack.length - 1].el === el) GF.closeAll(() => GF.toast(notice));
+        }, 520);
+        return true;
+      }
+      GF.closeAll(persist);
+      return true;
     }
     GF.sheet({
       title: editing ? "Edit transaction" : "Add transaction",

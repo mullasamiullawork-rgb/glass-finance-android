@@ -32,7 +32,7 @@ test("v6.6 catgrid tinted state kept; seg selected state superseded by the v6.7 
   assert.match(css, /\.catgrid button\{position:relative[^}]*background-color:rgba\(255,255,255,\.60\)/);
   assert.match(css, /\.catgrid button\[aria-pressed=true\]\{[^}]*border-color:var\(--accent\)/);
   assert.match(css, /\.catgrid button\[aria-pressed=true\]\{[^}]*inset 0 0 0 1px var\(--accent\)/);
-  assert.match(css, /v6\.7: Segmented Glass Tabs lens/); // seg selected state is neutral since v6.7
+  assert.match(css, /v6\.11: tab selection is static, neutral frosted glass/); // tab selection is now instant and static
   assert.match(css, /\.seg button\[aria-pressed=true\]\{background-color:rgba\(255,255,255,\.85\)/);
   assert.match(css, /\.seg\.type button\[aria-pressed=true\]\[data-v=income\][^{]*\{color:#14161a\}/);
   assert.match(css, /:root\[data-theme=dark\] \.seg\.type button\[aria-pressed=true\]\[data-v=transfer\][^{]*\{color:#ffffff\}/);
