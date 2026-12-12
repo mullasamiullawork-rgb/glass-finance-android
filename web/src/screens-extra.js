@@ -94,7 +94,7 @@
       <label class="field"><span>${s.type === "transfer" ? "From account" : "Account"}</span></label><div class="chips scroll" id="re-acc" style="margin-bottom:12px">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${s.accountId === a.id}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>
       ${s.type === "transfer" ? `<label class="field"><span>To account</span></label><div class="chips scroll" id="re-to" style="margin-bottom:12px">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${s.toAccountId === a.id}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>` : ""}
       <div class="grid2"><label class="field"><span>Next date</span><input class="input" type="date" id="re-next" value="${s.nextDate}"></label><label class="field"><span>Ends (optional)</span><input class="input" type="date" id="re-end" value="${s.endDate || ""}"></label></div>
-      <div class="list glass" style="margin-bottom:12px"><div class="item"><span class="meta"><span class="t">Post automatically</span><span class="s">Otherwise it waits for "Post now"</span></span><button class="toggle" role="switch" id="re-auto" aria-checked="${s.autoPost}" aria-label="Post automatically"></button></div>
+      <div class="list glass" style="margin-bottom:12px"><div class="item"><span class="meta"><span class="t">Post automatically</span><span class="s" id="re-auto-desc">Otherwise it waits for "Post now"</span></span><button class="toggle" role="switch" id="re-auto" aria-checked="${s.autoPost}" aria-label="Post automatically" aria-describedby="re-auto-desc"></button></div>
       <div class="item"><span class="meta"><span class="t">Active</span></span><button class="toggle" role="switch" id="re-act" aria-checked="${s.active}" aria-label="Active"></button></div></div>
       <div class="errbox" id="re-err" hidden></div><button class="btn primary block" id="re-save">${ex ? "Save" : "Add recurring"}</button>${ex ? `<button class="btn danger block" id="re-del" style="margin-top:8px">${GF.icon("trash")} Delete</button>` : ""}`;
     GF.closeAll(() => GF.sheet({ title: ex ? "Edit recurring" : "New recurring", body: draw(), mount(sh) {
@@ -246,21 +246,105 @@
       return hay.includes(q);
     }).sort((x, y) => (x.dateTime < y.dateTime ? 1 : -1));
   };
+  /* ==== GLOBAL SEARCH (v7 GlassSearch adaptation, upstream glass-search.tsx, MIT) ====
+     Layers searched at once; empty+rested field buds droplets off its end; typing melts them
+     back and grows results down in place; droplet/chip scopes to one layer; late layers join
+     later; best match completes the text (Tab/ArrowRight). React/WebGL2 adapted, not verbatim. */
+  const gsFold = (t) => String(t ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toLowerCase();
+  const gsRank = (label, typed) => { if (!typed) return 1; const x = gsFold(label); if (x.startsWith(typed)) return 5; if (x.split(/[\s\-_./]+/).some(w => w.startsWith(typed))) return 4; return x.includes(typed) ? 3 : 0; };
+  const gsMatch = (label, desc, keywords, q) => { if (!q) return true; const t = gsFold(q); return gsFold(label).includes(t) || gsFold(desc || "").includes(t) || (keywords || []).some(k => gsFold(k).includes(t)); };
+  const gsIconHtml = (icon) => (["list", "home", "pie", "chart", "search"].includes(icon) ? GF.icon(icon) : esc(icon));
+  const gsByRank = (items, q) => items.sort((x, y) => gsRank(y.label, gsFold(q)) - gsRank(x.label, gsFold(q)));
+  GF.glassSearchLayers = () => {
+    const d = GF.store.data;
+    const cn = (id) => (id && GF.cat(id) ? GF.cat(id).name : "");
+    const tl = (a) => (GF.ACCOUNT_TYPES && GF.ACCOUNT_TYPES[a.type]) || a.type || "Account";
+    const inner = (h, l, s) => '<span class="cat">' + h + '</span><span class="meta"><span class="t">' + esc(l) + '</span>' + (s ? '<span class="s">' + esc(s) + '</span>' : '') + '</span>';
+    const link = (href, h, l, s) => '<a class="item gs-row" href="' + href + '">' + inner(h, l, s) + '</a>';
+    const rs = (arr, q, n) => gsByRank(arr, q).slice(0, n);
+    const fit = (it, q) => gsMatch(it.label, it.desc, it.keywords, q);
+    return [
+      { id: "tx", label: "Transactions", icon: "list", limit: 30, search(q) {
+        const list = q ? GF.searchTx(q) : [...d.transactions].sort((x, y) => (x.dateTime < y.dateTime ? 1 : -1)).slice(0, 20);
+        return list.slice(0, 30).map((t) => { const a = GF.acc(t.accountId), b = GF.acc(t.toAccountId); return { value: t.id, label: t.merchant || t.note || t.type || "Transaction", desc: [GF.fmt(t.amount), cn(t.categoryId), (t.dateTime || "").slice(0, 10)].filter(Boolean).join(" · "), keywords: [t.note, t.paymentMethod, t.type, cn(t.categoryId), a && a.name, b && b.name, t.auto && t.auto.ref].filter(Boolean), html: GF.txRow(t, { showDate: true }) }; });
+      } },
+      { id: "acc", label: "Accounts", icon: "home", limit: 15, search(q) {
+        return rs(d.accounts.filter(a => !a.archived).map(a => ({ value: a.id, label: a.name, desc: tl(a), keywords: [a.type, a.name], html: link("#/account/" + esc(a.id), GF.icon("home"), a.name, tl(a)) })).filter(it => fit(it, q)), q, 15);
+      } },
+      { id: "cat", label: "Categories", icon: "pie", limit: 15, search(q) {
+        return rs(d.categories.map(c => ({ value: c.id, label: c.name, desc: c.kind === "income" ? "Income" : "Expense", keywords: [c.kind, c.name], html: '<button type="button" class="item gs-row" data-gs-cat="' + esc(c.name) + '">' + inner(GF.icon("pie"), c.name, c.kind === "income" ? "Income" : "Expense") + '</button>' })).filter(it => fit(it, q)), q, 15);
+      } },
+      { id: "bill", label: "Bills", icon: "🧾", limit: 15, search(q) {
+        return rs(d.bills.map(b => { const s = GF.fmt(b.amount) + " · due " + b.dueDate + (b.paid ? " · Paid" : ""); return { value: b.id, label: b.name, desc: s, keywords: [b.name, b.dueDate], html: link("#/bills", "🧾", b.name, s) }; }).filter(it => fit(it, q)), q, 15);
+      } },
+      { id: "budget", label: "Budgets", icon: "chart", limit: 15, search(q) {
+        return rs(d.budgets.map(b => { const label = cn(b.categoryId) ? cn(b.categoryId) + " budget" : "All spending budget"; const s = (GF.fmt(b.amount) + " · " + (b.month || "")).trim(); return { value: b.id, label, desc: s, keywords: [cn(b.categoryId), b.month], html: link("#/budget", GF.icon("chart"), label, s) }; }).filter(it => fit(it, q)), q, 15);
+      } },
+      { id: "goal", label: "Goals", icon: "🎯", limit: 15, search(q) {
+        return rs(d.goals.map(g => { const s = GF.fmt(g.target) + " target"; return { value: g.id, label: g.name, desc: s, keywords: [g.name], html: link("#/goals", "🎯", g.name, s) }; }).filter(it => fit(it, q)), q, 15);
+      } },
+    ];
+  };
   GF.screen("search", {
     tab: "tx", title: () => "Search",
     render() {
-      return `${GF.topbar("Search", { back: true })}<input class="input glass search" id="gs-q" type="search" value="${esc(sq)}" placeholder="Amazon, ₹500, Food, September 5, UPI…" aria-label="Search transactions" autofocus>
-      <div id="gs-res" style="margin-top:12px"></div>`;
+      const drops = GF.glassSearchLayers().slice(0, 4).map((l, i) => '<button type="button" class="gs-drop" data-layer="' + l.id + '" aria-label="Search only ' + esc(l.label) + '" style="transition-delay:' + (i * 45) + 'ms">' + gsIconHtml(l.icon) + '</button>').join("");
+      return GF.topbar("Search", { back: true }) + '<div class="gs-fieldwrap" id="gs-wrap"><div class="gs-field glass">' + GF.icon("search") + '<span class="gs-scope" id="gs-scope" hidden><span id="gs-scope-label"></span><button type="button" id="gs-scope-x" aria-label="Clear layer">' + GF.icon("close") + '</button></span><span class="gs-ghost" id="gs-ghost" aria-hidden="true"></span><input id="gs-q" type="search" value="' + esc(sq) + '" placeholder="Amazon, ₹500, Food, September 5, UPI…" aria-label="Search" autocomplete="off"><button type="button" class="gs-clear" id="gs-clear" aria-label="Clear search" hidden>' + GF.icon("close") + '</button></div><div class="gs-drops" id="gs-drops">' + drops + '</div></div><div class="gs-chips" id="gs-chips"></div><div id="gs-res" style="margin-top:12px"></div>';
     },
     mount(root) {
-      const inp = $("#gs-q", root), res = $("#gs-res", root); let tm;
-      const run = () => {
-        sq = inp.value; const r = GF.searchTx(sq);
-        res.innerHTML = !sq.trim() ? `<p class="muted small">Search merchant, amount, category, date, account, notes or UPI reference.</p>` : r.length ? `<p class="small muted">${r.length} result${r.length > 1 ? "s" : ""}</p><div class="list glass">${r.slice(0, 200).map((t) => GF.txRow(t, { showDate: true })).join("")}</div>` : `<div class="empty glass card"><p>No matches for “${esc(sq)}”.</p></div>`;
-        const term = sq.trim(); if (term && !/^[₹\d]/.test(term)) $$(".t", res).forEach((el) => { el.innerHTML = el.innerHTML.replace(new RegExp("(" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); });
+      const inp = $("#gs-q", root), res = $("#gs-res", root), wrap = $("#gs-wrap", root), dropsEl = $("#gs-drops", root), chipsEl = $("#gs-chips", root), clearBtn = $("#gs-clear", root), scopeEl = $("#gs-scope", root), ghost = $("#gs-ghost", root);
+      const layersAll = GF.glassSearchLayers();
+      let scope = null, seq = 0, hl = -1, completion = "", topLabel = "", dropTimer = null, blurTimer = null;
+      const syncScope = () => { scopeEl.hidden = !scope; if (scope) { const l = layersAll.find(x => x.id === scope); if (l) $("#gs-scope-label", root).textContent = l.label; } };
+      const hideDrops = () => { clearTimeout(dropTimer); dropsEl.classList.remove("on"); wrap.classList.remove("drops-on"); };
+      const showDrops = () => { if (!inp.value && !scope) { dropsEl.classList.add("on"); wrap.classList.add("drops-on"); } };
+      const scheduleDrops = () => { clearTimeout(dropTimer); dropTimer = setTimeout(showDrops, 700); };
+      inp.addEventListener("focus", () => { clearTimeout(blurTimer); scheduleDrops(); });
+      inp.addEventListener("click", scheduleDrops);
+      inp.addEventListener("blur", () => { blurTimer = setTimeout(hideDrops, 180); });
+      const pickLayer = (id) => { scope = id; hideDrops(); syncScope(); run(); inp.focus(); };
+      $$(".gs-drop", root).forEach(b => { b.addEventListener("pointerdown", e => { e.preventDefault(); pickLayer(b.dataset.layer); }); b.addEventListener("click", () => pickLayer(b.dataset.layer)); });
+      const rowInner = (h, l, s) => '<span class="cat">' + h + '</span><span class="meta"><span class="t">' + esc(l) + '</span>' + (s ? '<span class="s">' + esc(s) + '</span>' : '') + '</span>';
+      const paint = (byLayer) => {
+        let html = ""; const answered = [];
+        for (const l of layersAll) { if (scope && l.id !== scope) continue; const items = byLayer.get(l.id) || []; if (!items.length) continue; answered.push(l);
+          html += '<div class="gs-sec"><h3>' + esc(l.label) + '</h3><div class="list glass">' + items.map(it => it.html || '<button type="button" class="item gs-row" data-gs-href="' + esc(it.href || "") + '">' + rowInner(gsIconHtml(it.icon || l.icon), it.label, it.desc) + '</button>').join("") + '</div></div>'; }
+        chipsEl.innerHTML = (!scope && answered.length > 1) ? answered.map(l => '<button type="button" class="chip" data-chip="' + l.id + '">' + esc(l.label) + '</button>').join("") : "";
+        $$("[data-chip]", chipsEl).forEach(b => (b.onclick = () => pickLayer(b.dataset.chip)));
+        res.innerHTML = html || '<div class="empty glass card"><p>No matches for “' + esc(inp.value.trim()) + '”.</p></div>';
+        hl = -1; completion = ""; topLabel = "";
+        const qv = inp.value, qf = gsFold(qv.trim());
+        if (qv && qv.length < 32 && qf) { let stop = false; for (const l of layersAll) { if (stop) break; if (scope && l.id !== scope) continue; for (const it of byLayer.get(l.id) || []) { if (it.label.length > qv.length && gsFold(it.label.slice(0, qv.length)) === qf) { completion = it.label.slice(qv.length); topLabel = it.label; stop = true; break; } } } }
+        ghost.innerHTML = completion ? esc(qv) + '<span class="gs-ghost-suffix">' + esc(completion) + '</span>' : "";
+        ghost.style.left = inp.offsetLeft + "px";
+        clearBtn.hidden = !inp.value;
       };
-      inp.oninput = () => { clearTimeout(tm); tm = setTimeout(run, 100); };
-      run(); setTimeout(() => inp.focus(), 50);
+      const run = () => {
+        const my = ++seq; sq = inp.value; hl = -1; completion = "";
+        clearBtn.hidden = !inp.value;
+        const q = inp.value.trim();
+        if (!q && !scope) { hideDrops(); chipsEl.innerHTML = ""; ghost.innerHTML = ""; res.innerHTML = '<p class="muted small">Search merchant, amount, category, date, account, notes or UPI reference — or pick a layer.</p>'; if (document.activeElement === inp) scheduleDrops(); return; }
+        const byLayer = new Map();
+        for (const l of layersAll) { if (scope && l.id !== scope) continue;
+          Promise.resolve().then(() => l.search(q)).then(items => { if (my !== seq) return; byLayer.set(l.id, (items || []).slice(0, l.limit || 30)); paint(byLayer); }).catch(() => { if (my === seq) paint(byLayer); }); }
+      };
+      inp.oninput = () => { hideDrops(); run(); };
+      clearBtn.onclick = () => { inp.value = ""; run(); inp.focus(); };
+      $("#gs-scope-x", root).onclick = () => { scope = null; syncScope(); run(); inp.focus(); };
+      res.addEventListener("click", e => {
+        const catB = e.target.closest("[data-gs-cat]");
+        if (catB) { inp.value = catB.dataset.gsCat; scope = "tx"; hideDrops(); syncScope(); run(); inp.focus(); return; }
+        const rowB = e.target.closest("[data-gs-href]");
+        if (rowB && rowB.dataset.gsHref) location.hash = rowB.dataset.gsHref;
+      });
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Escape") { if (inp.value) { inp.value = ""; run(); } else if (scope) { scope = null; syncScope(); run(); } }
+        else if (e.key === "Backspace" && !inp.value && scope) { e.preventDefault(); scope = null; syncScope(); run(); }
+        else if ((e.key === "Tab" || (e.key === "ArrowRight" && inp.selectionStart === inp.value.length)) && completion) { e.preventDefault(); inp.value = topLabel; run(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {} }
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { const rows = $$(".item", res); if (!rows.length) return; e.preventDefault(); hl = e.key === "ArrowDown" ? (hl + 1) % rows.length : (hl - 1 + rows.length) % rows.length; rows.forEach((r, i) => r.classList.toggle("gs-hl", i === hl)); try { rows[hl].scrollIntoView({ block: "nearest" }); } catch (_) {} }
+        else if (e.key === "Enter") { const el = hl >= 0 ? $$(".item", res)[hl] : null; if (el) { e.preventDefault(); el.click(); } }
+      });
+      syncScope(); run(); setTimeout(() => inp.focus(), 50);
     },
   });
 
@@ -363,13 +447,13 @@
   }
 
   /* ================= SETTINGS SECTIONS ================= */
-  const tg = (id, on, label) => `<button class="toggle" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${label}"></button>`;
-  const it = (t, s, r, act) => `<${act ? `button data-act="${act}"` : "div"} class="item"><span class="meta"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ""}</span>${r || (act ? `<span class="chev">${GF.icon("chev")}</span>` : "")}</${act ? "button" : "div"}>`;
+  const tg = (id, on, label, desc) => `<button class="toggle" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${label}"${desc ? ` aria-describedby="${desc}"` : ""}></button>`;
+  const it = (t, s, r, act, subId) => `<${act ? `button data-act="${act}"` : "div"} class="item"><span class="meta"><span class="t">${t}</span>${s ? `<span class="s"${subId ? ` id="${subId}"` : ""}>${s}</span>` : ""}</span>${r || (act ? `<span class="chev">${GF.icon("chev")}</span>` : "")}</${act ? "button" : "div"}>`;
   GF.hooks.settingsSections.push(() => {
     const s = GF.store.data.settings;
     return `<h2 class="h2">Automatic tracking</h2><div class="list glass">${it("Automatic Tracking", GF.auto && GF.auto.available() ? "UPI apps, bank alerts, diagnostics" : "Available in the Android app", "", "goAuto")}${it("Import bank statement", "CSV from your bank; matching payments become Bank-verified", "", "importStatement")}</div>
     <h2 class="h2">Currency</h2><div class="list glass">${it("Currency", "Indian Rupee (₹ INR) · more currencies later", "<span class='small muted'>₹</span>")}</div>
-    <h2 class="h2">Notifications</h2><div class="list glass">${it("Bill reminders", (GF.native && GF.native.isNative ? "Scheduled on your phone, " : "Shown when you open the app, ") + (s.reminderDays ?? 1) + " day before due", tg("st-billrem", s.billReminders, "Bill reminders"))}${it("Budget alerts", "When a category passes 80% or 100%", tg("st-budal", s.budgetAlerts !== false, "Budget alerts"))}</div>
+    <h2 class="h2">Notifications</h2><div class="list glass">${it("Bill reminders", (GF.native && GF.native.isNative ? "Scheduled on your phone, " : "Shown when you open the app, ") + (s.reminderDays ?? 1) + " day before due", tg("st-billrem", s.billReminders, "Bill reminders", "st-billrem-desc"), undefined, "st-billrem-desc")}${it("Budget alerts", "When a category passes 80% or 100%", tg("st-budal", s.budgetAlerts !== false, "Budget alerts", "st-budal-desc"), undefined, "st-budal-desc")}</div>
     <h2 class="h2">Security & privacy</h2><div class="list glass">${it("PIN lock", s.pin ? "On · asks after 1 minute away" : "Off", "", "pinSetup")}${it("Encrypted backup", "Password-protected AES-256 file", "", "encBackup")}${it("Restore encrypted backup", "", "", "encRestore")}${it("PDF summary", "Print or save a report", "", "pdfSummary")}</div>
     <p class="tiny muted" style="margin:6px 4px">PIN lock is a privacy lock on this app, not disk encryption. Android's device encryption protects data at rest. Data never leaves the phone unless you export or share it. Screenshots are blocked in the Android app.</p>
     <h2 class="h2">Coming later</h2><div class="list glass">${GF.providers.list().map((p) => it(p.name, p.note, "<span class='small muted'>Not connected</span>")).join("")}</div>

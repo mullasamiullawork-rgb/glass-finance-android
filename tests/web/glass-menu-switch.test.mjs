@@ -99,7 +99,7 @@ test("v6.5 integrations use real actions and real settings only", () => {
   assert.match(notice, /glass-menu\.tsx/);
   assert.match(notice, /controls\/Switch\.tsx/);
   assert.match(notice, /v6\.5/);
-  assert.match(workflow, /GF_VERSION_NAME="6\.12\.\$\{\{ github\.run_number \}\}-debug"/);
+  assert.match(workflow, /GF_VERSION_NAME="7\.0\.\$\{\{ github\.run_number \}\}-debug"/);
 });
 
 async function bootApp() {

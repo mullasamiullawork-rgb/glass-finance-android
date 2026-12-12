@@ -33,9 +33,9 @@
       const bills = d.bills.filter((b) => !b.paid).sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1)).slice(0, 3);
       const accts = d.accounts.filter((a) => !a.archived);
       const recent = [...txs].sort((a, b) => (a.dateTime < b.dateTime ? 1 : -1)).slice(0, 5);
-      const eye = `<button class="iconbtn glass" data-act="toggleHide" aria-pressed="${GF.hidden}" aria-label="${GF.hidden ? "Show" : "Hide"} balances">${GF.icon(GF.hidden ? "eyeoff" : "eye")}</button>`;
+      // v7: Settings/Search/Eye/Plus live in one glass button group (see GF.topbar right below).
       const name = d.settings.name ? ", " + esc(d.settings.name) : "";
-      return `${GF.topbar(greeting() + (d.settings.name ? ", " + d.settings.name : ""), { sub: new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }), right: `<a class="iconbtn glass" href="#/search" aria-label="Search">${GF.icon("search")}</a>` + eye + `<a class="iconbtn glass" href="#/settings" aria-label="Settings">${GF.icon("gear")}</a>` })}
+      return `${GF.topbar(greeting() + (d.settings.name ? ", " + d.settings.name : ""), { sub: new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }), right: `<div class="glass-bgroup" role="group" aria-label="Home actions"><div class="glass-bgroup-body"><a class="glass-bgroup-item" href="#/settings" aria-label="Settings">${GF.icon("gear")}<span class="glass-bgroup-label" aria-hidden="true">Settings</span></a><a class="glass-bgroup-item" href="#/search" aria-label="Search">${GF.icon("search")}<span class="glass-bgroup-label" aria-hidden="true">Search</span></a><button type="button" class="glass-bgroup-item" data-act="toggleHide" aria-pressed="${GF.hidden}" aria-label="${GF.hidden ? "Show" : "Hide"} balances">${GF.icon(GF.hidden ? "eyeoff" : "eye")}<span class="glass-bgroup-label" aria-hidden="true">${GF.hidden ? "Show" : "Hide"}</span></button></div><button type="button" class="glass-bgroup-item glass-bgroup-plus" data-act="add" aria-label="Add transaction">${GF.icon("plus")}<span class="glass-bgroup-label" aria-hidden="true">Add</span></button></div>` })}
       ${GF.sampleBanner()}${GF.autoHomeCard ? GF.autoHomeCard() : ""}
       <section class="hero glass" aria-label="Total balance">
         <div class="lbl">Total balance</div>

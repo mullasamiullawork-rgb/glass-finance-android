@@ -31,7 +31,7 @@
 
   function listHTML() {
     const st = GF.txState, txs = GF.filterTx();
-    if (!txs.length) return `<div class="empty glass card"><div class="e">🔍</div><p>${GF.store.data.transactions.length ? "No transactions match." : "No transactions yet. Tap + to add one."}</p>${activeCount(st) || st.q ? '<button class="btn" data-act="txClear">Clear search and filters</button>' : ""}</div>`;
+    if (!txs.length) return `<div class="empty glass card"><div class="e">🔍</div><p>${GF.store.data.transactions.length ? "No transactions match." : "No transactions yet. Use the + on Home to add one."}</p>${activeCount(st) || st.q ? '<button class="btn" data-act="txClear">Clear search and filters</button>' : ""}</div>`;
     const t = GF.calc.totals(txs);
     const summary = `<p class="small muted" style="margin:4px 4px 0">${txs.length} transaction${txs.length > 1 ? "s" : ""} · <span class="inc">↑ ${GF.fmt(t.income)}</span> · <span class="exp">↓ ${GF.fmt(t.expense)}</span></p>`;
     if (st.sort === "highest" || st.sort === "lowest") return summary + `<div class="daygroup" style="margin-top:10px">${txs.map((x) => GF.txRow(x, { swipe: true, showDate: true })).join("")}</div>`;

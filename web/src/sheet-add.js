@@ -69,7 +69,7 @@
       const sign = s.type === "income" ? ["inc", "+"] : s.type === "expense" ? ["exp", "−"] : ["trf", "⇄ "];
       const today = D.today(), yest = D.addDays(today, -1), cur = s.dateTime.slice(0, 10);
       return `<div class="seg type" role="group" aria-label="Type">${TYPES.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${s.type === v}">${l}</button>`).join("")}</div>
-      <div class="amountbox" aria-live="polite"><div class="v amt ${sign[0]}" id="qa-amt">${sign[1]}₹${s.amountStr ? Number(s.amountStr.split(".")[0]).toLocaleString("en-IN") + (s.amountStr.includes(".") ? "." + s.amountStr.split(".")[1] : "") : "0"}</div></div>
+      <div class="amountbox"><div class="v amt ${sign[0]}" id="qa-amt">${sign[1]}₹${s.amountStr ? Number(s.amountStr.split(".")[0]).toLocaleString("en-IN") + (s.amountStr.includes(".") ? "." + s.amountStr.split(".")[1] : "") : "0"}</div></div>
       ${!editing ? `<div class="chips scroll" id="qa-quick" aria-label="Quick amounts" style="margin:-4px 0 10px">${[20, 50, 100, 200, 500, 1000].map((v) => `<button type="button" class="chip" data-q="${v}">₹${v.toLocaleString("en-IN")}</button>`).join("")}</div>` : ""}
       <div class="keypad" role="group" aria-label="Amount keypad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((k) => `<button type="button" data-k="${k}" aria-label="${k === "⌫" ? "Delete digit" : k === "." ? "Decimal point" : k}">${k}</button>`).join("")}</div>
       <div id="qa-type-fields">${typeFields()}</div>

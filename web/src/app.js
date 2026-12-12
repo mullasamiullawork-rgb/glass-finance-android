@@ -130,7 +130,7 @@
     };
     document.addEventListener("pointerdown", (e) => {
       if (reduced.matches || (e.button !== undefined && e.button !== 0)) return;
-      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.catgrid button,.seg button,.keypad button,.toast button") : null;
+      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.glass-bgroup-item,.catgrid button,.seg button,.keypad button,.toast button") : null;
       pressButton(el, e.pointerId, e.clientX, e.clientY);
     }, { passive: true });
     document.addEventListener("pointermove", (e) => {
@@ -149,7 +149,7 @@
     document.addEventListener("pointercancel", (e) => releaseButton(e.pointerId), { passive: true });
     document.addEventListener("keydown", (e) => {
       if (e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
-      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.catgrid button,.seg button,.keypad button,.toast button") : null;
+      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.glass-bgroup-item,.catgrid button,.seg button,.keypad button,.toast button") : null;
       if (!el) return;
       pressButton(el, -2, NaN, NaN);
     }, true);
@@ -159,11 +159,11 @@
     // activation stays native Space/Enter button click, so values/semantics are unchanged.
     document.addEventListener("keydown", (e) => {
       if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(e.key)) return;
-      const b = e.target && e.target.closest ? e.target.closest(".chips .chip,.catgrid button,.seg button") : null;
+      const b = e.target && e.target.closest ? e.target.closest(".chips .chip,.catgrid button,.seg button,.glass-bgroup-item") : null;
       if (!b) return;
-      const group = b.closest(".chips,.catgrid,.seg");
+      const group = b.closest(".chips,.catgrid,.seg,.glass-bgroup");
       if (!group) return;
-      const all = [...group.querySelectorAll("button")].filter((x) => x.getAttribute("aria-disabled") !== "true" && !x.disabled);
+      const all = [...group.querySelectorAll("button,a[href]")].filter((x) => x.getAttribute("aria-disabled") !== "true" && !x.disabled);
       const i = all.indexOf(b);
       if (i < 0) return;
       let j = null;
@@ -176,8 +176,7 @@
       all[j].focus();
       if (b.closest(".seg-tabs")) all[j].click();
     });
-    document.getElementById("fab").innerHTML = GF.icon("plus");
-    document.getElementById("fab").onclick = () => GF.openAdd();
+    // v7: the global FAB is gone; the single plus entry point lives in the Home top button group.
     GF.store.subscribe(() => GF.render());
     for (const f of GF.hooks.boot) await f();
     if (!location.hash) history.replaceState(null, "", "#/home");

@@ -77,8 +77,8 @@ test("v6.6 inline colour chips keep their inline background (selection shows as 
   assert.match(money, /style="width:44px;background:\$\{c\}"/);
 });
 
-test("v6.6 app.js: press glow reaches chips/catgrid/seg, pull stays on .btn/.fab only", () => {
-  assert.match(app, /closest\("\.btn,\.fab,\.chip,\.iconbtn,\.catgrid button,\.seg button/);
+test("v6.6+v7 app.js: press glow reaches chips/catgrid/seg/group items, pull stays on .btn/.fab only", () => {
+  assert.match(app, /closest\("\.btn,\.fab,\.chip,\.iconbtn,\.glass-bgroup-item,\.catgrid button,\.seg button/);
   assert.match(app, /const pullable = !!el\.closest\("\.btn,\.fab"\)/);
   assert.match(app, /!buttonMotion\.pullable/);
   assert.match(app, /v6\.6: arrow keys move focus/);

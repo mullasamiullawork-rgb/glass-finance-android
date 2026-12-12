@@ -196,14 +196,14 @@
   });
 
   /* 6. Settings → Backups & updates. */
-  const tog = (k, on, label) => `<button class="toggle" role="switch" data-act="persistToggle" data-k="${k}" aria-checked="${on}" aria-label="${label}"></button>`;
-  const row = (title, sub, right, act) => `<${act ? `button data-act="${act}"` : "div"} class="item"><span class="meta"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ""}</span>${right || (act ? `<span class="chev">${GF.icon("chev")}</span>` : "")}</${act ? "button" : "div"}>`;
+  const tog = (k, on, label, desc) => `<button class="toggle" role="switch" data-act="persistToggle" data-k="${k}" aria-checked="${on}" aria-label="${label}"${desc ? ` aria-describedby="${desc}"` : ""}></button>`;
+  const row = (title, sub, right, act, subId) => `<${act ? `button data-act="${act}"` : "div"} class="item"><span class="meta"><span class="t">${title}</span>${sub ? `<span class="s"${subId ? ` id="${subId}"` : ""}>${sub}</span>` : ""}</span>${right || (act ? `<span class="chev">${GF.icon("chev")}</span>` : "")}</${act ? "button" : "div"}>`;
   GF.hooks.settingsSections.push(() => {
     const st = GF.store.data.settings, lb = P.lastBackup;
     const last = !AT() ? "Made by the Android app" : P.backupError ? "⚠ Last backup failed: " + esc(P.backupError) : lb ? "Last backup " + P.when(lb.at) + (lb.documents ? " · also in Documents" : "") : "No backup yet — made after your next change";
     return `<h2 class="h2">Backups & updates</h2><div class="list glass">
-      ${AT() ? row("Automatic backups", last, tog("autoBackup", st.autoBackup !== false, "Automatic backups")) : ""}
-      ${AT() ? row("Also save in Documents", "Documents/FinanceTracker · stays even if the app is uninstalled", tog("backupToDocuments", st.backupToDocuments !== false, "Also save in Documents")) : ""}
+      ${AT() ? row("Automatic backups", last, tog("autoBackup", st.autoBackup !== false, "Automatic backups", "autoBackup-desc"), undefined, "autoBackup-desc") : ""}
+      ${AT() ? row("Also save in Documents", "Documents/FinanceTracker · stays even if the app is uninstalled", tog("backupToDocuments", st.backupToDocuments !== false, "Also save in Documents", "backupToDocuments-desc"), undefined, "backupToDocuments-desc") : ""}
       ${AT() ? row("Back up now", "", "", "persistBackupNow") : ""}
       ${AT() ? row("Restore an automatic backup", "Hourly, daily and before-upgrade copies", "", "persistPick") : ""}
       ${row("Restore from a backup file", ".json, .gfbackup or a Documents/FinanceTracker file", "", "persistFile")}

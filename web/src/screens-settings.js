@@ -2,8 +2,8 @@
 (function () {
   const GF = window.GF, D = GF.D, esc = GF.esc, $ = GF.$, $$ = GF.$$;
   GF.hooks.settingsSections = GF.hooks.settingsSections || [];
-  const toggle = (id, on, label) => `<button class="toggle" role="switch" id="${id}" aria-checked="${on}" aria-label="${label}"></button>`;
-  const row = (title, sub, right, act) => `<${act ? `button data-act="${act}"` : "div"} class="item"><span class="meta"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ""}</span>${right || (act ? `<span class="chev">${GF.icon("chev")}</span>` : "")}</${act ? "button" : "div"}>`;
+  const toggle = (id, on, label, desc) => `<button class="toggle" role="switch" id="${id}" aria-checked="${on}" aria-label="${label}"${desc ? ` aria-describedby="${desc}"` : ""}></button>`;
+  const row = (title, sub, right, act, subId) => `<${act ? `button data-act="${act}"` : "div"} class="item"><span class="meta"><span class="t">${title}</span>${sub ? `<span class="s"${subId ? ` id="${subId}"` : ""}>${sub}</span>` : ""}</span>${right || (act ? `<span class="chev">${GF.icon("chev")}</span>` : "")}</${act ? "button" : "div"}>`;
 
   GF.screen("settings", {
     tab: "more",
@@ -14,8 +14,8 @@
       <h2 class="h2">Profile</h2><div class="card glass"><label class="field" style="margin:0"><span>Your name</span><input class="input" id="st-name" value="${esc(s.name)}" maxlength="30" autocomplete="given-name"></label></div>
       <h2 class="h2">Appearance</h2><div class="card glass"><div class="seg" role="group" aria-label="Theme">${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => `<button type="button" data-act="setTheme" data-v="${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div></div>
       <h2 class="h2">Preferences</h2><div class="list glass">
-        ${row("Haptics", "Small vibrations on taps, where supported", toggle("st-hap", s.haptics, "Haptics"))}
-        ${row("Hide balances by default", "Show ₹•••• until you tap the eye", toggle("st-hide", s.hideBalances, "Hide balances by default"))}
+        ${row("Haptics", "Small vibrations on taps, where supported", toggle("st-hap", s.haptics, "Haptics", "st-hap-desc"), undefined, "st-hap-desc")}
+        ${row("Hide balances by default", "Show ₹•••• until you tap the eye", toggle("st-hide", s.hideBalances, "Hide balances by default", "st-hide-desc"), undefined, "st-hide-desc")}
         ${row("Categories", GF.store.data.categories.length + " categories", "", "catManager")}
       </div>
       ${GF.hooks.settingsSections.map((f) => f()).join("")}

@@ -1107,3 +1107,95 @@ input.dr-input{cursor:pointer;padding-right:38px;
   :root[data-theme="dark"] .card.glass,:root[data-theme="dark"] .acard.glass,:root[data-theme="dark"] .list.glass,:root[data-theme="dark"] .daygroup,:root[data-theme="dark"] .hero.glass{background-color:var(--glass-card-solid)}
 }
 @media(prefers-reduced-motion:reduce){.card.glass,.acard.glass,.list.glass,.daygroup,.hero.glass{transition:none!important}}
+/* v7: fast money entry, top glass button group, layered glass search. Neutral frosted-white only. */
+/* Money-entry lag fix: the SVG displacement refraction on button pseudo-layers forced an expensive
+   filtered repaint on every keypad tap (spring scale + amount text change) inside the blurred sheet.
+   Inside the sheet the sheen gradient stays; only the displacement filter is dropped. The amount
+   display also leaves the live region (see sheet-add.js) and gets paint containment so a digit
+   change repaints only the amount, not the sheet backdrop. */
+.sheet button:before,.sheet button:after,.keypad button:before,.keypad button:after{filter:none!important}
+.amountbox{contain:paint}
+/* Top button group: one shared frosted pill body; items are plain buttons/links lying in the group's
+   glass (upstream GlassButtonGroup). No travelling lens: static body, press feedback only. */
+.glass-bgroup{display:inline-flex;align-items:center;gap:8px;flex:none}
+.glass-bgroup-body{display:inline-flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:var(--glass-2);-webkit-backdrop-filter:saturate(165%) blur(12px);backdrop-filter:saturate(165%) blur(12px);border:1px solid var(--edge);box-shadow:var(--shadow),inset 0 1px 0 var(--edge);transition:transform .18s ease}
+.glass-bgroup-body:focus-within{transform:scale(1.02)}
+.glass-bgroup-body:has(.glass-bgroup-item:hover){transform:scale(1.02)}
+.glass-bgroup-item{min-width:44px;height:44px;padding:0 11px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--text);text-decoration:none;flex:none;background:transparent;border:0;cursor:pointer}
+.glass-bgroup-plus{background:rgba(255,255,255,.45);border:1px solid var(--edge);box-shadow:var(--shadow),inset 0 1px 0 var(--edge);-webkit-backdrop-filter:saturate(165%) blur(12px);backdrop-filter:saturate(165%) blur(12px);transition:transform .18s ease}
+:root[data-theme=dark] .glass-bgroup-plus{background:rgba(255,255,255,.14)}
+.glass-bgroup-plus:hover{transform:scale(1.04)}
+.glass-bgroup-label{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;font-size:13px;font-weight:600;transition:max-width .22s ease,opacity .22s ease,margin .22s ease}
+@media(min-width:400px){.glass-bgroup-item:hover .glass-bgroup-label,.glass-bgroup-item:focus-visible .glass-bgroup-label,.glass-bgroup-item:active .glass-bgroup-label{max-width:78px;opacity:1;margin-left:6px}}
+.glass-bgroup-item svg{width:21px;height:21px}
+.glass-bgroup-item[aria-pressed="true"]{background-color:rgba(255,255,255,.88);color:#14161a;box-shadow:inset 0 1px 0 #fff,0 1px 4px rgba(20,22,26,.18)}
+:root[data-theme=dark] .glass-bgroup-item[aria-pressed="true"]{background-color:rgba(255,255,255,.22);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 4px rgba(0,0,0,.4)}
+.glass-bgroup-item:focus-visible{outline:2px solid #404040;outline-offset:2px}
+:root[data-theme=dark] .glass-bgroup-item:focus-visible{outline-color:#e5e5e5}
+.glass-bgroup-sep{width:1px;height:20px;background:currentColor;opacity:.18;margin:0 3px;flex:none}
+@media(max-width:380px){
+  /* Keep 44px targets at 360px by tightening only the group's own spacing (padding/gaps),
+     not the targets: the shared body and the stand-apart plus stay one compact row. */
+  .topbar{gap:6px}
+  .glass-bgroup{gap:4px}
+  .glass-bgroup-body{padding:2px;gap:1px}
+  .glass-bgroup-item{min-width:44px;height:44px;padding:0 6px}
+  .glass-bgroup-label{display:none}
+  .topbar h1{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar h1 .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* GlassSearch adaptation: droplets bud off the field end while empty+focused, melt back on typing;
+   results grow down in place. Transform/opacity only. */
+.gs-fieldwrap{position:relative}
+.gs-field{position:relative;display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 14px;border-radius:999px}
+.gs-field>svg{width:20px;height:20px;flex:none;color:var(--text2)}
+.gs-field input{flex:1;min-width:0;height:100%;background:none;border:0;outline:none;font-size:16px;color:var(--text);transition:padding-right .25s ease}
+.gs-field input[type=search]::-webkit-search-cancel-button{display:none}
+.gs-fieldwrap.drops-on input{padding-right:196px}
+.gs-ghost{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;font-size:16px;white-space:pre;color:transparent}
+.gs-ghost-suffix{color:var(--text2);background:rgba(28,30,36,.10);border-radius:5px;padding:1px 2px}
+:root[data-theme=dark] .gs-ghost-suffix{background:rgba(255,255,255,.16)}
+.gs-scope[hidden]{display:none}
+.gs-scope{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.75);border:1px solid var(--line2);border-radius:999px;padding:4px 4px 4px 10px;font-size:12px;font-weight:700;color:#202228;flex:none}
+:root[data-theme=dark] .gs-scope{background:rgba(255,255,255,.20);color:#fff;border-color:rgba(255,255,255,.35)}
+.gs-scope button{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:inherit;cursor:pointer;flex:none}
+.gs-scope button svg{width:12px;height:12px}
+.gs-clear{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:none;border:0;color:var(--text2);cursor:pointer;flex:none}
+.gs-clear svg{width:16px;height:16px}
+.gs-clear[hidden]{display:none}
+.gs-drops{position:absolute;right:8px;top:6px;display:flex;gap:8px;pointer-events:none}
+.gs-drop{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--glass-2);border:1px solid var(--edge);box-shadow:var(--shadow);color:var(--text);font-size:17px;opacity:0;transform:translateX(10px) scale(.6);transition:opacity .25s ease,transform .25s cubic-bezier(.34,1.4,.64,1);pointer-events:none;cursor:pointer}
+.gs-drop svg{width:18px;height:18px}
+.gs-drops.on .gs-drop{opacity:1;transform:none;pointer-events:auto}
+.gs-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.gs-sec{animation:gs-sec-in .22s ease both;margin-bottom:14px}
+.gs-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin:0 4px 6px}
+.gs-row{width:100%;text-align:left}
+.gs-hl{outline:2px solid rgba(28,30,36,.45);outline-offset:-2px}
+:root[data-theme=dark] .gs-hl{outline-color:rgba(255,255,255,.55)}
+@keyframes gs-sec-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.gs-sec{animation:none}.gs-drop{transition:none}.gs-field input{transition:none}.glass-bgroup-body,.glass-bgroup-label,.glass-bgroup-plus{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.gs-drop,.glass-bgroup-body,.glass-bgroup-plus{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* v7 switch refresh: neutral ON accent + focus ring (upstream blue overridden) */
+:root{--sw-accent:#2b2e33}
+:root[data-theme=dark]{--sw-accent:#dcdcdc}
+.toggle:focus-visible{outline-color:#404040}
+:root[data-theme=dark] .toggle:focus-visible{outline-color:#e5e5e5}
+
+/* ===== v7: GlassCard refresh — live-demo behaviour adapted statically =====
+   Upstream glass-card.tsx (<GlassCard live>) repaints its WebGL backdrop every frame and
+   bends it at the rim. In this app the backdrop behind finance cards only moves when the
+   page scrolls, which the platform backdrop-filter already handles natively, so v7 keeps
+   the rim/sheen/depth optics as a lighter static frost instead of a per-frame repaint —
+   per-frame repaint is exactly the lag class reported for money entry on Poco hardware.
+   No demo colours, moving colour rows, scrolling strips or example data ship. */
+.card.glass,.acard.glass,.list.glass,.hero.glass{
+  box-shadow:var(--glass-card-shadow),inset 0 1px 1px var(--glass-card-line),inset 0 -1px 1px rgba(0,0,0,.035),inset 1px 0 1px rgba(255,255,255,.14),inset -1px 0 1px rgba(255,255,255,.14);
+}
+@media(prefers-reduced-transparency:reduce){
+  .card.glass,.acard.glass,.list.glass,.hero.glass,.daygroup{background-color:var(--glass-card-solid);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .card.glass,.acard.glass,.list.glass,.hero.glass{transition:none!important;animation:none!important}
+}

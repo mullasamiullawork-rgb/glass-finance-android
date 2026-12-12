@@ -85,7 +85,7 @@ jobs:
         working-directory: android
         run: |
           export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
-          export GF_VERSION_NAME="6.12.${{ github.run_number }}-debug"
+          export GF_VERSION_NAME="7.0.${{ github.run_number }}-debug"
           echo "versionCode=$GF_VERSION_CODE versionName=$GF_VERSION_NAME"
           ./gradlew --no-daemon assembleDebug
 
@@ -106,7 +106,7 @@ jobs:
           grep -qi "SHA-256 digest: $EXPECTED" certs.txt || { echo "::error::APK is not signed with the fixed debug key ($EXPECTED). Updates would fail and users would lose data."; exit 1; }
           VC=$("$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
           echo "versionCode=$VC"
-          [ "$VC" -gt 30038 ] || { echo "::error::versionCode $VC must be newer than v6.11 (30038)"; exit 1; }
+          [ "$VC" -gt 30039 ] || { echo "::error::versionCode $VC must be newer than v6.12 (30039)"; exit 1; }
 
       - name: Upload test reports
         if: always()
@@ -134,5 +134,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Glass Finance 6.12 (latest debug build #${{ github.run_number }})" \
-            --notes "Glass Finance 6.12.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install over the existing app, keeping data. v6.12 tunes the frosted glass card material across the existing balance, income/expense/savings, bank accounts, investments, budget, goals, recent transaction and analytics surfaces with neutral translucent tints, soft reflections, subtle rims and layered shadows. It preserves v6.11 static tab selection (no moving lens), the income/expense slide-to-confirm, buttons, stored data and package. The upstream React/WebGL2 renderer cannot run unchanged in this app; the card material is adapted in CSS for the Capacitor WebView."
+            --title "Glass Finance 7.0 (latest debug build #${{ github.run_number }})" \
+            --notes "Glass Finance 7.0.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install over the existing app, keeping data. v7 fixes laggy money entry (in-place amount updates, no rebuild per keystroke), groups Settings, Search, Eye and Plus in one top glass button group (nested shared and stand-apart bodies, reveal labels where they fit, swell/grow press, a single plus entry point; the floating plus button is removed), adds layered glass search over Transactions, Accounts, Categories, Bills, Budgets and Goals (droplets, single-layer scope, best-match completion, late layers join in), refreshes switches to the label/description pattern with a neutral on-state, and refreshes the frosted glass cards on the finance surfaces. It preserves the slide-to-confirm, static neutral tabs with no moving lens, Settings/Bills no-blink updates, stored data and package. Upstream React/WebGL2 components (button group, search, switch, card) are faithfully adapted in CSS/JS for the Capacitor WebView, not run verbatim."

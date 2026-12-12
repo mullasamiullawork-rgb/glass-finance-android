@@ -5,7 +5,7 @@
   const AT = () => GF.native && GF.native.AutoTrack;
   const ago = (ms) => { if (!ms) return "Never"; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "Just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : D.short(D.iso(new Date(ms))) + ", " + D.time(D.isoDT(new Date(ms))); };
   const dot = (ok, warn) => `<span aria-hidden="true" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:${ok ? "var(--income)" : warn ? "var(--warning, #f59e0b)" : "var(--expense)"}"></span>`;
-  const toggle = (id, on, label) => `<button class="toggle" role="switch" id="${id}" aria-checked="${on}" aria-label="${label}"></button>`;
+  const toggle = (id, on, label, desc) => `<button class="toggle" role="switch" id="${id}" aria-checked="${on}" aria-label="${label}"${desc ? ` aria-describedby="${desc}"` : ""}></button>`;
   const vBadge = (v) => `<span class="badge ${v === "BANK_VERIFIED" ? "ok" : v === "CONFIRMED" ? "ok" : "warning"}">${v === "BANK_VERIFIED" ? "✓✓ Bank-verified" : v === "CONFIRMED" ? "✓ Confirmed" : "◔ Provisional"}</span>`;
 
   GF.hooks.moreItems.unshift(["auto", "⚡", "Automatic Tracking", "UPI and bank alerts, recorded for you"], ["autotx", "🧾", "Automatic Transactions", "Everything detected, with sources"]);
@@ -39,7 +39,7 @@
       </div>
       <h2 class="h2">Payment apps</h2><div class="list glass">${upi.map((a) => `<div class="item"><span class="meta"><span class="t">${esc(a.name)}</span><span class="s">${a.installed ? "Installed" : "Not installed"}${a.enabled ? " · Tracked" : " · Off"}</span></span>${toggle("app-" + a.packageName.replace(/\W/g, "_"), a.enabled, "Track " + a.name)}</div>`).join("")}</div>
       <h2 class="h2">Bank alerts</h2><div class="list glass">
-        <div class="item"><span class="meta"><span class="t">Read bank SMS alerts from notifications</span><span class="s">Debit/credit alerts only. OTPs, promotions and personal messages are discarded unread. No SMS permission is used.</span></span>${toggle("at-sms", s.trackBankSms, "Bank SMS alerts")}</div>
+        <div class="item"><span class="meta"><span class="t">Read bank SMS alerts from notifications</span><span class="s" id="at-sms-desc">Debit/credit alerts only. OTPs, promotions and personal messages are discarded unread. No SMS permission is used.</span></span>${toggle("at-sms", s.trackBankSms, "Bank SMS alerts", "at-sms-desc")}</div>
         ${sms.filter((a) => a.installed).map((a) => `<div class="item"><span class="meta"><span class="t">${esc(a.name)}</span><span class="s">${a.enabled ? "Watched for bank alerts" : "Off"}</span></span>${toggle("app-" + a.packageName.replace(/\W/g, "_"), a.enabled, "Watch " + a.name)}</div>`).join("")}
         <div class="item"><span class="meta"><span class="t">Banks seen in alerts</span><span class="s">${banks.length ? esc(banks.join(", ")) : "None yet"}</span></span></div>
       </div>
@@ -48,8 +48,8 @@
         <button class="item" data-act="aaInfo"><span class="meta"><span class="t">Account Aggregator sync</span><span class="s">Not connected · needs an RBI-registered FIU partner</span></span><span class="chev">${GF.icon("chev")}</span></button>
       </div>
       <h2 class="h2">Settings</h2><div class="list glass">
-        <div class="item"><span class="meta"><span class="t">Automatic tracking</span><span class="s">Record verified successful payments without asking</span></span>${toggle("at-on", s.enabled, "Automatic tracking")}</div>
-        <div class="item"><span class="meta"><span class="t">Automatic categories</span><span class="s">Tea shop → Food, petrol → Transport… Your corrections are remembered.</span></span>${toggle("at-cat", s.autoCategorize, "Automatic categories")}</div>
+        <div class="item"><span class="meta"><span class="t">Automatic tracking</span><span class="s" id="at-on-desc">Record verified successful payments without asking</span></span>${toggle("at-on", s.enabled, "Automatic tracking", "at-on-desc")}</div>
+        <div class="item"><span class="meta"><span class="t">Automatic categories</span><span class="s" id="at-cat-desc">Tea shop → Food, petrol → Transport… Your corrections are remembered.</span></span>${toggle("at-cat", s.autoCategorize, "Automatic categories", "at-cat-desc")}</div>
         <button class="item" data-act="autoAccount"><span class="meta"><span class="t">Default account for UPI</span><span class="s">${esc((GF.acc(GF.store.data.settings.autoAccountId) || {}).name || "Auto: first bank account")} · accounts with matching last 4 digits are used first</span></span><span class="chev">${GF.icon("chev")}</span></button>
         <button class="item" data-act="upiPay"><span class="meta"><span class="t">Pay with UPI from Finance Tracker</span><span class="s">Opens your UPI app; the result is recorded as pending until confirmed</span></span><span class="chev">${GF.icon("chev")}</span></button>
         <button class="item" data-act="autoDiag"><span class="meta"><span class="t">Detection diagnostics</span><span class="s">Recent outcomes and a format tester</span></span><span class="chev">${GF.icon("chev")}</span></button>

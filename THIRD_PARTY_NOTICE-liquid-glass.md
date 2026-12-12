@@ -97,3 +97,37 @@ SOFTWARE.
 ## v6.12 GlassCard adaptation
 
 The existing finance summary surfaces received a CSS adaptation of the upstream `glass-card.tsx` material: its 28px shape, light/dark tints, light frost, neutral sheen and depth. The original renderer relies on React and the shared WebGL2 glass engine; this app uses a static Capacitor-compatible CSS surface instead. The neutral tint and low blur are tuned for readability and scrolling on Android. The source component is not included verbatim.
+
+
+## v7 adaptations (button group, search, switch, card refresh)
+
+All four upstream MIT components from github.com/bilalgursen/liquid-glass were inspected at
+their source files and faithfully adapted to this vanilla Capacitor app; none runs verbatim
+because the upstream renderer needs React and WebGL2 snapshots.
+
+- `glass-button-group.tsx` (plus its demo): the Home top group reproduces the nested
+  structure — an outer group that only spaces items, an inner shared glass body holding
+  Settings/Search/Eye, and Plus standing apart in clearer material — with reveal labels
+  beside the icon (only where the viewport fits them; icon-only with aria-labels otherwise),
+  body swell on focus/hover and the existing spring press. The demo's GlassMenu "More"
+  trigger is not reused (there is no such action in the top bar), and the upstream blue
+  focus ring was replaced with the neutral palette. The floating plus button was removed
+  so Plus in the group is the single add entry point.
+- `glass-search.tsx` (plus its demo): layered search with per-layer items/search, droplet
+  budding on an empty focused field, melt-back and grow-down results on typing,
+  droplet/chip single-layer scoping, best-match completion (Tab / ArrowRight at end),
+  Escape/Backspace scope clearing, arrow-key highlight with Enter, and late slow-layer
+  results joining via a monotonic sequence guard so stale paints are discarded. Layers map
+  only to real app data (Transactions, Accounts, Categories, Bills, Budgets, Goals); the
+  demo's example data does not ship. The placeholder marquee and arrive animation were
+  omitted for phone performance. Field height adapted 48px -> 52px to meet tap targets.
+- `controls/Switch.tsx` (plus its demo): existing CSS switch aligned to the controlled
+  label/description/checked pattern — descriptions (only where the app already has accurate
+  help copy) are associated with `aria-describedby`. Stored keys, defaults and in-place
+  handlers are unchanged. The upstream blue ON accent and focus ring were overridden with
+  neutral values. The demo's "Notifications / Banners and sounds" copy does not ship.
+- `glass-card.tsx` (plus its `<GlassCard live>` demo): the v6.12 static frosted material is
+  refreshed (rim inset highlights, sheen, depth) on the named finance surfaces. The demo's
+  per-frame `live` repaint, moving colour rows, colour pills, marquee and weather/calendar
+  demo cards do not ship — scrolling frost is handled by the platform backdrop-filter, and
+  a per-frame repaint would reintroduce money-entry-class lag on low-end phones.
