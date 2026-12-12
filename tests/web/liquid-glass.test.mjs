@@ -75,3 +75,19 @@ test("v6.1 keeps the travelling bottom-nav pill working and unchanged", () => {
   assert.match(css, /\.tabbar a\[aria-current=page\]\{background:transparent/);
   assert.match(css, /\.tab-pill\{/);
 });
+
+test("v6.2 GlassActionButton + GlassDateReel: source geometry/timings adapted in glass.js", () => {
+  const glass = readFileSync("web/src/glass.js", "utf8");
+  assert.match(css, /v6\.2: GlassActionButton \+ GlassDateReel/);
+  assert.match(css, /\.ga-drop\{/); // action droplet
+  assert.match(css, /\.dr-wheel\{[^}]*height:180px/); // 5 visible drum rows
+  assert.match(css, /\.dr-band\{/); // one band across the wheels
+  assert.match(glass, /ROW: 36/);
+  assert.match(glass, /DRAG_PX: 42/);
+  assert.match(glass, /FRICTION: 3/);
+  assert.match(glass, /omega: 17\.5, zeta: 1\.04/);
+  assert.match(glass, /WHEEL_PX: 60/);
+  assert.match(glass, /openDateReel/);
+  assert.match(glass, /glassAction/);
+  assert.doesNotMatch(glass, /import\s|require\(|WebGL2RenderingContext|createElement\(\"canvas\"/);
+});

@@ -4,6 +4,7 @@
   "calc.js",
   "seed.js",
   "ui.js",
+  "glass.js",
   "screens-home.js",
   "screens-tx.js",
   "sheet-add.js",

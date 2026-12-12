@@ -1,0 +1,51 @@
+# Third-party notices
+
+## Liquid Glass components (MIT) — adapted, not copied verbatim
+
+Glass Finance v6.0/v6.1/v6.2 recreates the material and interaction behaviour of the
+open-source project **liquid-glass** by Bilal Abdullah Gürşen:
+https://github.com/bilalgursen/liquid-glass
+
+This app is a vanilla-JS Capacitor WebView app. The upstream kit is React 19 +
+Tailwind + a WebGL2 shader engine (`@ui-sdk/react` / `@ui-sdk/core`), which cannot
+run verbatim inside this WebView, so the following are reimplemented in CSS/JS from
+the upstream component sources, keeping their geometry, timings and behaviour
+constants:
+
+- `glass-button.tsx` / `glass-layer.tsx` — clear-glass fallback material, sizes,
+  `#3291FF` focus ring, disabled opacity, hover swell / press-grow / hold-and-pull.
+- `glass-action-button.tsx` — the arrow droplet that melts into the body while an
+  action is pending and after success (spinner, then a drawn check), splits off
+  again with an error label until the next press, and locks re-entry while pending.
+- `glass-date-reel.tsx` — the drum date/time reel: 36px rows at 20° per row
+  (radius 3.36 rows, `cos^1.5` fade), 42px of drag per row, `e^-3t` flick glide,
+  settle spring omega 17.5 / zeta 1.04, rubber-band overscroll (limit 3 rows,
+  resistance 0.5), 60px wheel delta per row.
+
+No upstream source files are copied into this repository; the adaptations live in
+`web/src/styles.css` (v6.0–v6.2 sections), `web/src/app.js` (pointer specular and
+hold-and-pull) and `web/src/glass.js` (action button + date reel).
+
+Full MIT license text:
+
+MIT License
+
+Copyright (c) 2026 Bilal Abdullah Gürşen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
