@@ -66,11 +66,22 @@
   });
   GF.acts.txClear = () => { const s = GF.txState.sort; GF.txState = { ...blank(), sort: s }; GF.render(); };
 
-  GF.acts.txSort = () => GF.sheet({
-    title: "Sort by",
-    body: `<div class="list" style="background:var(--glass-3)">${Object.entries(SORTS).map(([k, v]) => `<button class="item" data-sort="${k}" aria-pressed="${GF.txState.sort === k}"><span class="meta"><span class="t">${v}</span></span>${GF.txState.sort === k ? "✓" : ""}</button>`).join("")}</div>`,
-    mount(el) { $$("[data-sort]", el).forEach((b) => (b.onclick = () => { GF.txState.sort = b.dataset.sort; GF.closeSheet(); GF.refreshTxList(); })); },
-  });
+  GF.acts.txSort = (el) => {
+    if (GF.glassMenu && el) {
+      GF.glassMenu(el, [
+        { type: "group", label: "Sort by", items: Object.entries(SORTS).map(([k, v]) => ({
+          type: "radio", group: "tx-sort", value: k, label: v, checked: GF.txState.sort === k,
+          onValueChange: (val) => { GF.txState.sort = val; el.setAttribute("aria-label", "Sort: " + SORTS[val]); GF.refreshTxList(); },
+        })) },
+      ], { label: "Sort transactions", align: "end" });
+      return;
+    }
+    GF.sheet({
+      title: "Sort by",
+      body: `<div class="list" style="background:var(--glass-3)">${Object.entries(SORTS).map(([k, v]) => `<button class="item" data-sort="${k}" aria-pressed="${GF.txState.sort === k}"><span class="meta"><span class="t">${v}</span></span>${GF.txState.sort === k ? "✓" : ""}</button>`).join("")}</div>`,
+      mount(el) { $$("[data-sort]", el).forEach((b) => (b.onclick = () => { GF.txState.sort = b.dataset.sort; GF.closeSheet(); GF.refreshTxList(); })); },
+    });
+  };
 
   const chipSet = (name, items, sel) => `<div class="chips" data-group="${name}">${items.map(([v, l]) => `<button class="chip" data-v="${esc(v)}" aria-pressed="${sel.includes(v)}">${l}</button>`).join("")}</div>`;
   GF.acts.txFilter = () => {

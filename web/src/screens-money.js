@@ -13,7 +13,7 @@
       const d = GF.store.data, b = C.balances(d);
       const act = d.accounts.filter((a) => !a.archived), arch = d.accounts.filter((a) => a.archived);
       const assets = act.filter((a) => b[a.id] > 0).reduce((s, a) => s + b[a.id], 0), debts = act.filter((a) => b[a.id] < 0).reduce((s, a) => s + b[a.id], 0);
-      return `${GF.topbar("Accounts", { back: true, right: `<button class="iconbtn glass" data-act="accountEdit" aria-label="Add account">${GF.icon("plus")}</button>` })}
+      return `${GF.topbar("Accounts", { back: true, right: `<button class="btn sm" data-act="accountsManage"><span>Manage</span></button><button class="iconbtn glass" data-act="accountEdit" aria-label="Add account">${GF.icon("plus")}</button>` })}
       <section class="hero glass"><div class="lbl">Total across ${act.length} account${act.length === 1 ? "" : "s"}</div><div class="big amt">${GF.fmt(C.totalBalance(d))}</div>
       <div class="grid2"><div class="kpi"><span>You have</span><b class="amt">${GF.fmt(assets)}</b></div><div class="kpi"><span>You owe</span><b class="amt exp">${GF.fmt(-debts)}</b></div></div></section>
       <h2 class="h2">Active</h2>${act.length ? `<div class="list glass">${act.map((a) => accItem(a, b[a.id])).join("")}</div>` : `<div class="empty glass card"><p>No accounts yet.</p><button class="btn primary" data-act="accountEdit">Add account</button></div>`}
@@ -31,7 +31,7 @@
       const txs = d.transactions.filter((t) => t.accountId === id || t.toAccountId === id).sort((x, y) => (x.dateTime < y.dateTime ? 1 : -1));
       let inn = 0, out = 0;
       txs.forEach((t) => { if (t.type === "income" || (t.type === "transfer" && t.toAccountId === id)) inn += t.amount; else out += t.amount; });
-      return `${GF.topbar(a.name, { back: true, sub: GF.ACCOUNT_TYPES[a.type] || "", right: `<button class="iconbtn glass" data-act="accountEdit" data-id="${a.id}" aria-label="Edit account">${GF.icon("edit")}</button>` })}
+      return `${GF.topbar(a.name, { back: true, sub: GF.ACCOUNT_TYPES[a.type] || "", right: `<button class="iconbtn glass" data-act="accountMenu" data-id="${a.id}" aria-label="Account actions">${GF.icon("more")}</button>` })}
       <section class="hero glass"><div class="lbl">Balance${a.archived ? " · Archived" : ""}</div><div class="big amt ${bal < 0 ? "exp" : ""}">${GF.fmt(bal)}</div>
       <div class="kpis"><div class="kpi"><span>Opening</span><b class="amt">${GF.fmt(a.opening || 0)}</b></div><div class="kpi"><span>↑ Money in</span><b class="amt inc">+${GF.fmt(inn)}</b></div><div class="kpi"><span>↓ Money out</span><b class="amt exp">−${GF.fmt(out)}</b></div></div></section>
       <div class="list glass" style="margin-bottom:12px">
@@ -44,6 +44,30 @@
       ${txs.length ? `<div class="list glass">${txs.slice(0, 300).map((t) => GF.txRow(t, { accountId: id, showDate: true })).join("")}</div>` : `<div class="empty glass card"><p>No transactions in this account yet.</p></div>`}`;
     },
   });
+
+  GF.acts.accountsManage = (el) => {
+    if (!GF.glassMenu || !el) return;
+    const s = GF.store.data.settings;
+    let viewDirty = false;
+    GF.glassMenu(el, [
+      { type: "item", label: "Add account", icon: "plus", onSelect: () => GF.acts.accountEdit({ dataset: {} }) },
+      { type: "separator" },
+      { type: "group", label: "View", items: [
+        { type: "checkbox", label: "Hide balances", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }); GF.hidden = on; viewDirty = true; } },
+      ] },
+      { type: "separator" },
+      { type: "group", label: "Theme", items: ["system", "light", "dark"].map((v) => ({
+        type: "radio", group: "theme", value: v, label: v[0].toUpperCase() + v.slice(1), checked: s.theme === v,
+        onValueChange: (val) => { GF.store.setSettings({ theme: val }); GF.applyTheme(); },
+      })) },
+      { type: "separator" },
+      { type: "sub", label: "Export & backup", items: [
+        { type: "item", label: "Export transactions…", onSelect: () => GF.acts.exportSheet() },
+        { type: "item", label: "Back up (JSON)", onSelect: () => GF.acts.backup() },
+        { type: "item", label: "Restore from backup…", onSelect: () => GF.acts.restore() },
+      ] },
+    ], { label: "Accounts", align: "end", onClose: () => { if (viewDirty) GF.render(); } });
+  };
 
   GF.acts.accountEdit = (el) => {
     const ex = el.dataset.id ? GF.acc(el.dataset.id) : null;
@@ -83,6 +107,19 @@
         $("#ab-s", sh).onclick = () => { const v = $("#ab-v", sh).value.trim(); if (!v || isNaN(parseFloat(v.replace(/,/g, "")))) return GF.toast("Enter a number"); a.actualBalance = GF.toPaise(v.replace(/,/g, "")); a.actualBalanceAt = new Date().toISOString(); GF.closeAll(() => GF.store.upsert("accounts", a)); };
         const c = $("#ab-c", sh); if (c) c.onclick = () => { a.actualBalance = null; GF.closeAll(() => GF.store.upsert("accounts", a)); };
       } });
+  };
+  GF.acts.accountMenu = (el) => {
+    if (!GF.glassMenu || !el) return GF.acts.accountEdit(el);
+    const a = GF.acc(el.dataset.id); if (!a) return;
+    const id = a.id;
+    GF.glassMenu(el, [
+      { type: "item", label: "Edit account", icon: "edit", onSelect: () => GF.acts.accountEdit({ dataset: { id } }) },
+      { type: "item", label: "Actual bank balance", onSelect: () => GF.acts.accountActual({ dataset: { id } }) },
+      { type: "separator" },
+      { type: "item", label: a.archived ? "Unarchive account" : "Archive account", onSelect: () => GF.acts.accountArchive({ dataset: { id } }) },
+      { type: "separator" },
+      { type: "item", label: "Delete account", danger: true, icon: "trash", onSelect: () => GF.acts.accountDelete({ dataset: { id } }) },
+    ], { label: "Account actions", align: "end" });
   };
   GF.acts.accountArchive = (el) => { const a = GF.acc(el.dataset.id); a.archived = !a.archived; GF.store.upsert("accounts", a); GF.toast(a.archived ? "Archived — hidden from totals" : "Unarchived"); };
   GF.acts.accountDelete = async (el) => {

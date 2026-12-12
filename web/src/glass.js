@@ -513,7 +513,417 @@
     }
   });
 
-  function enhance(root) { mountDateReels(root || document); }
+  /* ---------- Glass Menu + Glass Switch (v6.5, adapted from bilalgursen/liquid-glass MIT) ----------
+     GlassMenu: the trigger's glass pours into the menu (direction-aware FLIP from the trigger
+     rect, above/below/beside) and flows back into the trigger on close; submenus beside their
+     row, checkbox/radio/group items, full keyboard (arrows/Home/End/Escape/typeahead/Enter/
+     Space), outside-tap dismissal. Switch: source-derived track/knob scaled to a 28px track,
+     pointer drag with the upstream flick rule (0.11 px/ms over 80ms) and lensScale 1.55 swell
+     while pressed/dragging/travelling; existing handlers keep saving exactly as before. */
+  const GM = { SIDE_OFFSET: 8, SUB_SIDE_OFFSET: 8, SUB_ALIGN_OFFSET: -6, RADIUS: 24, MIN_WIDTH: 176, OPEN_MS: 450, CLOSE_MS: 300 };
+  const GM_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const GM_CHEV = svgIcon('<path d="M9 6l6 6-6 6"/>', "gm-chev-ic");
+  let activeGlassMenu = null;
+
+  function glassMenu(trigger, items, opts) {
+    opts = opts || {};
+    if (!trigger || !trigger.isConnected) return null;
+    if (activeGlassMenu && activeGlassMenu.trigger === trigger) {
+      const api0 = activeGlassMenu;
+      if (api0._closing) { api0._cancelClose(); return api0; }
+      api0.close(); return null;
+    }
+    if (activeGlassMenu) activeGlassMenu.close({ instant: true, focusTrigger: false });
+
+    const root = document.createElement("div");
+    root.className = "glass-menu";
+    root.setAttribute("role", "menu");
+    root.setAttribute("aria-label", opts.label || "Menu");
+    const itemsWrap = document.createElement("div");
+    itemsWrap.className = "gm-items";
+    root.appendChild(itemsWrap);
+    const mainLevel = { root, rows: [], isSub: false };
+    let sub = null; // {row, level, root}
+    let subHoverTimer = null; // hover-intent delay before a submenu closes
+    let closing = false, closeTimer = null, openTimer = null, placed = false, cleaned = false;
+
+    const enabledRows = (level) => level.rows.filter((r) => !r.item.disabled);
+    function highlight(row) {
+      [mainLevel, sub && sub.level].forEach((lv) => { if (lv) lv.rows.forEach((r) => { r.el.classList.remove("gm-highlight"); r.el.removeAttribute("data-highlighted"); }); });
+      if (row) { row.el.classList.add("gm-highlight"); row.el.setAttribute("data-highlighted", "true"); }
+    }
+    function focusRow(row, o) {
+      if (!row) return;
+      o = o || {};
+      if (o.suppressSub) row.el._gmSuppressSub = true;
+      try { row.el.focus({ preventScroll: true }); } catch (e) { try { row.el.focus(); } catch (e2) {} }
+      highlight(row);
+    }
+    function firstRow(level) { const r = enabledRows(level); return r[0] || null; }
+    function cancelSubHover() { if (subHoverTimer) { clearTimeout(subHoverTimer); subHoverTimer = null; } }
+    function scheduleSubClose() {
+      cancelSubHover();
+      subHoverTimer = setTimeout(() => { subHoverTimer = null; closeSubmenu(false); }, 300);
+    }
+    function closeSubmenu(focusParent) {
+      cancelSubHover();
+      if (!sub) return;
+      const s = sub; sub = null;
+      s.row.el.setAttribute("aria-expanded", "false");
+      s.row.el.classList.remove("gm-highlight");
+      const sroot = s.root;
+      if (reducedMotion()) sroot.remove();
+      else { sroot.dataset.state = "closing"; sroot.style.pointerEvents = "none"; setTimeout(() => sroot.remove(), 100); }
+      if (focusParent) focusRow(s.row, { suppressSub: true });
+    }
+    function positionSubmenu(row, sroot, level) {
+      const w = sroot.offsetWidth || 200, h = sroot.offsetHeight || (level.rows.length * 44 + 12);
+      const vw = window.innerWidth || 412, vh = window.innerHeight || 915;
+      const rr = row.el.getBoundingClientRect();
+      let left = rr.right + GM.SUB_SIDE_OFFSET, side = "right";
+      if (left + w > vw - 8) { left = rr.left - w - GM.SUB_SIDE_OFFSET; side = "left"; }
+      let top = rr.top + GM.SUB_ALIGN_OFFSET;
+      left = clamp(left, 8, Math.max(8, vw - w - 8));
+      top = clamp(top, 8, Math.max(8, vh - h - 8));
+      sroot.style.left = left + "px"; sroot.style.top = top + "px";
+      sroot.dataset.side = side;
+    }
+    function openSubmenu(row, o) {
+      o = o || {};
+      if (sub && sub.row === row) { if (o.focus) focusRow(firstRow(sub.level)); return sub; }
+      closeSubmenu(false);
+      if (!row.item.items || !row.item.items.length) return null;
+      const sroot = document.createElement("div");
+      sroot.className = "glass-menu glass-submenu";
+      sroot.setAttribute("role", "menu");
+      sroot.setAttribute("aria-label", row.item.label || "Submenu");
+      const swrap = document.createElement("div"); swrap.className = "gm-items"; sroot.appendChild(swrap);
+      const level = { root: sroot, rows: [], isSub: true, parentRow: row };
+      buildItems(swrap, row.item.items, level);
+      document.body.appendChild(sroot);
+      positionSubmenu(row, sroot, level);
+      row.el.setAttribute("aria-expanded", "true");
+      sub = { row, level, root: sroot };
+      if (o.focus) focusRow(firstRow(level));
+      return sub;
+    }
+    function activateRow(row) {
+      const item = row.item;
+      if (!item || item.disabled) return;
+      focusRow(row);
+      GF.haptic && GF.haptic(6);
+      if (item.type === "sub") { openSubmenu(row, { focus: true }); return; }
+      if (item.type === "checkbox") {
+        item.checked = !item.checked;
+        row.el.setAttribute("aria-checked", String(!!item.checked));
+        const ind = row.el.querySelector(".gm-ind"); if (ind) ind.style.visibility = item.checked ? "visible" : "hidden";
+        if (item.onCheckedChange) item.onCheckedChange(!!item.checked, item);
+        if (item.onSelect) item.onSelect(!!item.checked, item);
+        if (item.closeOnSelect) closeMenu();
+        return;
+      }
+      if (item.type === "radio") {
+        row.level.rows.forEach((r) => {
+          if (r.item.type === "radio" && r.item.group === item.group) {
+            const on = r === row;
+            r.item.checked = on;
+            r.el.setAttribute("aria-checked", String(on));
+            const ind = r.el.querySelector(".gm-ind"); if (ind) ind.style.visibility = on ? "visible" : "hidden";
+          }
+        });
+        if (item.onValueChange) item.onValueChange(item.value, item);
+        if (item.onSelect) item.onSelect(item);
+        closeMenu();
+        return;
+      }
+      if (item.onSelect) item.onSelect(item);
+      if (!item.keepOpen) closeMenu();
+    }
+    function buildItems(parent, list, level) {
+      (list || []).forEach((item) => {
+        if (!item) return;
+        if (item.type === "separator" || item.separator) {
+          const sep = document.createElement("div"); sep.className = "gm-sep"; sep.setAttribute("role", "separator"); parent.appendChild(sep); return;
+        }
+        if (item.type === "label") {
+          const lab = document.createElement("div"); lab.className = "gm-label"; lab.textContent = item.label || ""; parent.appendChild(lab); return;
+        }
+        if (item.type === "group") {
+          const g = document.createElement("div"); g.setAttribute("role", "group"); if (item.label) g.setAttribute("aria-label", item.label);
+          if (item.label) { const lab = document.createElement("div"); lab.className = "gm-label"; lab.textContent = item.label; g.appendChild(lab); }
+          parent.appendChild(g); buildItems(g, item.items, level); return;
+        }
+        const b = document.createElement("button");
+        b.type = "button"; b.tabIndex = -1;
+        b.className = "gm-row" + (item.danger ? " gm-danger" : "");
+        if (item.type === "checkbox") { b.setAttribute("role", "menuitemcheckbox"); b.setAttribute("aria-checked", String(!!item.checked)); }
+        else if (item.type === "radio") { b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(!!item.checked)); }
+        else b.setAttribute("role", "menuitem");
+        if (item.type === "sub") { b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); }
+        if (item.disabled) b.setAttribute("aria-disabled", "true");
+        if (item.icon && typeof item.icon === "string" && item.icon.indexOf("<") >= 0) { const s = document.createElement("span"); s.innerHTML = item.icon; s.setAttribute("aria-hidden", "true"); b.appendChild(s); }
+        else if (item.icon && GF.icon) { const s = document.createElement("span"); s.innerHTML = GF.icon(item.icon); s.setAttribute("aria-hidden", "true"); b.appendChild(s); }
+        const lab = document.createElement("span"); lab.textContent = item.label || ""; b.appendChild(lab);
+        if (item.type === "checkbox") { const ind = document.createElement("span"); ind.className = "gm-ind"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = GM_CHECK; ind.style.visibility = item.checked ? "visible" : "hidden"; b.appendChild(ind); }
+        if (item.type === "radio") { const ind = document.createElement("span"); ind.className = "gm-ind"; ind.setAttribute("aria-hidden", "true"); ind.innerHTML = '<span class="gm-dot"></span>'; ind.style.visibility = item.checked ? "visible" : "hidden"; b.appendChild(ind); }
+        if (item.shortcut) { const sc = document.createElement("span"); sc.className = "gm-shortcut"; sc.textContent = item.shortcut; b.appendChild(sc); }
+        if (item.type === "sub") { const ch = document.createElement("span"); ch.className = "gm-chev"; ch.setAttribute("aria-hidden", "true"); ch.innerHTML = GM_CHEV; b.appendChild(ch); }
+        parent.appendChild(b);
+        const row = { el: b, item, level };
+        level.rows.push(row);
+        b.addEventListener("click", () => activateRow(row));
+        b.addEventListener("pointerenter", (e) => {
+          highlight(row);
+          if (item.type === "sub") openSubmenu(row, { focus: false }); // cancels any pending close
+          else if (level.isSub) cancelSubHover(); // pointer reached the submenu: keep it open
+          else if (sub) scheduleSubClose(); // crossing other rows on the way: give the pointer 300ms
+        });
+        b.addEventListener("focus", () => { highlight(row); if (item.type === "sub" && !b._gmSuppressSub) openSubmenu(row, { focus: false }); b._gmSuppressSub = false; });
+        b.addEventListener("blur", () => { b.classList.remove("gm-highlight"); b.removeAttribute("data-highlighted"); });
+      });
+    }
+    function place() {
+      const tr = trigger.getBoundingClientRect();
+      const w = root.offsetWidth || GM.MIN_WIDTH;
+      const h = root.offsetHeight || (mainLevel.rows.length * 44 + 12);
+      const vw = window.innerWidth || document.documentElement.clientWidth || 412;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 915;
+      let above = opts.side === "top";
+      let top;
+      if (above) { top = tr.top - GM.SIDE_OFFSET - h; if (top < 8) { above = false; top = tr.bottom + GM.SIDE_OFFSET; } }
+      else { top = tr.bottom + GM.SIDE_OFFSET; if (top + h > vh - 8 && tr.top - GM.SIDE_OFFSET - h >= 8) { above = true; top = tr.top - GM.SIDE_OFFSET - h; } }
+      const align = opts.align || "start";
+      let left = align === "end" ? tr.right - w : align === "center" ? tr.left + (tr.width - w) / 2 : tr.left;
+      left = clamp(left, 8, Math.max(8, vw - w - 8));
+      top = clamp(top, 8, Math.max(8, vh - h - 8));
+      root.style.left = left + "px"; root.style.top = top + "px";
+      if (h > vh - 16) root.style.maxHeight = (vh - 16) + "px";
+      root.dataset.side = above ? "above" : "below"; root.dataset.align = align;
+      if (!placed && !reducedMotion()) {
+        const tw = tr.width || 44, th = tr.height || 44;
+        const cxT = tr.left + tw / 2, cyT = tr.top + th / 2;
+        const sx = clamp(tw / Math.max(1, w), 0.08, 1), sy = clamp(th / Math.max(1, h), 0.08, 1);
+        root.style.setProperty("--gm-ox", (cxT - left) + "px");
+        root.style.setProperty("--gm-oy", (cyT - top) + "px");
+        root.style.setProperty("--gm-dx", (-sx * ((left + w / 2) - cxT)) + "px");
+        root.style.setProperty("--gm-dy", (-sy * ((top + h / 2) - cyT)) + "px");
+        root.style.setProperty("--gm-sx", String(sx));
+        root.style.setProperty("--gm-sy", String(sy));
+        let rad = 24; try { rad = parseFloat(getComputedStyle(trigger).borderTopLeftRadius) || 24; } catch (e) {}
+        root.style.setProperty("--gm-r0", Math.min(Math.max(rad, GM.RADIUS), 64) + "px");
+      }
+      placed = true;
+    }
+    function cleanup(focusTrigger) {
+      if (cleaned) return; cleaned = true;
+      clearTimeout(closeTimer); clearTimeout(openTimer);
+      closeSubmenu(false);
+      if (sub) { sub.root.remove(); sub = null; }
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("scroll", onScrollResize, true);
+      window.removeEventListener("resize", onScrollResize);
+      window.removeEventListener("hashchange", onHash);
+      root.remove();
+      trigger.removeAttribute("aria-expanded");
+      trigger.removeAttribute("aria-haspopup");
+      trigger.classList.remove("gm-open");
+      if (activeGlassMenu === api) activeGlassMenu = null;
+      if (opts.onClose) try { opts.onClose(); } catch (e) {}
+      if (focusTrigger && trigger.isConnected) { try { trigger.focus({ preventScroll: true }); } catch (e) { try { trigger.focus(); } catch (e2) {} } }
+    }
+    function closeMenu(o) {
+      if (cleaned || closing) return;
+      o = o || {};
+      const focusTrigger = o.focusTrigger !== false;
+      if (o.instant || reducedMotion() || !trigger.isConnected) { cleanup(focusTrigger); return; }
+      closing = true; api._closing = true;
+      closeSubmenu(false);
+      root.dataset.state = "closing";
+      root.style.pointerEvents = "none";
+      closeTimer = setTimeout(() => cleanup(focusTrigger), GM.CLOSE_MS);
+    }
+    function onPointerDown(e) {
+      if (cleaned || closing) return;
+      const t = e.target;
+      if (t === trigger || (trigger.contains && trigger.contains(t)) || root.contains(t) || (sub && sub.root.contains(t))) return;
+      closeMenu({ focusTrigger: true });
+    }
+    function onScrollResize() {
+      if (cleaned || closing) return;
+      place();
+      if (sub) positionSubmenu(sub.row, sub.root, sub.level);
+    }
+    function onHash() { closeMenu({ instant: true, focusTrigger: false }); }
+    function onKeyDown(e) {
+      if (cleaned) return;
+      const inMenu = root.contains(e.target) || (sub && sub.root.contains(e.target));
+      if (e.key === "Escape") {
+        if (!inMenu && document.activeElement !== trigger && !(document.activeElement && root.contains(document.activeElement))) return;
+        e.preventDefault();
+        if (sub) closeSubmenu(true); else closeMenu({ focusTrigger: true });
+        return;
+      }
+      if (closing || !inMenu) return;
+      const rowEl = e.target.closest ? e.target.closest(".gm-row") : null;
+      const row = rowEl ? [...mainLevel.rows, ...(sub ? sub.level.rows : [])].find((r) => r.el === rowEl) : null;
+      if (!row) return;
+      const level = row.level, rows = enabledRows(level), idx = rows.indexOf(row);
+      const move = (n) => { if (rows.length) focusRow(rows[((n % rows.length) + rows.length) % rows.length]); };
+      if (e.key === "ArrowDown") { e.preventDefault(); move(idx + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); move(idx - 1); }
+      else if (e.key === "Home") { e.preventDefault(); move(0); }
+      else if (e.key === "End") { e.preventDefault(); move(rows.length - 1); }
+      else if (e.key === "ArrowRight") { if (row.item.type === "sub") { e.preventDefault(); openSubmenu(row, { focus: true }); } }
+      else if (e.key === "ArrowLeft") { if (level.isSub) { e.preventDefault(); closeSubmenu(true); } }
+      else if (e.key === "Tab") { closeMenu({ focusTrigger: false }); }
+      else if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const ch = e.key.toLowerCase();
+        for (let i = 1; i <= rows.length; i++) { const cand = rows[(idx + i) % rows.length]; if ((cand.item.label || "").toLowerCase().startsWith(ch)) { e.preventDefault(); focusRow(cand); break; } }
+      }
+      // Enter/Space activate the focused row button natively (click handler above).
+    }
+    buildItems(itemsWrap, items, mainLevel);
+    trigger.setAttribute("aria-haspopup", "menu");
+    trigger.setAttribute("aria-expanded", "true");
+    trigger.classList.add("gm-open");
+    const api = {
+      trigger, root, close: closeMenu,
+      _closing: false,
+      _cancelClose() {
+        clearTimeout(closeTimer); closing = false; api._closing = false;
+        root.dataset.state = "open"; root.style.pointerEvents = "";
+        const cur = [...mainLevel.rows].find((r) => r.el === document.activeElement) || firstRow(mainLevel);
+        if (cur) focusRow(cur);
+      },
+      rows: () => mainLevel.rows,
+      subRoot: () => (sub ? sub.root : null),
+    };
+    activeGlassMenu = api;
+    root.style.visibility = "hidden";
+    document.body.appendChild(root);
+    place();
+    root.style.visibility = "";
+    if (reducedMotion()) root.dataset.state = "open";
+    else {
+      root.dataset.state = "opening";
+      openTimer = setTimeout(() => { if (!cleaned && !closing) root.dataset.state = "open"; }, GM.OPEN_MS + 30);
+    }
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("scroll", onScrollResize, true);
+    window.addEventListener("resize", onScrollResize);
+    window.addEventListener("hashchange", onHash);
+    focusRow(firstRow(mainLevel));
+    // A programmatic .click() can apply trigger focus AFTER handlers run (JSDOM);
+    // real taps focus on pointerdown before click. Re-assert row focus if so.
+    try { queueMicrotask(() => { if (!cleaned && !closing && document.activeElement === trigger) focusRow(firstRow(mainLevel)); }); } catch (e) {}
+    return api;
+  }
+
+  /* ---------- Glass Switch enhancement (drag/flick + aria sync; handlers unchanged) ---------- */
+  const SW = { TRACK_W: 137, TRACK_H: 60, KNOB_W: 81, KNOB_H: 51, PAD: 4.5, LENS_SCALE: 1.55, FLICK_SPEED: 0.11, FLICK_WINDOW: 80, DRAG_PX: 3 };
+  SW.TRAVEL_UNITS = SW.TRACK_W - SW.KNOB_W - SW.PAD * 2; // 47 design units
+  function syncSwitches() {
+    try {
+      const s = (GF.store && GF.store.data && GF.store.data.settings) || {};
+      const idMap = { "st-hap": !!s.haptics, "st-hide": !!s.hideBalances, "st-billrem": !!s.billReminders, "st-budal": s.budgetAlerts !== false };
+      Object.keys(idMap).forEach((id) => { const el = document.getElementById(id); if (el && el.classList.contains("toggle")) el.setAttribute("aria-checked", String(idMap[id])); });
+      $$(".toggle[data-k]").forEach((el) => { const k = el.dataset.k; if (k) el.setAttribute("aria-checked", String(s[k] !== false)); });
+    } catch (e) {}
+  }
+  function wrapStoreSaveForSwitches() {
+    try {
+      if (!GF.store || GF.store._swSaveWrapped) return;
+      GF.store._swSaveWrapped = true;
+      const orig = GF.store.save.bind(GF.store);
+      GF.store.save = function () { const r = orig.apply(null, arguments); syncSwitches(); return r; };
+    } catch (e) {}
+  }
+  let swDrag = null, swBound = false;
+  function swTravelPx(el) { let w = 64; try { const r = el.getBoundingClientRect(); if (r.width >= 40) w = r.width; } catch (e) {} return w * SW.TRAVEL_UNITS / SW.TRACK_W; }
+  function swCleanupDrag(el) {
+    if (!el) return;
+    el.classList.remove("sw-dragging"); el.classList.remove("sw-pressed");
+    el.style.removeProperty("--sw-pos"); el.style.removeProperty("--sw-lens");
+  }
+  function swSwallowNextClick(el) {
+    el._swSwallow = true;
+    clearTimeout(el._swSwallowTimer);
+    el._swSwallowTimer = setTimeout(() => { delete el._swSwallow; }, 600);
+  }
+  function bindSwitchDrag() {
+    if (swBound) return; swBound = true;
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest ? e.target.closest(".toggle") : null;
+      if (el && el._swSwallow && !el._swFiring) { delete el._swSwallow; clearTimeout(el._swSwallowTimer); e.preventDefault(); e.stopPropagation(); return; }
+      if (el && el.isConnected) {
+        el.classList.add("sw-travelling");
+        setTimeout(() => { try { el.classList.remove("sw-travelling"); } catch (err) {} }, 280);
+      }
+    }, true);
+    document.addEventListener("pointerdown", (e) => {
+      const el = e.target.closest ? e.target.closest(".toggle") : null;
+      if (!el || el.disabled || swDrag) return;
+      if (e.button != null && e.button !== 0) return;
+      swDrag = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, startPos: el.getAttribute("aria-checked") === "true" ? 1 : 0, moved: false, pos: el.getAttribute("aria-checked") === "true" ? 1 : 0, trail: [{ x: e.clientX, t: Date.now() }] };
+      el.classList.add("sw-pressed");
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (!swDrag || (swDrag.id != null && e.pointerId != null && e.pointerId !== swDrag.id)) return;
+      const d = swDrag, el = d.el;
+      const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+      d.trail.push({ x: e.clientX, t: Date.now() });
+      if (d.trail.length > 12) d.trail.shift();
+      if (!d.moved && Math.hypot(dx, dy) <= SW.DRAG_PX) return;
+      d.moved = true;
+      el.classList.add("sw-dragging");
+      d.pos = clamp(d.startPos + dx / Math.max(1, swTravelPx(el)), 0, 1);
+      el.style.setProperty("--sw-pos", String(d.pos));
+      el.style.setProperty("--sw-lens", String(SW.LENS_SCALE));
+    });
+    document.addEventListener("pointerup", (e) => {
+      if (!swDrag || (swDrag.id != null && e.pointerId != null && e.pointerId !== swDrag.id)) return;
+      const d = swDrag; swDrag = null;
+      const el = d.el;
+      swCleanupDrag(el);
+      if (!d.moved) return;
+      d.trail.push({ x: e.clientX, t: Date.now() });
+      const now = Date.now();
+      let win = d.trail.filter((s) => now - s.t <= SW.FLICK_WINDOW);
+      if (win.length < 2) win = d.trail;
+      let vel = 0;
+      if (win.length > 1) { const a = win[0], b = win[win.length - 1]; if (b.t > a.t) vel = (b.x - a.x) / (b.t - a.t); }
+      const pos = clamp(d.startPos + (e.clientX - d.x0) / Math.max(1, swTravelPx(el)), 0, 1);
+      let target;
+      if (Math.abs(vel) >= SW.FLICK_SPEED) target = vel > 0 ? 1 : 0;
+      else target = pos > 0.5 ? 1 : 0;
+      const intended = target === 1, current = el.getAttribute("aria-checked") === "true";
+      swSwallowNextClick(el);
+      if (intended !== current) {
+        el.setAttribute("aria-checked", String(intended));
+        el._swFiring = true;
+        try { el.click(); } catch (err) {}
+        el._swFiring = false;
+      }
+    });
+    document.addEventListener("pointercancel", (e) => {
+      if (!swDrag || (swDrag.id != null && e.pointerId != null && e.pointerId !== swDrag.id)) return;
+      const d = swDrag; swDrag = null;
+      swCleanupDrag(d.el);
+      if (d.moved) swSwallowNextClick(d.el);
+    });
+  }
+  try { bindSwitchDrag(); wrapStoreSaveForSwitches(); syncSwitches(); } catch (e) {}
+
+  GF.glassMenu = glassMenu;
+  GF.syncSwitches = syncSwitches;
+  GF.glassSwitch = { TRACK_W: SW.TRACK_W, TRACK_H: SW.TRACK_H, KNOB_W: SW.KNOB_W, KNOB_H: SW.KNOB_H, TRAVEL_UNITS: SW.TRAVEL_UNITS, LENS_SCALE: SW.LENS_SCALE, FLICK_SPEED: SW.FLICK_SPEED, FLICK_WINDOW: SW.FLICK_WINDOW };
+  GF.glassMenuConsts = GM;
+
+
+  function enhance(root) { mountDateReels(root || document); try { syncSwitches(); } catch (e) {} }
   try {
     enhance(document);
     if (document.body && typeof MutationObserver !== "undefined") {

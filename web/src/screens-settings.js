@@ -26,6 +26,7 @@
         ${row("Import transactions", "From a CSV or JSON file", "", "importFile")}
         ${GF.store.hasSample() ? row("Clear sample data", "Remove every demo item", "", "clearSample") : ""}
         ${row('<span class="exp">Erase all data</span>', "Start over with an empty app", "", "eraseAll")}
+        ${row("More actions", "Theme, view and data shortcuts", GF.icon("more"), "settingsMore")}
       </div>
       <p class="tiny muted" style="text-align:center">${GF.native && GF.native.AutoTrack ? "Saved on this phone in the app's database, with automatic backups. Updates keep your data." : GF.store.persistent ? "Saved in this browser only (localStorage)." : "⚠ Storage unavailable — changes are kept only until you close this tab."} Version ${GF.VERSION} · data format v${GF.SCHEMA}.</p>`;
     },
@@ -35,6 +36,30 @@
     },
   });
   GF.acts.setTheme = (el) => { GF.store.setSettings({ theme: el.dataset.v }); GF.applyTheme(); };
+  GF.acts.settingsMore = (el) => {
+    if (!GF.glassMenu || !el) return;
+    const s = GF.store.data.settings;
+    const setTheme = (v) => {
+      GF.store.setSettings({ theme: v }); GF.applyTheme();
+      document.querySelectorAll('[data-act="setTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    };
+    GF.glassMenu(el, [
+      { type: "group", label: "Theme", items: [
+        { type: "radio", group: "theme", value: "system", label: "System", checked: s.theme === "system", onValueChange: setTheme },
+        { type: "radio", group: "theme", value: "light", label: "Light", checked: s.theme === "light", onValueChange: setTheme },
+        { type: "radio", group: "theme", value: "dark", label: "Dark", checked: s.theme === "dark", onValueChange: setTheme },
+      ] },
+      { type: "separator" },
+      { type: "checkbox", label: "Hide balances", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }); GF.hidden = on; if (GF.syncSwitches) GF.syncSwitches(); } },
+      { type: "separator" },
+      { type: "sub", label: "Your data", items: [
+        { type: "item", label: "Export transactions…", onSelect: () => GF.acts.exportSheet() },
+        { type: "item", label: "Back up (JSON)", onSelect: () => GF.acts.backup() },
+        { type: "item", label: "Restore from backup…", onSelect: () => GF.acts.restore() },
+        { type: "item", label: "Import transactions…", onSelect: () => GF.acts.importFile() },
+      ] },
+    ], { label: "Settings actions", align: "start", side: "top" });
+  };
 
   /* Categories manager */
   GF.acts.catManager = () => {

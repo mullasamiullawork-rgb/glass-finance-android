@@ -2,7 +2,7 @@
 
 ## Liquid Glass components (MIT) — adapted, not copied verbatim
 
-Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4 recreates the material and interaction behaviour of the
+Glass Finance v6.0/v6.1/v6.2/v6.3/v6.4/v6.5 recreates the material and interaction behaviour of the
 open-source project **liquid-glass** by Bilal Abdullah Gürşen:
 https://github.com/bilalgursen/liquid-glass
 
@@ -37,9 +37,27 @@ constants:
   tinted translucent face, sheen and rim light recreate the frost in this WebView, and
   long lists frost only their container, never each row.
 
+- `glass-menu.tsx` / `glass-popup.tsx` / `engine.ts` (MENU motion) — the signature pour:
+  the trigger's glass expands into the menu in the direction the menu opens (above, below
+  or beside it, 8px side offset) with the trigger-centre origin, trigger-sized start and
+  24px corners (min-width 176px, 6px padding), springs past its resting place and settles,
+  and flows back into the trigger on close; submenus sit beside their row (source sideOffset
+  14 / alignOffset -6, quick 150ms ease). Keyboard (arrows/Home/End/Escape/typeahead,
+  Enter/Space) and checkbox/radio/group semantics follow the upstream item kinds; the
+  upstream WebGL2 grow surface (reach/size/round springs, frost ramp, label blur) is
+  recreated with transform/opacity/blur keyframes in this WebView.
+- `controls/Switch.tsx` — the glass switch: source geometry (track 137x60, knob 81x51,
+  pad 4.5, travel 47 units) scaled to a 28px track (64px wide, knob 37.8x23.8px, travel
+  21.9px), on colour accent #3291FF, off tracks #c6c5c9 (light) / #34353b (dark), white
+  frost resting knob (#ffffff -> #e9ebef), lens swell 1.55 while pressed/dragging/travelling,
+  and the pointer flick rule (0.11 px/ms over an 80ms trail window, else majority position).
+  Existing settings keep their exact stored values and handlers; `role=switch` /
+  `aria-checked` remain on the same buttons, with a 44px touch target and #3291FF focus ring.
+
 No upstream source files are copied into this repository; the adaptations live in
-`web/src/styles.css` (v6.0–v6.4 sections), `web/src/app.js` (pointer specular,
-hold-and-pull and the Glass Tabs lens) and `web/src/glass.js` (action button + date reel).
+`web/src/styles.css` (v6.0–v6.5 sections), `web/src/app.js` (pointer specular,
+hold-and-pull and the Glass Tabs lens) and `web/src/glass.js` (action button + date reel +
+glass menu/switch).
 
 Full MIT license text:
 
