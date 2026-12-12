@@ -12,6 +12,12 @@ A private, offline personal finance app for Android with a Liquid Glass–inspir
 
 ---
 
+## What's new in v6.12 — neutral frosted finance cards
+
+- Refines the existing total-balance, income/expense/savings, bank-account, investment-portfolio, budget-progress, financial-goal, recent-transaction and analytics surfaces with a consistent translucent frosted material, subtle reflections, fine borders and soft layered depth. Light and dark themes keep the cards readable; reduced-transparency mode stays supported.
+- On phone widths, cards use only a light 3px backdrop frost, and transaction rows share one surface instead of layering blur on every row. The card face and selected navigation state stay neutral; tab selection remains static with no moving lens.
+- The supplied GlassCard depends on the project's React/WebGL2 renderer and cannot run unchanged in this app's vanilla-JS Capacitor WebView. v6.12 adapts the card's material, source tint levels, shape, sheen and shadows in CSS; it adds no financial sections or fabricated records.
+
 ## What's new in v6.11 — static tabs and slide-to-confirm
 
 - New Income and Expense transactions use a frosted slide-to-confirm control. Releasing early saves nothing; completing the slide validates and saves once, with a brief saved state. Keyboard and screen-reader controls remain available. Editing transactions and Transfers keep the regular Save button.

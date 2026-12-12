@@ -18,16 +18,17 @@
     const late = g.deadline && D.diffDays(D.today(), g.deadline) < 0;
     const perMonth = !p.done && m ? Math.ceil(p.remaining / m / 100) * 100 : 0;
     const badge = p.done ? `<span class="badge ok">✓ Reached</span>` : late ? `<span class="badge over">⚠ Past target date</span>` : perMonth ? `<span class="badge">${GF.fmt(perMonth)}/month needed</span>` : `<span class="badge">No target date</span>`;
-    return `<section class="card glass" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-      <div class="ring" style="width:96px;height:96px">${GF.ring(p.pct, 96, 10, p.done ? "ok" : late ? "warning" : "ok")}<div class="c"><b style="font-size:18px">${GF.pct(p.pct)}</b></div></div>
-      <div style="flex:1;min-width:180px">
-        <div class="row" style="gap:8px;align-items:center"><span aria-hidden="true" style="font-size:20px">${g.icon || "🎯"}</span><b style="font-size:17px;flex:1">${esc(g.name)}${g.isSample ? '<span class="demo">Demo</span>' : ""}</b>
+    return `<section class="card glass goal-card">
+      <div class="goal-head"><div class="ring" style="width:80px;height:80px">${GF.ring(p.pct, 80, 9, p.done ? "ok" : late ? "warning" : "ok")}<div class="c"><b style="font-size:16px">${GF.pct(p.pct)}</b></div></div>
+      <div class="goal-details" style="min-width:0">
+        <div class="row" style="gap:8px;align-items:center"><span aria-hidden="true" style="font-size:20px">${g.icon || "🎯"}</span><b style="font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}${g.isSample ? '<span class="demo">Demo</span>' : ""}</b>
           <button class="iconbtn" data-act="goalEdit" data-id="${g.id}" aria-label="Edit ${esc(g.name)}">${GF.icon("edit")}</button></div>
         <div style="margin:6px 0 8px">${badge}</div>
-        <div class="kpis"><div class="kpi"><span>Saved</span><b class="amt inc">${GF.fmt(p.saved)}</b></div><div class="kpi"><span>Target</span><b class="amt">${GF.fmt(g.target)}</b></div><div class="kpi"><span>Remaining</span><b class="amt">${GF.fmt(p.remaining)}</b></div></div>
         <p class="small muted" style="margin:8px 0">${g.deadline ? "Target date " + D.short(g.deadline) + " " + g.deadline.slice(0, 4) : "No target date"} · ${(g.contributions || []).length} contribution${(g.contributions || []).length === 1 ? "" : "s"}</p>
         ${p.done ? "" : `<button class="btn primary" data-act="goalAdd" data-id="${g.id}">${GF.icon("plus")} Add money</button>`}
-      </div></section>`;
+      </div></div>
+      <div class="kpis goal-kpis"><div class="kpi"><span>Saved</span><b class="amt inc">${GF.fmt(p.saved)}</b></div><div class="kpi"><span>Target</span><b class="amt">${GF.fmt(g.target)}</b></div><div class="kpi"><span>Remaining</span><b class="amt">${GF.fmt(p.remaining)}</b></div></div>
+    </section>`
   }
 
   GF.screen("goals", {

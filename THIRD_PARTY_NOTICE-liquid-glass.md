@@ -92,3 +92,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 - v6.8 stability and neutral Home action button polish. v6.11 adds the adapted slide-to-confirm and removes the tab-selection lens; upstream Liquid Glass attribution remains unchanged.
+
+
+## v6.12 GlassCard adaptation
+
+The existing finance summary surfaces received a CSS adaptation of the upstream `glass-card.tsx` material: its 28px shape, light/dark tints, light frost, neutral sheen and depth. The original renderer relies on React and the shared WebGL2 glass engine; this app uses a static Capacitor-compatible CSS surface instead. The neutral tint and low blur are tuned for readability and scrolling on Android. The source component is not included verbatim.
