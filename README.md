@@ -12,6 +12,18 @@ A private, offline personal finance app for Android with a Liquid Glass–inspir
 
 ---
 
+## What's new in v6.0 — Premium Liquid Glass refresh
+
+A UI-only refresh of the existing app (same package `com.samiulla.glassfinance`, same database and data format `5.0`, so it installs over v5 and keeps every record). Based on the design documented at <https://liquidglass.onemorethink.dev/docs> (Bilal Gurser's open-source Liquid Glass UI, MIT).
+
+- **The documented kit is React + WebGL2** (one shared canvas engine, `React 19` + `Tailwind v4` + UI SDK). It cannot run verbatim inside this app's vanilla-JS Capacitor WebView, and porting its shader engine would hurt performance on a phone, so v6 recreates the intended material with CSS: layered translucent gradients, a top rim highlight with a soft bottom rim (the refracted-edge look), a diagonal sheen, and soft tinted ambient shadows. The heavy backdrop blur is kept only on the floating tab bar and sheets; cards use a lighter blur so scrolling stays smooth on the Poco M6 Pro.
+- **Follow-the-light glass:** on mouse/pen, a soft specular highlight follows the pointer over glass surfaces (rAF-throttled, disabled for touch scrolling and reduced-motion).
+- **Travelling lens tab bar:** the active tab pill is a tinted glass lens with rim light; the active icon magnifies slightly and inactive tabs dim.
+- **Controls as glass, panels plain** (the docs' screen-layout rule): buttons, chips, segmented controls, toggles (knob swells as it crosses), sheets with a glass grabber, and the floating Quick Add button all share the one material, with 8px/12px/16px spacing and 44–48px control rows.
+- **Light and dark** tuned separately (rim and sheen strengths differ); `prefers-reduced-transparency` and `prefers-reduced-motion` are honoured.
+- Screenshots of the refreshed screens (light + dark, demo data): [`docs/screenshots/`](docs/screenshots/) — `home.png`, `home-dark.png`, `transactions.png`, `budget.png`, `analytics.png`, `accounts.png`, `goals.png`, `more.png`, `settings.png`.
+- Nothing functional changed: transactions, accounts, transfers, budgets, analytics, goals, bills, recurring, investments with live prices, search, insights, the offline assistant, backup/restore and PIN lock are exactly as in v5.
+
 ## What's new in v5.0 — live market prices (NSE/BSE)
 
 - **Automatic stock prices.** Add a holding's exchange symbol (e.g. RELIANCE on NSE, TCS on BSE) and the app fetches prices itself — no manual updates, no fake numbers. Prices come from **Yahoo Finance** (free, no API key) through a native Android plugin, so nothing keyed sits in the web code.

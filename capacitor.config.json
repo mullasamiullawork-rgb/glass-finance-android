@@ -1,6 +1,6 @@
 {
   "appId": "com.samiulla.glassfinance",
-  "appName": "Finance Tracker",
+  "appName": "Glass Finance",
   "webDir": "www",
   "android": { "allowMixedContent": false, "captureInput": true, "webContentsDebuggingEnabled": false },
   "plugins": {

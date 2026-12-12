@@ -26,6 +26,27 @@
       pill.style.transform = `translateX(${act.offsetLeft}px)`;
     });
     window.addEventListener("resize", () => { const f = GF.hooks.afterRender; f && f.forEach((x) => x()); });
+
+    // v6 glass specular: light follows a mouse/pen over glass surfaces. Touch scrolling is
+    // untouched (pointerType filter), work is rAF-throttled, and reduced-motion disables it.
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let raf = 0, pending = null;
+    document.addEventListener("pointermove", (e) => {
+      if (reduced.matches || (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen")) return;
+      pending = e;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const ev = pending; pending = null;
+        if (!ev) return;
+        const el = ev.target && ev.target.closest ? ev.target.closest(".glass,.hero,.tabbar,.sheet") : null;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        el.style.setProperty("--mx", (((ev.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
+        el.style.setProperty("--my", (((ev.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
+      });
+    }, { passive: true });
     document.getElementById("fab").innerHTML = GF.icon("plus");
     document.getElementById("fab").onclick = () => GF.openAdd();
     GF.store.subscribe(() => GF.render());
