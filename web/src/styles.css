@@ -897,3 +897,71 @@ input.dr-input{cursor:pointer;padding-right:38px;
   :root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],
   :root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{background-color:#565861;color:#fff;border-color:rgba(255,255,255,.24)}
 }
+
+/* ===== v6.9: fast switching + unmistakable neutral selected states =====
+   On-device feedback: switching felt slow/flashy and every tab looked white, so the
+   selected tab could not be identified. Fixes applied with this section:
+   - the travelling lens drops its backdrop blur while moving (restored at settle),
+     so Poco-class WebViews composite the move instead of repainting blur per frame;
+   - the lens pill is near-solid frosted white with a dark neutral rim ring, clearly
+     brighter than its muted track, in light and dark mode;
+   - selected labels are near-black/white at weight 800, unselected labels muted grey
+     at weight 500 with reduced opacity on the main nav, on every tab control;
+   - the Add sheet mirrors this: muted 500 unselected chips/categories, near-solid
+     800 selected chips with a neutral ring. Selected stays obvious even with reduced
+     transparency (solid fill + ring + weight) and reduced motion (no travel at all). */
+.tab-pill,.seg-lens-pill{transform-origin:left center;will-change:transform}
+.tabbar[data-glass-traveling] .tab-pill,.seg-lens[data-glass-traveling] .seg-lens-pill{-webkit-backdrop-filter:none;backdrop-filter:none}
+.tab-pill,.seg-lens-pill{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#ffffff,rgba(244,245,247,.94));border-color:rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(28,30,36,.16),0 6px 16px rgba(28,30,36,.18),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .tab-pill,:root[data-theme=dark] .seg-lens-pill{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20));border-color:rgba(255,255,255,.5);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 6px 16px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.4),inset 0 -1px 1px rgba(0,0,0,.25)}
+.tabbar a{color:#6f6f6f;font-weight:500;opacity:.85}
+.tabbar a[aria-current=page],.tabbar a.tab-under-lens{color:#0a0a0c;font-weight:800;opacity:1}
+.tabbar[data-glass-traveling] a[aria-current=page]:not(.tab-under-lens){color:#6f6f6f;font-weight:500;opacity:.78}
+.tabbar[data-glass-traveling] a.tab-under-lens{color:#0a0a0c;font-weight:800;opacity:1}
+:root[data-theme=dark] .tabbar a{color:#a3a3a3;font-weight:500}
+:root[data-theme=dark] .tabbar a[aria-current=page],:root[data-theme=dark] .tabbar a.tab-under-lens{color:#ffffff;font-weight:800}
+:root[data-theme=dark] .tabbar[data-glass-traveling] a[aria-current=page]:not(.tab-under-lens){color:#a3a3a3;font-weight:500}
+:root[data-theme=dark] .tabbar[data-glass-traveling] a.tab-under-lens{color:#ffffff;font-weight:800}
+.seg{background-color:rgba(28,30,36,.10)}
+:root[data-theme=dark] .seg{background-color:rgba(255,255,255,.10)}
+.seg button{color:#6f6f6f;font-weight:500}
+.seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#ffffff,rgba(244,245,247,.94));color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.28);box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.95)}
+:root[data-theme=dark] .seg:not(.seg-lens) button[aria-pressed=true]{background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20));color:#ffffff;font-weight:800;border-color:rgba(255,255,255,.5);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
+.seg-lens button{color:#6f6f6f;font-weight:500}
+.seg-lens button[aria-pressed=true],.seg-lens button.seg-under-lens{color:#0a0a0c;font-weight:800}
+.seg-lens[data-glass-traveling] button[aria-pressed=true]:not(.seg-under-lens){color:#6f6f6f;font-weight:500;opacity:.78}
+.seg-lens[data-glass-traveling] button.seg-under-lens{color:#0a0a0c;font-weight:800;opacity:1}
+:root[data-theme=dark] .seg-lens button{color:#a3a3a3;font-weight:500}
+:root[data-theme=dark] .seg-lens button[aria-pressed=true],:root[data-theme=dark] .seg-lens button.seg-under-lens{color:#ffffff;font-weight:800}
+:root[data-theme=dark] .seg-lens[data-glass-traveling] button[aria-pressed=true]:not(.seg-under-lens){color:#a3a3a3;font-weight:500}
+:root[data-theme=dark] .seg-lens[data-glass-traveling] button.seg-under-lens{color:#ffffff;font-weight:800}
+.sheet .seg.type button[aria-pressed=true]{color:#0a0a0c;font-weight:800}
+:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{color:#ffffff;font-weight:800}
+.sheet #qa-type-fields [data-acc] .chip,.sheet #qa-days .chip,.sheet #qa-pm .chip{color:#5f5f5f;font-weight:500}
+.sheet #qa-type-fields .catgrid button{color:#555555;font-weight:500}
+.sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],
+.sheet #qa-type-fields .catgrid button[aria-pressed=true]{
+  background-color:rgba(255,255,255,.95);background-image:linear-gradient(180deg,#ffffff,rgba(244,245,247,.94)),var(--sheen-diag);
+  color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.28);
+  box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip,.sheet #qa-days .chip,.sheet #qa-pm .chip{color:#b5b5b5;font-weight:500}
+:root[data-theme=dark] .sheet #qa-type-fields .catgrid button{color:#b5b5b5;font-weight:500}
+:root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],
+:root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true]{
+  background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20)),var(--sheen-diag);
+  color:#ffffff;font-weight:800;border-color:rgba(255,255,255,.5);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
+.sheet #qa-type-fields .catgrid[hidden]{display:none!important}
+.sheet #qa-catsec[hidden],.sheet #qa-tosec[hidden]{display:none!important}
+@media (prefers-reduced-transparency:reduce){
+  .tab-pill,.seg-lens-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none;border-color:rgba(28,30,36,.25);box-shadow:0 0 0 1px rgba(28,30,36,.22),0 4px 10px rgba(28,30,36,.18)}
+  :root[data-theme=dark] .tab-pill,:root[data-theme=dark] .seg-lens-pill{background-color:#4a4d55;border-color:rgba(255,255,255,.4);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.4)}
+  .seg:not(.seg-lens) button[aria-pressed=true]{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none;color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.35);box-shadow:0 0 0 1px rgba(28,30,36,.25)}
+  :root[data-theme=dark] .seg:not(.seg-lens) button[aria-pressed=true]{background-color:#4a4d55;color:#ffffff;border-color:rgba(255,255,255,.4)}
+  .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],.sheet #qa-days .chip[aria-pressed=true],.sheet #qa-pm .chip[aria-pressed=true],
+  .sheet #qa-type-fields .catgrid button[aria-pressed=true],.sheet .seg.type button[aria-pressed=true]{
+    -webkit-backdrop-filter:none;backdrop-filter:none;background-color:#ffffff;background-image:none;color:#0a0a0c;font-weight:800;border-color:rgba(28,30,36,.35);box-shadow:0 0 0 1px rgba(28,30,36,.25)}
+  :root[data-theme=dark] .sheet #qa-type-fields [data-acc] .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-days .chip[aria-pressed=true],:root[data-theme=dark] .sheet #qa-pm .chip[aria-pressed=true],
+  :root[data-theme=dark] .sheet #qa-type-fields .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg.type button[aria-pressed=true]{background-color:#4a4d55;color:#ffffff;border-color:rgba(255,255,255,.4)}
+}
+

@@ -17,7 +17,7 @@
     GF.applyTheme();
     document.getElementById("tabbar").innerHTML = `<span class="tab-pill" aria-hidden="true"></span>` + TABS.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" role="tab" aria-selected="false" tabindex="-1">${GF.icon(ic)}<span>${l}</span></a>`).join("");
     // v6.3 Glass Tabs lens, adapted from the upstream liquid-glass kit (MIT): selection is
-    // a glass lens on damped springs (slide omega 14/zeta .75, press 16/.6, drag 40/.999,
+    // a glass lens on damped springs (slide omega 18/zeta .85, press 20/.7, drag 40/.999,
     // same stepSpring form upstream). Travelling swells it (+12% w, +35% h) while the old
     // label reads unselected; the tab under the lens takes the selected colour. Press-hold
     // grows glass at the press point; drag-release picks a tab; quick tap travels. Keyboard
@@ -32,7 +32,7 @@
       bar.querySelectorAll("a").forEach((a) => { a.draggable = false; });
       bar.addEventListener("dragstart", (e) => e.preventDefault());
       const tabReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const SPRINGS = { slide: { omega: 14, zeta: 0.75 }, press: { omega: 16, zeta: 0.6 }, drag: { omega: 40, zeta: 0.999 } };
+      const SPRINGS = { slide: { omega: 18, zeta: 0.85 }, press: { omega: 20, zeta: 0.7 }, drag: { omega: 40, zeta: 0.999 } };
       const TRAVEL_W = 0.12, TRAVEL_H = 0.35, HOLD_MS = 100, GRACE_MS = 80;
       const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
       const stepSpring = (s, target, spr, dt) => {
@@ -57,11 +57,16 @@
       };
       const links = () => [...bar.querySelectorAll("a[data-tab]")];
       const boxOf = (el) => (el ? { cx: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth, h: el.offsetHeight, el } : null);
+      // v6.9: tab boxes are measured once per sync (never per animation frame), and the
+      // pill width is written once per target — frames only write transform (compositor).
+      let boxCache = [];
+      const measureBoxes = () => { boxCache = links().map(boxOf).filter(Boolean); return boxCache; };
       const nearestTab = (x) => {
         let best = null, bd = Infinity;
-        for (const el of links()) { const b = boxOf(el); if (b && Math.abs(b.cx - x) < bd) { bd = Math.abs(b.cx - x); best = b; } }
+        for (const b of boxCache) { const dd = Math.abs(b.cx - x); if (dd < bd) { bd = dd; best = b; } }
         return best;
       };
+      const setPillWidth = (w) => { const v = Math.max(w, 0.01).toFixed(2) + "px"; if (pill.style.width !== v) pill.style.width = v; };
       const mx = { x: 0, v: 0 }, mw = { x: 0, v: 0 }, press = { x: 0, v: 0 }, bud = { x: 1, v: 0 };
       let target = null, active = false, raf = 0, lastTs = 0, byKey = false;
       let pressed = false, apart = false, leaving = false, finger = -1, moved = false;
@@ -72,15 +77,15 @@
         const s = clampN(bud.x, 0, 1.15);
         const baseW = Math.max(mw.x, 0.01);
         const rw = baseW * (1 + TRAVEL_W * p) * s;
-        pill.style.width = baseW.toFixed(2) + "px";
-        pill.style.transform = `translateX(${(mx.x - rw / 2).toFixed(2)}px) scale(${(rw / baseW).toFixed(4)},${((1 + TRAVEL_H * p) * s).toFixed(4)})`;
+        const pw = Math.max(parseFloat(pill.style.width) || target.w, 0.01);
+        pill.style.transform = `translate3d(${(mx.x - rw / 2).toFixed(2)}px,0,0) scale(${(rw / pw).toFixed(4)},${((1 + TRAVEL_H * p) * s).toFixed(4)})`;
         pill.style.opacity = s < 0.02 ? "0" : "";
       };
       const paintUnderLens = () => {
         const near = active ? nearestTab(mx.x) : null;
         links().forEach((el) => el.classList.toggle("tab-under-lens", !!near && el === near.el));
       };
-      const placeAt = (b) => { mx.x = b.cx; mx.v = 0; mw.x = b.w; mw.v = 0; press.x = 0; press.v = 0; bud.x = 1; bud.v = 0; renderLens(); };
+      const placeAt = (b) => { mx.x = b.cx; mx.v = 0; mw.x = b.w; mw.v = 0; press.x = 0; press.v = 0; bud.x = 1; bud.v = 0; setPillWidth(b.w); renderLens(); };
       const stopLens = () => {
         active = false; apart = false; leaving = false; dragX = null;
         if (raf) cancelAnimationFrame(raf); raf = 0;
@@ -96,7 +101,7 @@
         const dragging = dragX !== null;
         let goal = target;
         if (dragging) {
-          const all = links().map(boxOf).filter(Boolean);
+          const all = boxCache.length ? boxCache : measureBoxes();
           const near = nearestTab(dragX);
           if (all.length && near) goal = { cx: clampN(dragX, all[0].cx, all[all.length - 1].cx), w: near.w, h: near.h, el: near.el };
         } else if (apart) goal = { cx: mx.x, w: mw.x, h: target.h, el: target.el };
@@ -117,6 +122,7 @@
       };
       const wake = () => { if (!raf && target) { lastTs = 0; raf = requestAnimationFrame(frame); } };
       const syncTabs = (slide) => {
+        measureBoxes();
         const cur = bar.querySelector('a[aria-current="page"]');
         links().forEach((el) => { const on = el === cur; el.setAttribute("aria-selected", on ? "true" : "false"); el.tabIndex = on ? 0 : -1; });
         const next = boxOf(cur);
@@ -128,6 +134,7 @@
         const snap = tabReduced.matches || byKey || !slide || !target;
         byKey = false;
         target = next;
+        setPillWidth(next.w);
         if (snap && !active && !wasApart && !pressed) { stopLens(); return; }
         active = true; wake();
       };
@@ -137,7 +144,7 @@
       const holdApart = () => {
         holdTimer = 0;
         if (!pressed || apart || !target || tabReduced.matches) return;
-        const all = links().map(boxOf).filter(Boolean);
+        const all = boxCache.length ? boxCache : measureBoxes();
         const near = nearestTab(dragX !== null ? dragX : downX);
         const cur = bar.querySelector('a[aria-current="page"]');
         if (!near || !all.length || near.el === cur) { if (near) { active = true; wake(); } return; }
@@ -158,6 +165,7 @@
         if (!a || !target) return;
         clearTimeout(graceTimer); graceTimer = 0;
         if (leaving) stopLens();
+        measureBoxes();
         pressed = true; finger = e.pointerId; moved = false; dragX = null;
         downX = localX(e);
         if (a === bar.querySelector('a[aria-current="page"]')) active = true;
@@ -214,14 +222,14 @@
 
     // v6.7 Segmented Glass Tabs lens — adapted from upstream glass-tabs.tsx/glass-lens.tsx (MIT):
     // one travelling frosted lens per segmented track (Bills status, Analytics range), on the
-    // same damped springs as the main nav (slide 14/.75, press 16/.6, drag 40/.999, travel
+    // same damped springs as the main nav (slide 18/.85, press 20/.7, drag 40/.999, travel
     // swell +12%/+35%, 100ms hold apart, 80ms grace, keyboard snaps). These tracks are rebuilt
     // by every GF.render(), so spring state is carried per control key and the pill is
     // re-queried each frame — selection changes therefore travel smoothly across the
     // re-render instead of snapping. Colour is the neutral frosted palette in the v6.7 CSS.
     (function segLens() {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const SPRINGS = { slide: { omega: 14, zeta: 0.75 }, press: { omega: 16, zeta: 0.6 }, drag: { omega: 40, zeta: 0.999 } };
+      const SPRINGS = { slide: { omega: 18, zeta: 0.85 }, press: { omega: 20, zeta: 0.7 }, drag: { omega: 40, zeta: 0.999 } };
       const TRAVEL_W = 0.12, TRAVEL_H = 0.35, HOLD_MS = 100, GRACE_MS = 80;
       const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
       const stepSpring = (s, target, spr, dt) => {
@@ -249,16 +257,18 @@
       const btnsOf = (track) => (track ? [...track.querySelectorAll("button")] : []);
       const boxOf = (el) => (el ? { cx: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth, h: el.offsetHeight, el } : null);
       const selOf = (track) => track.querySelector('button[aria-pressed="true"]');
-      const nearest = (track, x) => {
+      const measureBoxes = (st, track) => { st.boxes = btnsOf(track).map(boxOf).filter((b) => b && b.w >= 2); return st.boxes; };
+      const nearest = (st, x) => {
         let best = null, bd = Infinity;
-        for (const el of btnsOf(track)) { const b = boxOf(el); if (b && b.w >= 2 && Math.abs(b.cx - x) < bd) { bd = Math.abs(b.cx - x); best = b; } }
+        for (const b of st.boxes || []) { const dd = Math.abs(b.cx - x); if (dd < bd) { bd = dd; best = b; } }
         return best;
       };
+      const setPillWidth = (pillEl, w) => { const v = Math.max(w, 0.01).toFixed(2) + "px"; if (pillEl.style.width !== v) pillEl.style.width = v; };
       const stateFor = (key) => (states[key] ||= {
         mx: { x: 0, v: 0 }, mw: { x: 0, v: 0 }, press: { x: 0, v: 0 }, bud: { x: 1, v: 0 },
         target: null, seen: false, active: false, apart: false, leaving: false,
         pressed: false, moved: false, finger: -1, downX: 0, dragX: null,
-        holdTimer: 0, graceTimer: 0, raf: 0, lastTs: 0, byKey: false, suppressUntil: 0,
+        holdTimer: 0, graceTimer: 0, raf: 0, lastTs: 0, byKey: false, suppressUntil: 0, boxes: [],
       });
       const renderLens = (st, track) => {
         const pill = track && track.querySelector(".seg-lens-pill");
@@ -267,18 +277,20 @@
         const s = clampN(st.bud.x, 0, 1.15);
         const baseW = Math.max(st.mw.x, 0.01);
         const rw = baseW * (1 + TRAVEL_W * p) * s;
-        pill.style.width = baseW.toFixed(2) + "px";
-        pill.style.transform = `translateX(${(st.mx.x - rw / 2).toFixed(2)}px) scale(${(rw / baseW).toFixed(4)},${((1 + TRAVEL_H * p) * s).toFixed(4)})`;
+        const pw = Math.max(parseFloat(pill.style.width) || st.target.w, 0.01);
+        pill.style.transform = `translate3d(${(st.mx.x - rw / 2).toFixed(2)}px,0,0) scale(${(rw / pw).toFixed(4)},${((1 + TRAVEL_H * p) * s).toFixed(4)})`;
         pill.style.opacity = s < 0.02 ? "0" : "";
       };
       const paintUnder = (st, track) => {
-        const near = st.active ? nearest(track, st.mx.x) : null;
+        const near = st.active ? nearest(st, st.mx.x) : null;
         btnsOf(track).forEach((el) => el.classList.toggle("seg-under-lens", !!near && el === near.el));
       };
       const placeAt = (st, track, b) => {
         if (!b || b.w < 2) return;
         st.mx.x = b.cx; st.mx.v = 0; st.mw.x = b.w; st.mw.v = 0;
         st.press.x = 0; st.press.v = 0; st.bud.x = 1; st.bud.v = 0;
+        const pillEl = track && track.querySelector(".seg-lens-pill");
+        if (pillEl) setPillWidth(pillEl, b.w);
         renderLens(st, track);
       };
       const stopLens = (st, track) => {
@@ -300,8 +312,8 @@
         const dragging = st.dragX !== null;
         let goal = st.target;
         if (dragging) {
-          const all = btnsOf(track).map(boxOf).filter((b) => b && b.w >= 2);
-          const near = nearest(track, st.dragX);
+          const all = st.boxes && st.boxes.length ? st.boxes : measureBoxes(st, track);
+          const near = nearest(st, st.dragX);
           if (all.length && near) goal = { cx: clampN(st.dragX, all[0].cx, all[all.length - 1].cx), w: near.w, h: near.h, el: near.el };
         } else if (st.apart) {
           goal = { cx: st.mx.x, w: st.mw.x, h: st.target.h, el: st.target.el };
@@ -329,6 +341,7 @@
         const track = trackOf(key);
         if (!track) return;
         const st = stateFor(key);
+        measureBoxes(st, track);
         const next = boxOf(selOf(track));
         if (!next || next.w < 2) { renderLens(st, track); return; }
         const same = st.target && Math.abs(next.cx - st.target.cx) < 0.5 && Math.abs(next.w - st.target.w) < 0.5 && Math.abs(next.h - st.target.h) < 0.5;
@@ -342,6 +355,7 @@
         }
         if (wasApart) { st.apart = false; st.leaving = false; clearTimeout(st.graceTimer); st.graceTimer = 0; }
         st.target = next;
+        { const pillEl = track.querySelector(".seg-lens-pill"); if (pillEl) setPillWidth(pillEl, next.w); }
         if (snap && !st.active && !wasApart && !st.pressed) { stopLens(st, track); return; }
         st.active = true;
         renderLens(st, track);

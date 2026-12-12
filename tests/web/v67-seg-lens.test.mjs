@@ -30,8 +30,8 @@ test("v6.7 placements: one travelling-lens pill on Bills + Analytics, stored val
 
 test("v6.7 lens engine: upstream springs/swell/hold, state carried across re-renders", () => {
   const zone = app.slice(app.indexOf("function segLens()"));
-  assert.match(zone, /slide: \{ omega: 14, zeta: 0\.75 \}/);
-  assert.match(zone, /press: \{ omega: 16, zeta: 0\.6 \}/);
+  assert.match(zone, /slide: \{ omega: 18, zeta: 0\.85 \}/); // v6.9 faster slide spring
+  assert.match(zone, /press: \{ omega: 20, zeta: 0\.7 \}/); // v6.9 press spring
   assert.match(zone, /drag: \{ omega: 40, zeta: 0\.999 \}/);
   assert.match(zone, /TRAVEL_W = 0\.12, TRAVEL_H = 0\.35, HOLD_MS = 100, GRACE_MS = 80/);
   assert.match(zone, /trackOf\(key\)/); // pill re-queried after each GF.render rebuild

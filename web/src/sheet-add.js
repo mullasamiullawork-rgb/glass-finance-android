@@ -17,7 +17,8 @@
       : { type: opts.type || "expense", amountStr: "", categoryId: null, accountId: lastAcc.id, toAccountId: null, dateTime: D.isoDT(new Date()), merchant: "", note: "", paymentMethod: pmFor(lastAcc) };
     let dupOk = false, err = "", warn = "";
     let saving = false;
-    const cats = () => d.categories.filter((c) => c.kind === "both" || c.kind === s.type);
+    const catsFor = (kind) => d.categories.filter((c) => c.kind === "both" || c.kind === kind);
+    const cats = () => catsFor(s.type);
     const accChips = (key, exclude) => `<div class="chips scroll" data-acc="${key}">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${s[key] === a.id}" ${exclude === a.id ? 'aria-disabled="true" style="opacity:.4"' : ""}>${a.icon} ${esc(a.name)}</button>`).join("")}</div>`;
     const merchantLabel = () => s.type === "income" ? "Source" : s.type === "transfer" ? "Description" : "Merchant";
     const merchantPlaceholder = () => s.type === "income" ? "e.g. Allowance" : s.type === "transfer" ? "e.g. ATM withdrawal" : "e.g. Swiggy";
@@ -25,10 +26,14 @@
     function recentMarkup() {
       return recentMerchants().map((r) => `<button type="button" class="chip" data-m="${esc(r.merchant)}" data-c="${r.categoryId || ""}">${esc(r.merchant)}</button>`).join("");
     }
+    // v6.9: one persistent skeleton for every type. Category grids (income/expense),
+    // the account row and the transfer "To" row are shown/hidden and re-pressed in
+    // place, so a type or account tap never rebuilds this blurred subtree (the
+    // blank/ghost flash seen on device came from repainting freshly built nodes).
     function typeFields() {
-      return s.type === "transfer"
-        ? `<label class="field"><span>From</span></label>${accChips("accountId")}<label class="field" style="margin-top:12px"><span>To</span></label>${accChips("toAccountId", s.accountId)}`
-        : `<label class="field"><span>Category</span></label><div class="catgrid">${cats().map((c) => `<button type="button" data-cat="${c.id}" aria-pressed="${s.categoryId === c.id}">${GF.catIcon(c)}<span>${esc(c.name)}</span></button>`).join("")}</div><label class="field" style="margin-top:12px"><span>Account</span></label>${accChips("accountId")}`;
+      const catButtons = (kind) => catsFor(kind).map((c) => `<button type="button" data-cat="${c.id}" aria-pressed="${s.categoryId === c.id}">${GF.catIcon(c)}<span>${esc(c.name)}</span></button>`).join("");
+      const isTransfer = s.type === "transfer";
+      return `<div id="qa-catsec"${isTransfer ? " hidden" : ""}><label class="field"><span>Category</span></label><div class="catgrid" data-cat-for="income"${s.type === "income" ? "" : " hidden"}>${catButtons("income")}</div><div class="catgrid" data-cat-for="expense"${s.type === "expense" ? "" : " hidden"}>${catButtons("expense")}</div></div><label class="field"${isTransfer ? "" : ' style="margin-top:12px"'}><span id="qa-acc-label">${isTransfer ? "From" : "Account"}</span></label>${accChips("accountId")}<div id="qa-tosec"${isTransfer ? "" : " hidden"}><label class="field" style="margin-top:12px"><span>To</span></label>${accChips("toAccountId", s.accountId)}</div>`;
     }
     function feedbackMarkup() {
       return `${err ? `<div class="errbox" role="alert">${err}</div>` : ""}${warn ? `<div class="warnbox" role="alert">${warn}</div>` : ""}`;
@@ -101,7 +106,27 @@
     }
     function syncTypeFields(el) {
       const fields = $("#qa-type-fields", el);
-      if (fields) { fields.innerHTML = typeFields(); bindTypeFields(el); }
+      if (!fields) return;
+      const isTransfer = s.type === "transfer";
+      const catsec = $("#qa-catsec", el);
+      if (catsec) catsec.hidden = isTransfer;
+      $$("[data-cat-for]", fields).forEach((g) => { g.hidden = g.dataset.catFor !== s.type; });
+      const accLabel = $("#qa-acc-label", el);
+      if (accLabel) {
+        accLabel.textContent = isTransfer ? "From" : "Account";
+        const lab = accLabel.closest("label");
+        if (lab) lab.style.marginTop = isTransfer ? "" : "12px";
+      }
+      const tosec = $("#qa-tosec", el);
+      if (tosec) tosec.hidden = !isTransfer;
+      $$("[data-cat]", fields).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === s.categoryId)));
+      $$('[data-acc="accountId"] .chip', fields).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === s.accountId)));
+      $$('[data-acc="toAccountId"] .chip', fields).forEach((b) => {
+        const disabled = b.dataset.v === s.accountId;
+        b.setAttribute("aria-pressed", String(b.dataset.v === s.toAccountId && !disabled));
+        if (disabled) { b.setAttribute("aria-disabled", "true"); b.style.opacity = ".4"; }
+        else { b.removeAttribute("aria-disabled"); b.style.opacity = ""; }
+      });
     }
     function syncTypePresentation(el) {
       $$(".seg.type button", el).forEach((b) => b.setAttribute("aria-pressed", String(s.type === b.dataset.v)));
@@ -138,6 +163,7 @@
         GF.haptic();
       }));
       bindTypeFields(el);
+      syncTypeFields(el);
       $$("[data-day]", sb).forEach((b) => (b.onclick = () => {
         readInputs(el); s.dateTime = b.dataset.day + "T" + (s.dateTime.slice(11, 16) || "12:00");
         const input = $("#qa-dt", el); if (input) input.value = s.dateTime;

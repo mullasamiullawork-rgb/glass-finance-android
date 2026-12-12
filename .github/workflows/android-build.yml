@@ -85,7 +85,7 @@ jobs:
         working-directory: android
         run: |
           export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
-          export GF_VERSION_NAME="6.8.${{ github.run_number }}-debug"
+          export GF_VERSION_NAME="6.9.${{ github.run_number }}-debug"
           echo "versionCode=$GF_VERSION_CODE versionName=$GF_VERSION_NAME"
           ./gradlew --no-daemon assembleDebug
 
@@ -134,5 +134,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Glass Finance 6.8 (latest debug build #${{ github.run_number }})" \
-            --notes "Glass Finance 6.8.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install. From v3 on, every build including v4 is signed with the same key, so it installs as an update and keeps all your data. v6.8 fixes tab-change flashes by avoiding smooth-scroll and full-screen entrance fades, keeps selection controls neutral, updates transaction-sheet selections without rebuilding the whole sheet, and changes the Home plus button to neutral frosted glass; UI only: same package, same database, no data-format change, every saved value unchanged."
+            --title "Glass Finance 6.9 (latest debug build #${{ github.run_number }})" \
+            --notes "Glass Finance 6.9.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install. From v3 on, every build including v4 is signed with the same key, so it installs as an update and keeps all your data. v6.9 makes tab switching fast and flash-free (lens moves on the compositor alone, no per-frame layout reads, blur paused while travelling), keeps the Add sheet mounted without rebuilds on type/account taps, and makes the selected tab obvious at a glance with a brighter frosted lens plus bold dark/white labels against muted unselected labels, all strictly neutral; UI only: same package, same database, no data-format change, every saved value unchanged."

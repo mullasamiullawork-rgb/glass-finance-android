@@ -40,7 +40,7 @@ test("package id and data format are unchanged by the UI refresh", () => {
   assert.equal(cap.appId, "com.samiulla.glassfinance");
   assert.equal(cap.appName, "Glass Finance");
   const store = readFileSync("web/src/store.js", "utf8");
-  assert.match(store, /GF\.VERSION = "6\.8"/);
+  assert.match(store, /GF\.VERSION = "6\.9"/);
 });
 
 test("v6.1 GlassButton: source sizes/materials adapted for Android tap targets", () => {
@@ -93,8 +93,8 @@ test("v6.2 GlassActionButton + GlassDateReel: source geometry/timings adapted in
 });
 
 test("v6.3 GlassTabs: upstream lens springs/swell/press behaviour in app.js", () => {
-  assert.match(app, /omega: 14, zeta: 0\.75/); // slide spring (upstream SPRINGS.slide)
-  assert.match(app, /omega: 16, zeta: 0\.6/); // press spring
+  assert.match(app, /omega: 18, zeta: 0\.85/); // slide spring (v6.9: faster than upstream so Poco switching settles quickly)
+  assert.match(app, /omega: 20, zeta: 0\.7/); // press spring (v6.9)
   assert.match(app, /omega: 40, zeta: 0\.999/); // drag spring
   assert.match(app, /TRAVEL_W = 0\.12, TRAVEL_H = 0\.35/); // travel swell
   assert.match(app, /HOLD_MS = 100, GRACE_MS = 80/); // hold-to-appear / grace

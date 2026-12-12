@@ -198,7 +198,7 @@
   GF.countUp = (el, to) => {
     if (!el) return;
     if (GF.hidden || GF.reducedMotion()) { el.textContent = GF.fmt(to); return; }
-    const t0 = performance.now(), dur = 900;
+    const t0 = performance.now(), dur = GF.reducedMotion() ? 0 : 450;
     const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = GF.fmt(Math.round((to * e) / 100) * 100); if (k < 1) requestAnimationFrame(step); else el.textContent = GF.fmt(to); };
     requestAnimationFrame(step);
   };
