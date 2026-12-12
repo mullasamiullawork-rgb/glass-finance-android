@@ -1199,3 +1199,70 @@ input.dr-input{cursor:pointer;padding-right:38px;
 @media(prefers-reduced-motion:reduce){
   .card.glass,.acard.glass,.list.glass,.hero.glass{transition:none!important;animation:none!important}
 }
+
+/* ===== v7.1: GlassCard exact-reference rim — upstream glass-card.tsx optics in CSS =====
+   Source constants (glass-card.tsx CARD_OPTICS / DARK / SHADOW, glass-layer.tsx):
+   tint .85 white in light, .62 of #282828 in dark; frost blur 3px, saturate 150%;
+   shadow 0 16.5px 36px rgba(0,0,0,.08), 0 26.4px 55.9px rgba(0,0,0,.08);
+   dark rim line white 45% just inside the edge, black outline 17% on the edge;
+   radial bendDepth .7 / bendCurve 12: the rim pulls the backdrop toward the centre
+   with a tight falloff, and the card stays still under the pointer.
+   The upstream WebGL2 DOM-snapshot renderer cannot run in this Capacitor WebView, so
+   the bend is recreated statically: a tight inset bend band (bright top/left fading
+   within about 16px of the edge, faint shade at bottom/right), a fixed specular
+   ellipse, and the source tint/frost/shadow. No filter-based refraction and no
+   per-frame JS repaint: the platform backdrop-filter repaints the frosted backdrop
+   natively as the page scrolls, which is the live case here and stays cheap. The
+   pointer-tracked radial is dropped from cards (upstream cards do not follow the
+   pointer), which also removes a repaint source on touch. Neutral white/grey/black
+   only; long lists keep frost on their container only, never per row. */
+:root{
+  --glass-card-shadow:0 16.5px 36px rgba(0,0,0,.08),0 26.4px 55.9px rgba(0,0,0,.08);
+  --glass-card-line:rgba(255,255,255,.66);
+  --glass-card-outline:rgba(34,36,39,.08);
+}
+:root[data-theme=dark]{
+  --glass-card-shadow:0 16.5px 36px rgba(0,0,0,.42),0 26.4px 55.9px rgba(0,0,0,.34);
+  --glass-card-line:rgba(255,255,255,.45);
+  --glass-card-outline:rgba(0,0,0,.17);
+}
+.card.glass,.acard.glass,.list.glass,.daygroup,.hero.glass{
+  background-image:
+    radial-gradient(120% 90% at 28% -12%,rgba(255,255,255,.34),rgba(255,255,255,0) 52%),
+    linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 16px),
+    linear-gradient(0deg,rgba(28,30,36,.055),rgba(28,30,36,0) 14px),
+    linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,0) 14px),
+    linear-gradient(270deg,rgba(28,30,36,.04),rgba(28,30,36,0) 14px),
+    var(--glass-card-sheen);
+  box-shadow:var(--glass-card-shadow),
+    inset 0 1px 1px var(--glass-card-line),
+    inset 0 -1px 1px rgba(0,0,0,.045),
+    inset 1px 0 1px rgba(255,255,255,.16),
+    inset -1px 0 1px rgba(255,255,255,.10),
+    inset 0 14px 16px -10px rgba(255,255,255,.30),
+    inset 0 -14px 16px -10px rgba(0,0,0,.07),
+    inset 14px 0 16px -10px rgba(255,255,255,.16),
+    inset -14px 0 16px -10px rgba(0,0,0,.045);
+}
+:root[data-theme=dark] .card.glass,:root[data-theme=dark] .acard.glass,:root[data-theme=dark] .list.glass,:root[data-theme=dark] .daygroup,:root[data-theme=dark] .hero.glass{
+  background-image:
+    radial-gradient(120% 90% at 28% -12%,rgba(255,255,255,.17),rgba(255,255,255,0) 52%),
+    linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0) 16px),
+    linear-gradient(0deg,rgba(0,0,0,.26),rgba(0,0,0,0) 14px),
+    linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,0) 14px),
+    linear-gradient(270deg,rgba(0,0,0,.18),rgba(0,0,0,0) 14px),
+    var(--glass-card-sheen);
+  box-shadow:var(--glass-card-shadow),
+    inset 0 1px 1px var(--glass-card-line),
+    inset 0 -1px 1px rgba(0,0,0,.30),
+    inset 1px 0 1px rgba(255,255,255,.14),
+    inset -1px 0 1px rgba(255,255,255,.08),
+    inset 0 14px 16px -10px rgba(255,255,255,.16),
+    inset 0 -14px 16px -10px rgba(0,0,0,.34);
+}
+@media(prefers-reduced-transparency:reduce){
+  .card.glass,.acard.glass,.list.glass,.daygroup,.hero.glass{background-color:var(--glass-card-solid);background-image:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .card.glass,.acard.glass,.list.glass,.hero.glass{transition:none!important;animation:none!important}
+}

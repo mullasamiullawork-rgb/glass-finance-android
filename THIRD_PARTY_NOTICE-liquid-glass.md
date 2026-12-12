@@ -131,3 +131,11 @@ because the upstream renderer needs React and WebGL2 snapshots.
   per-frame `live` repaint, moving colour rows, colour pills, marquee and weather/calendar
   demo cards do not ship — scrolling frost is handled by the platform backdrop-filter, and
   a per-frame repaint would reintroduce money-entry-class lag on low-end phones.
+- `glass-card.tsx` (exact-reference rim, v7.1): the card face is matched to the upstream
+  optics in CSS — tint .85 white / .62 #282828 dark, saturate(150%) blur(3px) frost, the
+  0 16.5px/26.4px two-layer shadow, dark rim line white 45% with black 17% outline, and the
+  radial bend (bendDepth .7, bendCurve 12) recreated as a static tight inset rim band lit
+  top-left with a fixed specular ellipse; cards stay still under the pointer. The WebGL2
+  DOM-snapshot bend and per-frame `live` repaint are not ported: the platform
+  backdrop-filter repaints the frosted backdrop natively on scroll, and a per-frame
+  repaint would reintroduce money-entry-class lag on low-end phones.
