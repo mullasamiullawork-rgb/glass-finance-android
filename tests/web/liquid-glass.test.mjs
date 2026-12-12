@@ -91,3 +91,67 @@ test("v6.2 GlassActionButton + GlassDateReel: source geometry/timings adapted in
   assert.match(glass, /glassAction/);
   assert.doesNotMatch(glass, /import\s|require\(|WebGL2RenderingContext|createElement\(\"canvas\"/);
 });
+
+test("v6.3 GlassTabs: upstream lens springs/swell/press behaviour in app.js", () => {
+  assert.match(app, /omega: 14, zeta: 0\.75/); // slide spring (upstream SPRINGS.slide)
+  assert.match(app, /omega: 16, zeta: 0\.6/); // press spring
+  assert.match(app, /omega: 40, zeta: 0\.999/); // drag spring
+  assert.match(app, /TRAVEL_W = 0\.12, TRAVEL_H = 0\.35/); // travel swell
+  assert.match(app, /HOLD_MS = 100, GRACE_MS = 80/); // hold-to-appear / grace
+  assert.match(app, /glassTraveling/);
+  assert.match(app, /tab-under-lens/);
+  assert.match(app, /aria-selected/);
+  assert.match(app, /ArrowRight/);
+  assert.match(app, /byKey = true/); // keyboard picks snap (upstream byKey rule)
+  assert.match(app, /role="tab"/);
+  assert.doesNotMatch(app, /WebGL2|react/i);
+});
+
+test("v6.3 GlassTabs: JS-driven pill, label colour states, focus ring, phone widths", () => {
+  assert.match(css, /v6\.3: Glass Tabs/);
+  assert.match(css, /\.tab-pill\{left:0;top:6px;bottom:6px;width:0;transform-origin:left center/);
+  assert.match(css, /\.tabbar\[data-glass-traveling\] a\[aria-current=page\]\{color:var\(--text2\);opacity:\.78\}/);
+  assert.match(css, /\.tabbar a\.tab-under-lens\{color:var\(--accent\);opacity:1\}/);
+  assert.match(css, /\.tabbar a:focus-visible\{outline:2px solid #3291FF/);
+  assert.match(css, /@media \(max-width:430px\)\{[\s\S]*?\.tabbar\{padding:5px;gap:0\}/);
+  assert.match(css, /\.tabbar a\{min-height:50px;font-size:11px/);
+  assert.match(css, /@media \(max-width:360px\)\{\.tabbar a\{font-size:10\.5px/);
+  assert.match(css, /prefers-reduced-transparency:reduce\)\{[\s\S]*?\.tab-pill\{background:var\(--glass-2\)/);
+  assert.match(css, /\.tabbar\{touch-action:pan-y/);
+});
+
+test("v6.3 GlassTabs: five destinations unchanged, tap targets stay >=48px", () => {
+  for (const [href, label] of [["#/home", "Home"], ["#/tx", "Transactions"], ["#/budget", "Budget"], ["#/analytics", "Analytics"], ["#/more", "More"]]) {
+    assert.ok(app.includes(`"${href}"`) && app.includes(`"${label}"`), label + " destination present");
+  }
+  assert.match(css, /\.tabbar a\{flex:1[^}]*min-height:52px/); // base rule (source md 40px adapted up)
+});
+
+test("v6.3 GlassTabs behaviour: one selected tab, roving tabindex, arrows move selection and focus", async () => {
+  const { JSDOM } = await import("jsdom");
+  const html = readFileSync("web/index.template.html", "utf8").replace("<!--SCRIPTS-->", "");
+  const dom = new JSDOM(html, { runScripts: "outside-only", url: "https://localhost/", pretendToBeVisual: true });
+  const w = dom.window;
+  Object.defineProperty(w, "crypto", { value: globalThis.crypto, configurable: true });
+  w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+  w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
+  w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {}; w.print = () => {};
+  const mods = JSON.parse(readFileSync("web/modules.json", "utf8")).filter((m) => m !== "capacitor-core.js");
+  for (const m of mods) w.eval(readFileSync("web/src/" + m, "utf8"));
+  await new Promise((r) => setTimeout(r, 80));
+  const bar = w.document.getElementById("tabbar");
+  const links = [...bar.querySelectorAll("a[data-tab]")];
+  assert.deepEqual(links.map((a) => a.dataset.tab), ["home", "tx", "budget", "analytics", "more"]);
+  assert.equal(bar.getAttribute("role"), "tablist");
+  const sel = () => links.filter((a) => a.getAttribute("aria-selected") === "true");
+  assert.equal(sel().length, 1);
+  assert.equal(sel()[0].dataset.tab, "home");
+  assert.equal(sel()[0].tabIndex, 0);
+  assert.ok(links.filter((a) => a !== sel()[0]).every((a) => a.tabIndex === -1));
+  sel()[0].dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(w.document.activeElement.dataset.tab, "tx");
+  assert.equal(sel().length, 1);
+  assert.equal(sel()[0].dataset.tab, "tx");
+  assert.equal(w.location.hash, "#/tx");
+});

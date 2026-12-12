@@ -2,7 +2,7 @@
 
 ## Liquid Glass components (MIT) — adapted, not copied verbatim
 
-Glass Finance v6.0/v6.1/v6.2 recreates the material and interaction behaviour of the
+Glass Finance v6.0/v6.1/v6.2/v6.3 recreates the material and interaction behaviour of the
 open-source project **liquid-glass** by Bilal Abdullah Gürşen:
 https://github.com/bilalgursen/liquid-glass
 
@@ -17,14 +17,21 @@ constants:
 - `glass-action-button.tsx` — the arrow droplet that melts into the body while an
   action is pending and after success (spinner, then a drawn check), splits off
   again with an error label until the next press, and locks re-entry while pending.
+- `glass-tabs.tsx` / `glass-lens.tsx` — the sliding selection lens: slide spring
+  omega 14 / zeta .75, press 16 / .6, drag 40 / .999; travel swell +12% width / +35% height;
+  press-and-hold glass apart from the selection (100ms hold, 80ms grace), drag-to-select,
+  keyboard selection snaps in place (byKey), the selected label reads unselected while the
+  lens travels and selected-coloured under it. The `@ui-sdk` segmented behaviour (one tab
+  stop, arrow keys, `#3291FF` focus ring) is reproduced with role=tablist/tab, aria-selected
+  and roving tabindex on the existing links; the WebGL refraction canvas is not ported.
 - `glass-date-reel.tsx` — the drum date/time reel: 36px rows at 20° per row
   (radius 3.36 rows, `cos^1.5` fade), 42px of drag per row, `e^-3t` flick glide,
   settle spring omega 17.5 / zeta 1.04, rubber-band overscroll (limit 3 rows,
   resistance 0.5), 60px wheel delta per row.
 
 No upstream source files are copied into this repository; the adaptations live in
-`web/src/styles.css` (v6.0–v6.2 sections), `web/src/app.js` (pointer specular and
-hold-and-pull) and `web/src/glass.js` (action button + date reel).
+`web/src/styles.css` (v6.0–v6.3 sections), `web/src/app.js` (pointer specular,
+hold-and-pull and the Glass Tabs lens) and `web/src/glass.js` (action button + date reel).
 
 Full MIT license text:
 

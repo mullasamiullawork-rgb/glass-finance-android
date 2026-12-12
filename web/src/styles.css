@@ -531,3 +531,37 @@ input.dr-input{cursor:pointer;padding-right:38px;
 @media (max-width:380px){.dr-item{font-size:15px}.dr-summary{font-size:16px}}
 @media (prefers-reduced-motion:reduce){.dr-shake{animation:none}}
 @media (prefers-reduced-transparency:reduce){.dr-band{background:var(--glass-2)}}
+
+/* ===== v6.3: Glass Tabs — adapted from bilalgursen/liquid-glass glass-tabs.tsx + glass-lens.tsx (MIT) =====
+   Upstream: segmented track (p-1, gap-1, rounded-full), pill highlight, one tab stop with arrow
+   keys, #3291FF focus ring. There the lens is a WebGL canvas over a DOM snapshot; here the flat
+   highlight (.tab-pill, the v6 lens material) is driven by JS springs in app.js: slide omega
+   14/zeta .75, press 16/.6, drag 40/.999; swell +12% width / +35% height while travelling or
+   pressed; press-and-hold grows glass at the press point (100ms hold, 80ms grace, drag-release
+   picks). At rest the pill IS the flat highlight. While travelling the selected label reads
+   unselected; the tab under the lens takes the selected colour (upstream colour-cut, by class).
+   Phone sizes: tabs stay >=48px tall (source md is 40px; tap targets win); at <=430px the bar
+   tightens (5px padding, 11px labels, 20px icons) so all five labels fit one row at 360px. */
+.tabbar{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.tabbar a{min-width:0}
+.tab-pill{left:0;top:6px;bottom:6px;width:0;transform-origin:left center;transition:none;will-change:transform,width}
+.tabbar a:focus-visible{outline:2px solid #3291FF;outline-offset:-2px}
+.tabbar[data-glass-traveling] a[aria-current=page]{color:var(--text2);opacity:.78}
+.tabbar a.tab-under-lens{color:var(--accent);opacity:1}
+.tabbar a.tab-under-lens svg{transform:translateY(-1px) scale(1.14)}
+.tabbar a.tab-under-lens span{font-weight:700}
+@media (max-width:430px){
+  .tabbar{padding:5px;gap:0}
+  .tab-pill{top:5px;bottom:5px}
+  .tabbar a{min-height:50px;font-size:11px;gap:1px;padding:0 1px}
+  .tabbar a span{white-space:nowrap}
+  .tabbar svg{width:20px;height:20px}
+}
+@media (max-width:360px){.tabbar a{font-size:10.5px;letter-spacing:-.02em}}
+@media (prefers-reduced-motion:reduce){
+  .tabbar a.tab-under-lens svg,.tabbar a[aria-current=page] svg{transform:none}
+  .tab-pill{will-change:auto}
+}
+@media (prefers-reduced-transparency:reduce){
+  .tab-pill{background:var(--glass-2);box-shadow:inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+}
