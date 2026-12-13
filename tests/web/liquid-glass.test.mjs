@@ -17,13 +17,13 @@ test("v6 glass material: layered translucent surfaces with rim light and sheen",
   assert.match(css, /backdrop-filter:var\(--blur\)/);
 });
 
-test("static bottom navigation and segmented tabs stay neutral and have no moving lens", () => {
+test("v7.3 bottom navigation alone owns the moving neutral lens; segmented tabs stay selected-only", () => {
   const tabCss = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v6.11 add-income/expense"));
-  assert.match(tabCss, /\.tabbar a\[aria-current=page\][^}]*background-color:rgba\(255,255,255,\.88\)!important/);
-  assert.match(tabCss, /\.seg-tabs button\[aria-pressed=true\][^}]*font-weight:800/);
-  assert.match(tabCss, /:root\[data-theme=dark\] \.seg-tabs button\[aria-pressed=true\][^}]*color:#fff/);
-  assert.doesNotMatch(tabCss, /purple|violet|indigo|var\(--accent|linear-gradient/i);
+  assert.match(css, /\.tabbar \.nav-glass-lens\{[\s\S]*?transition:transform \.48s/);
+  assert.match(css, /\.seg button\[aria-pressed=true\]\{[\s\S]*?box-shadow:0 3px 10px/);
+  assert.match(css, /\.seg button:before,\.seg button:after\{display:none!important/);
   assert.doesNotMatch(css + app + template, /seg-lens-pill|data-seg-lens|seg-under-lens|tab-under-lens|data-glass-traveling|id="gf-glass-refraction"/);
+  assert.match(css, /\.tabbar a\[aria-current=page\]\{color:var\(--text\)!important;opacity:1;background:transparent!important/);
   assert.match(template, /id="gf-glass-button-refraction"/);
 });
 
@@ -42,7 +42,7 @@ test("no React/WebGL2 engine copied into the Capacitor web app", () => {
 test("package id and data format stay unchanged for the UI refresh", () => {
   const cap = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
   assert.equal(cap.appId, "com.samiulla.glassfinance");
-  assert.equal(cap.appName, "Glass Finance");
+  assert.equal(cap.appName, "Finance Tracker");
   const store = readFileSync("web/src/store.js", "utf8");
   assert.match(store, /GF\.VERSION = "6\.11"/);
 });
@@ -71,7 +71,7 @@ test("GlassActionButton and GlassDateReel remain available", () => {
   assert.match(glass, /glassAction/);
 });
 
-test("five navigation destinations retain tab semantics without animated selection", () => {
+test("five navigation destinations retain tab semantics with motion isolated to one bottom-nav lens", () => {
   for (const [href, label] of [["#/home", "Home"], ["#/tx", "Transactions"], ["#/budget", "Budget"], ["#/analytics", "Analytics"], ["#/more", "More"]]) {
     assert.ok(app.includes(`"${href}"`) && app.includes(`"${label}"`), label + " destination present");
   }
@@ -80,5 +80,7 @@ test("five navigation destinations retain tab semantics without animated selecti
   assert.match(app, /ArrowRight/);
   assert.match(app, /GF\.hooks\.afterRender\.push\(sync\)/);
   assert.match(css, /\.tabbar a\[aria-current=page\]/);
+  assert.match(app, /lens\.className = "nav-glass-lens"/);
+  assert.match(app, /placeLens/);
   assert.doesNotMatch(app, /omega: 14|tab-under-lens|tab-pill|glassTraveling/);
 });

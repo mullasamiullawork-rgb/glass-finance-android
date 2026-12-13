@@ -16,19 +16,39 @@
     GF.hidden = !!GF.store.data.settings.hideBalances;
     GF.applyTheme();
     document.getElementById("tabbar").innerHTML = TABS.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" role="tab" aria-selected="false" tabindex="-1">${GF.icon(ic)}<span>${l}</span></a>`).join("");
-    // v6.11: navigation selection is a static neutral pill; no travelling lens or spring.
+    // v7.3: a single neutral spring-glass selection lens belongs only to the main bottom nav.
+    // In-app segmented controls remain independent, static selections.
     GF.hooks.afterRender = GF.hooks.afterRender || [];
-    (function staticTabs() {
+    (function navigationLens() {
       const bar = document.getElementById("tabbar");
       bar.setAttribute("role", "tablist");
       bar.setAttribute("aria-label", "Main navigation");
       const links = () => [...bar.querySelectorAll("a[data-tab]")];
       links().forEach((a) => { a.draggable = false; });
-      const sync = () => links().forEach((a) => {
-        const on = a.getAttribute("aria-current") === "page";
-        a.setAttribute("aria-selected", String(on));
-        a.tabIndex = on ? 0 : -1;
-      });
+      const lens = document.createElement("span");
+      lens.className = "nav-glass-lens";
+      lens.setAttribute("aria-hidden", "true");
+      bar.insertBefore(lens, bar.firstChild);
+      const placeLens = () => {
+        const active = links().find((a) => a.getAttribute("aria-current") === "page");
+        if (!active) { lens.style.opacity = "0"; return; }
+        const br = bar.getBoundingClientRect(), ar = active.getBoundingClientRect();
+        if (!br.width || !ar.width || !ar.height) { lens.style.opacity = "0"; return; }
+        lens.style.width = Math.max(0, ar.width - 6) + "px";
+        lens.style.height = Math.max(0, ar.height - 6) + "px";
+        lens.style.transform = `translate3d(${(ar.left - br.left + 3).toFixed(2)}px,${(ar.top - br.top + 3).toFixed(2)}px,0)`;
+        lens.style.opacity = "1";
+      };
+      const sync = () => {
+        links().forEach((a) => {
+          const on = a.getAttribute("aria-current") === "page";
+          a.setAttribute("aria-selected", String(on));
+          a.tabIndex = on ? 0 : -1;
+        });
+        placeLens();
+      };
+      window.addEventListener("resize", placeLens, { passive: true });
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", placeLens, { passive: true });
       GF.hooks.afterRender.push(sync);
       bar.addEventListener("keydown", (e) => {
         const a = e.target && e.target.closest ? e.target.closest("a[data-tab]") : null;
@@ -130,7 +150,7 @@
     };
     document.addEventListener("pointerdown", (e) => {
       if (reduced.matches || (e.button !== undefined && e.button !== 0)) return;
-      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.glass-bgroup-item,.catgrid button,.seg button,.keypad button,.toast button") : null;
+      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.glass-bgroup-item,.catgrid button,.seg button,.toast button") : null;
       pressButton(el, e.pointerId, e.clientX, e.clientY);
     }, { passive: true });
     document.addEventListener("pointermove", (e) => {
@@ -149,7 +169,7 @@
     document.addEventListener("pointercancel", (e) => releaseButton(e.pointerId), { passive: true });
     document.addEventListener("keydown", (e) => {
       if (e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
-      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.glass-bgroup-item,.catgrid button,.seg button,.keypad button,.toast button") : null;
+      const el = e.target && e.target.closest ? e.target.closest(".btn,.fab,.chip,.iconbtn,.glass-bgroup-item,.catgrid button,.seg button,.toast button") : null;
       if (!el) return;
       pressButton(el, -2, NaN, NaN);
     }, true);

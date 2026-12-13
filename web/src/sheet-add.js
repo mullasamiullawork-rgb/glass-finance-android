@@ -2,6 +2,13 @@
 (function () {
   const GF = window.GF, D = GF.D, esc = GF.esc, $ = GF.$, $$ = GF.$$;
   const TYPES = [["income", "↑ Income"], ["expense", "↓ Expense"], ["transfer", "⇄ Transfer"]];
+  const integerAmount = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+  const amountLabel = (value, sign) => {
+    if (!value) return sign + "₹0";
+    const dot = value.indexOf(".");
+    const whole = dot < 0 ? value : value.slice(0, dot);
+    return sign + "₹" + integerAmount.format(Number(whole || 0)) + (dot < 0 ? "" : value.slice(dot));
+  };
   const pmFor = (a) => (!a ? "UPI" : { cash: "Cash", wallet: "UPI", credit: "Credit Card", bank: "UPI", savings: "Net Banking" }[a.type] || "UPI");
 
   GF.openAdd = (opts = {}) => {
@@ -69,7 +76,7 @@
       const sign = s.type === "income" ? ["inc", "+"] : s.type === "expense" ? ["exp", "−"] : ["trf", "⇄ "];
       const today = D.today(), yest = D.addDays(today, -1), cur = s.dateTime.slice(0, 10);
       return `<div class="seg type" role="group" aria-label="Type">${TYPES.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${s.type === v}">${l}</button>`).join("")}</div>
-      <div class="amountbox"><div class="v amt ${sign[0]}" id="qa-amt">${sign[1]}₹${s.amountStr ? Number(s.amountStr.split(".")[0]).toLocaleString("en-IN") + (s.amountStr.includes(".") ? "." + s.amountStr.split(".")[1] : "") : "0"}</div></div>
+      <div class="amountbox"><div class="v amt ${sign[0]}" id="qa-amt">${amountLabel(s.amountStr, sign[1])}</div></div>
       ${!editing ? `<div class="chips scroll" id="qa-quick" aria-label="Quick amounts" style="margin:-4px 0 10px">${[20, 50, 100, 200, 500, 1000].map((v) => `<button type="button" class="chip" data-q="${v}">₹${v.toLocaleString("en-IN")}</button>`).join("")}</div>` : ""}
       <div class="keypad" role="group" aria-label="Amount keypad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((k) => `<button type="button" data-k="${k}" aria-label="${k === "⌫" ? "Delete digit" : k === "." ? "Decimal point" : k}">${k}</button>`).join("")}</div>
       <div id="qa-type-fields">${typeFields()}</div>
@@ -89,8 +96,8 @@
     }
     function setAmount(el) {
       const sign = s.type === "income" ? "+" : s.type === "expense" ? "−" : "⇄ ";
-      const [i, f] = s.amountStr.split(".");
-      $("#qa-amt", el).textContent = sign + "₹" + (s.amountStr ? Number(i || 0).toLocaleString("en-IN") + (f !== undefined ? "." + f : "") : "0");
+      const amount = $("#qa-amt", el);
+      if (amount) amount.textContent = amountLabel(s.amountStr, sign);
     }
     function key(k, el) {
       let v = s.amountStr;
@@ -101,7 +108,8 @@
         if (!v.includes(".") && v.replace(/^0+/, "").length >= 9) return;
         v = v === "0" ? k : v + k;
       }
-      s.amountStr = v; dupOk = false; setAmount(el); GF.haptic(4);
+      // Digit taps stay on the amount node only: no sheet redraw, glass animation or per-key vibration.
+      s.amountStr = v; dupOk = false; setAmount(el);
     }
     function updateFeedback(el) {
       const feedback = $("#qa-feedback", el);

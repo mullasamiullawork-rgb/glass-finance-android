@@ -104,9 +104,12 @@ jobs:
           "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
           EXPECTED="a4d562908912046c3aa1590c37996c13dcac5b7c25f36ca71d2740279c1507ab"
           grep -qi "SHA-256 digest: $EXPECTED" certs.txt || { echo "::error::APK is not signed with the fixed debug key ($EXPECTED). Updates would fail and users would lose data."; exit 1; }
-          VC=$("$BT/aapt2" dump badging "$APK" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          BADGING=$("$BT/aapt2" dump badging "$APK")
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.samiulla.glassfinance'" || { echo "::error::APK package identity changed"; exit 1; }
+          printf '%s\n' "$BADGING" | grep -F "application-label:'Finance Tracker'" || { echo "::error::APK application label is not Finance Tracker"; exit 1; }
+          VC=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
           echo "versionCode=$VC"
-          [ "$VC" -gt 30039 ] || { echo "::error::versionCode $VC must be newer than v6.12 (30039)"; exit 1; }
+          [ "$VC" -gt 30042 ] || { echo "::error::versionCode $VC must be newer than v7.2 (30042)"; exit 1; }
 
       - name: Upload test reports
         if: always()
@@ -134,5 +137,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Glass Finance 7.0 (latest debug build #${{ github.run_number }})" \
-            --notes "Glass Finance 7.0.${{ github.run_number }} (debug build of ${GITHUB_SHA::7}). Download FinanceTracker-debug.apk on your phone and open it to install over the existing app, keeping data. v7 fixes laggy money entry (in-place amount updates, no rebuild per keystroke), groups Settings, Search, Eye and Plus in one top glass button group (nested shared and stand-apart bodies, reveal labels where they fit, swell/grow press, a single plus entry point; the floating plus button is removed), adds layered glass search over Transactions, Accounts, Categories, Bills, Budgets and Goals (droplets, single-layer scope, best-match completion, late layers join in), refreshes switches to the label/description pattern with a neutral on-state, and refreshes the frosted glass cards on the finance surfaces. It preserves the slide-to-confirm, static neutral tabs with no moving lens, Settings/Bills no-blink updates, stored data and package. Upstream React/WebGL2 components (button group, search, switch, card) are faithfully adapted in CSS/JS for the Capacitor WebView, not run verbatim."
+            --title "Finance Tracker 7.3 (debug build #${{ github.run_number }})" \
+            --notes "Finance Tracker v7.3 (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data. The update matches the Groww MTF Explorer frosted-card look across finance screens, updates income/expense amounts in place for a faster keypad, and adds one neutral spring-glass selection lens only to the main bottom navigation. Bills, Analytics and other in-app segments keep only a static glass surface on the selected option. The top button group, layered search, switches, slide-to-confirm, package, signing key and stored data are preserved. Liquid Glass is faithfully adapted to the Android WebView in CSS/JavaScript, not run verbatim." \

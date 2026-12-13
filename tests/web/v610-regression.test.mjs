@@ -44,7 +44,7 @@ test("Settings switches persist without screen rebuild, blanking, scroll or focu
   assert.equal(GF.hidden, true, "Hide balances updates the app's visibility state");
 });
 
-test("Bills and Analytics tabs use static selected states, preserving filters and date controls", async () => {
+test("Bills and Analytics segments stay static and preserve filters/date controls, apart from main-nav lens", async () => {
   const w = boot(); await tick(160);
   const { GF } = w;
   const today = GF.D.today(), cat = GF.DEFAULT_CATEGORIES.find((c) => c.id === "cat_bills");
@@ -54,17 +54,17 @@ test("Bills and Analytics tabs use static selected states, preserving filters an
   track.querySelector('button[data-v="due"]').click();
   assert.equal(track.querySelector('button[data-v="due"]').getAttribute("aria-pressed"), "true");
   assert.equal(track.querySelectorAll('button[aria-pressed="true"]').length, 1);
-  assert.equal(track.querySelectorAll(".seg-lens-pill").length, 0);
+  assert.equal(track.querySelectorAll(".seg-lens-pill,.nav-glass-lens,[data-glass-traveling]").length, 0);
 
   w.location.hash = "#/analytics"; GF.render(); await tick(20);
   track = w.document.querySelector('.seg-tabs[aria-label="Range"]');
   track.querySelector('button[data-k="custom"]').click(); await tick(20);
   assert.equal(track.querySelector('button[data-k="custom"]').getAttribute("aria-pressed"), "true");
   assert.ok(w.document.querySelector("#an-from") && w.document.querySelector("#an-to"));
-  assert.equal(track.querySelectorAll(".seg-lens-pill").length, 0);
+  assert.equal(track.querySelectorAll(".seg-lens-pill,.nav-glass-lens,[data-glass-traveling]").length, 0);
 });
 
-test("adapted glass button keeps its press/release spring; tab lens filter is removed", async () => {
+test("adapted button spring remains; main-nav lens stays separate from in-app segments", async () => {
   const w = boot(); await tick(160);
   const template = readFileSync("web/index.template.html", "utf8");
   const css = readFileSync("web/src/styles.css", "utf8");

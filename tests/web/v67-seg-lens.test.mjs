@@ -1,4 +1,4 @@
-// v6.11 regression: remove the moving tab lens and keep selection static and accessible.
+// v7.3 regression: keep the spring lens exclusive to the main bottom navigation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,7 +18,7 @@ function boot() {
 }
 const tick = (ms = 25) => new Promise((r) => setTimeout(r, ms));
 
-test("v6.11 has no moving tab lens implementation or overlay", () => {
+test("v7.3 retains one main-nav lens and no in-app segmented-control lens", () => {
   const app = readFileSync("web/src/app.js", "utf8");
   const bills = readFileSync("web/src/screens-bills.js", "utf8");
   const analytics = readFileSync("web/src/screens-analytics.js", "utf8");
@@ -27,12 +27,15 @@ test("v6.11 has no moving tab lens implementation or overlay", () => {
   for (const [name, source] of [["app", app], ["Bills", bills], ["Analytics", analytics], ["template", template], ["CSS", css]]) {
     assert.doesNotMatch(source, /seg-lens-pill|data-seg-lens|seg-under-lens|tab-under-lens|data-glass-traveling|data-glass-moving|syncGlassTabs/, name);
   }
+  assert.match(app, /lens\.className = "nav-glass-lens"/);
+  assert.match(css, /\.tabbar \.nav-glass-lens\{/);
+  assert.doesNotMatch(bills + analytics, /nav-glass-lens|seg-lens-pill|data-glass-traveling/);
   assert.doesNotMatch(app, /function segLens\(|function glassTabsLens\(|requestAnimationFrame\(frame\)/);
   assert.doesNotMatch(template, /id="gf-glass-refraction"/);
   assert.match(template, /id="gf-glass-button-refraction"/, "button refraction remains independent");
 });
 
-test("v6.11 static selected tabs are neutral and clearly contrasted in both themes", () => {
+test("v7.3 uses a neutral moving main-nav lens and static in-app glass selections", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
   const nav = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v6.11 add-income/expense"));
   assert.match(nav, /\.tabbar a\[aria-current=page\][^}]*background-color:rgba\(255,255,255,\.88\)!important/);
@@ -46,9 +49,13 @@ test("v6.11 static selected tabs are neutral and clearly contrasted in both them
   assert.match(nav, /prefers-reduced-transparency:reduce/);
   assert.doesNotMatch(nav, /purple|violet|indigo|79,\s*92,\s*240|139,\s*92,\s*246|var\(--accent|linear-gradient/i);
   assert.match(nav, /\.seg-tabs button:before,\.seg-tabs button:after\{filter:none!important\}/);
+  const v73 = css.slice(css.indexOf("v7.3: Groww MTF-inspired"));
+  assert.match(v73, /\.tabbar \.nav-glass-lens\{[\s\S]*?transition:transform \.48s cubic-bezier/);
+  assert.match(v73, /:root\[data-theme=dark\] \.tabbar \.nav-glass-lens\{[\s\S]*?rgba\(255,255,255,\.20\)/);
+  assert.match(v73, /\.seg button\[aria-pressed=true\]\{[\s\S]*?box-shadow:0 3px 10px/);
 });
 
-test("v6.11 navigation, Bills and Analytics update in place with one static selected state", async () => {
+test("v7.3 navigation lens is unique while Bills and Analytics selection stays static", async () => {
   const w = boot(); await tick(150);
   const { GF } = w;
   const data = GF.emptyData();
@@ -67,7 +74,7 @@ test("v6.11 navigation, Bills and Analytics update in place with one static sele
   w.location.hash = "#/analytics"; GF.render(); await tick(20);
   let nav = w.document.querySelector("#tabbar");
   assert.ok(nav.querySelector('a[aria-current="page"]'));
-  assert.equal(nav.querySelectorAll(".tab-pill").length, 0);
+  assert.equal(nav.querySelectorAll(".nav-glass-lens").length, 1);
   assert.equal(nav.querySelectorAll("[data-glass-traveling]").length, 0);
 
   let range = w.document.querySelector('.seg-tabs[aria-label="Range"]');

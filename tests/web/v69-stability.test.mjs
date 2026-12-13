@@ -93,21 +93,20 @@ test("Add-sheet type/account taps update fields in place: nodes never rebuilt, s
   assert.equal(body.querySelector("#qa-merchant-label").textContent, "Source");
 });
 
-test("v6.11 static tab selection is clear, neutral, motionless and available in both themes", () => {
+test("v7.3 bottom-nav lens is separate while in-app segmented selection stays static and neutral", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
   const tabStyles = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v6.11 add-income/expense"));
-  assert.match(tabStyles, /\.tabbar a\{[^}]*transition:none!important;transform:none!important/);
-  assert.match(tabStyles, /\.tabbar a\[aria-current=page\][^}]*background-color:rgba\(255,255,255,\.88\)!important[^}]*color:#0a0a0c!important;font-weight:800/);
-  assert.match(tabStyles, /:root\[data-theme=dark\] \.tabbar a\[aria-current=page\][^}]*color:#fff!important/);
+  assert.match(css, /\.tabbar \.nav-glass-lens\{[\s\S]*?transition:transform \.48s/);
   assert.match(tabStyles, /\.seg-tabs button\[aria-pressed=true\][^}]*background-color:rgba\(255,255,255,\.92\)!important[^}]*font-weight:800/);
   assert.match(tabStyles, /:root\[data-theme=dark\] \.seg-tabs button\[aria-pressed=true\][^}]*color:#fff!important/);
   assert.match(tabStyles, /min-width:44px;min-height:44px/);
   assert.match(tabStyles, /prefers-reduced-transparency:reduce/);
   assert.doesNotMatch(tabStyles, /purple|violet|indigo|79,\s*92,\s*240|139,\s*92,\s*246|var\(--accent|linear-gradient/i);
   assert.doesNotMatch(css, /\.tab-pill|\.seg-lens-pill|data-glass-traveling|tab-under-lens|seg-under-lens/);
+  assert.match(css, /\.tabbar \.nav-glass-lens\{/);
 });
 
-test("v6.11 no tab motion engine or lens remains; sheet fields still update without rebuild", () => {
+test("in-app tab groups have no moving lens; sheet fields still update without rebuild", () => {
   const app = readFileSync("web/src/app.js", "utf8");
   const bills = readFileSync("web/src/screens-bills.js", "utf8");
   const analytics = readFileSync("web/src/screens-analytics.js", "utf8");
@@ -117,4 +116,5 @@ test("v6.11 no tab motion engine or lens remains; sheet fields still update with
   assert.match(sheetAdd, /data-cat-for="income"/);
   assert.match(sheetAdd, /id="qa-acc-label"/);
   assert.doesNotMatch(app, /omega: 14, zeta: 0\.75|TRAVEL_W = 0\.12|data-glass-traveling/);
+  assert.match(app, /lens\.className = "nav-glass-lens"/);
 });

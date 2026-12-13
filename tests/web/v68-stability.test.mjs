@@ -74,15 +74,15 @@ test("base text palette is neutral grey, so selected-label transitions never pas
   assert.doesNotMatch(css, /--text:#0d1222|--text2:#5b6478|--text2:#a3abbe/);
 });
 
-test("route changes scroll instantly and tabs stay static with accessible selection", () => {
+test("route changes scroll instantly; in-app segmented tabs stay static and accessible", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
   const ui = readFileSync("web/src/ui.js", "utf8");
   const v68 = css.slice(css.indexOf("v6.8: stable Android tab changes"));
   assert.match(ui, /root\.style\.scrollBehavior = "auto";[\s\S]*?window\.scrollTo\(0, same \? y : 0\)/);
   assert.match(v68, /\.view,\.view \.list\.glass,\.view \.card,\.view \.hero,\.view > \*\{animation:none!important\}/);
   assert.match(v68, /\.chips\[hidden\]\{display:none!important\}/); // CSS must preserve the hidden recent-merchants state
-  assert.match(css, /\.tabbar a\[aria-current=page\][^}]*background-color:rgba\(255,255,255,\.88\)!important/);
-  assert.match(css, /\.seg-tabs button\[aria-pressed=true\][^}]*font-weight:800/);
+  assert.match(css, /\.tabbar \.nav-glass-lens/);
+  assert.match(css, /\.seg button\[aria-pressed=true\]/);
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.doesNotMatch(css, /\.tab-pill|\.seg-lens-pill|data-glass-traveling/);
 });

@@ -55,7 +55,8 @@ test("v7.1 rim uses upstream optics, stays still, neutral, and cheap", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
   const start = css.indexOf("v7.1: GlassCard exact-reference rim");
   assert.notEqual(start, -1, "v7.1 rim block present");
-  const block = css.slice(start);
+  const end = css.indexOf("v7.3: Groww MTF-inspired", start);
+  const block = css.slice(start, end < 0 ? undefined : end);
   const code = block.replace(/\/\*[\s\S]*?\*\//g, "");
 
   // Upstream source values: two-layer shadow, dark rim line/outline.
