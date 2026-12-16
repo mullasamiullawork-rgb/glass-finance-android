@@ -95,7 +95,7 @@ test("Add-sheet type/account taps update fields in place: nodes never rebuilt, s
 
 test("v7.3 bottom-nav lens is separate while in-app segmented selection stays static and neutral", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
-  const tabStyles = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v6.11 add-income/expense"));
+  const tabStyles = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v7.5: Add transaction"));
   assert.match(css, /\.tabbar \.nav-glass-lens\{[\s\S]*?transition:transform \.48s/);
   assert.match(tabStyles, /\.seg-tabs button\[aria-pressed=true\][^}]*background-color:rgba\(255,255,255,\.92\)!important[^}]*font-weight:800/);
   assert.match(tabStyles, /:root\[data-theme=dark\] \.seg-tabs button\[aria-pressed=true\][^}]*color:#fff!important/);

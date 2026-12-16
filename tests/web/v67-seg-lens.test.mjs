@@ -37,7 +37,7 @@ test("v7.3 retains one main-nav lens and no in-app segmented-control lens", () =
 
 test("v7.3 uses a neutral moving main-nav lens and static in-app glass selections", () => {
   const css = readFileSync("web/src/styles.css", "utf8");
-  const nav = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v6.11 add-income/expense"));
+  const nav = css.slice(css.indexOf("/* v6.11: tab selection"), css.indexOf("/* v7.5: Add transaction"));
   assert.match(nav, /\.tabbar a\[aria-current=page\][^}]*background-color:rgba\(255,255,255,\.88\)!important/);
   assert.match(nav, /\.tabbar a\[aria-current=page\][^}]*color:#0a0a0c!important;font-weight:800/);
   assert.match(nav, /\.tabbar a\[aria-current=page\] svg\{transform:none!important;transition:none!important\}/);
