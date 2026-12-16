@@ -61,7 +61,9 @@ test("GlassButton keeps its Android tap sizes and adapted spring press/release",
 test("GlassActionButton and GlassDateReel remain available", () => {
   const glass = readFileSync("web/src/glass.js", "utf8");
   assert.match(css, /v6\.2: GlassActionButton \+ GlassDateReel/);
-  assert.match(css, /\.ga-drop\{/);
+  assert.doesNotMatch(css, /\.ga-drop\{/, "v7.5: arrow droplet CSS removed");
+  assert.doesNotMatch(css, /\.glass-action\{padding-right/, "v7.5: no reserved space for arrow");
+  assert.doesNotMatch(css, /\.slide-confirm\{/, "v7.5: slide-to-confirm CSS removed");
   assert.match(css, /\.dr-wheel\{[^}]*height:180px/);
   assert.match(css, /\.dr-band\{/);
   assert.match(glass, /ROW: 36/);

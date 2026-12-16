@@ -466,40 +466,20 @@ button.item:active,a.item:active{background:var(--glass-3);transition-duration:.
 }
 
 /* ===== v6.2: GlassActionButton + GlassDateReel — adapted from bilalgursen/liquid-glass (MIT) =====
-   Action button: the arrow lives in a separate glass droplet at the right (idle, split off by a
-   hairline divider); while pending/success it melts into the body (spinner, then a check that
-   draws itself in, label swapped out of a blur); on error it splits off again and the error
-   label stays until the next press. Re-entry is locked while pending.
+   Action button (v7.5): plain centred text only, no arrow droplet/divider or reserved space;
+   pending/success/error labels swap out of a blur, and re-entry is locked while pending.
    Date reel: 36px drum rows (20deg per row, radius 3.36 rows, fade cos^1.5) turning through one
    glass band across all wheels; drag 42px/row, flick glides with e^-3t friction, settles on an
    omega 17.5/zeta 1.04 spring, rubber-band overscroll past the ends (limit 3 rows, resistance
    .5); mouse wheel 60px per row. Reduced motion: instant snap, no glide/spring. */
 .btn.lg{min-height:52px;padding:0 28px;font-size:16px}
 .btn.xl{min-height:60px;padding:0 32px;font-size:17px}
-.glass-action{padding-right:58px}
 .ga-label{display:inline-block;min-width:0}
 .ga-swap{animation:ga-letter .4s ease-out both}
 @keyframes ga-letter{from{opacity:0;filter:blur(8px) brightness(.6);transform:translateY(2px)}}
-.ga-div{position:absolute;top:9px;bottom:9px;right:52px;width:1px;background:currentColor;opacity:.22;transition:opacity .25s var(--ease)}
-.ga-drop{position:absolute;top:50%;right:7px;width:36px;height:36px;margin-top:-18px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:inherit;
-  background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.55);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -1px 2px rgba(15,23,42,.12),0 1px 4px rgba(15,23,42,.14);
-  transition:transform .35s cubic-bezier(.34,1.56,.64,1),background-color .25s var(--ease);pointer-events:none;z-index:1}
-:root[data-theme=dark] .ga-drop{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 2px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.3)}
-.btn.primary .ga-drop{background:rgba(255,255,255,.30);border-color:rgba(255,255,255,.55)}
-.ga-drop svg{width:18px;height:18px;flex:none}
-.glass-action[data-state=pending] .ga-drop,.glass-action[data-state=success] .ga-drop{transform:translateX(-30px) scale(1.06);background:rgba(255,255,255,.55)}
-:root[data-theme=dark] .glass-action[data-state=pending] .ga-drop,:root[data-theme=dark] .glass-action[data-state=success] .ga-drop{background:rgba(255,255,255,.28)}
-.glass-action[data-state=pending] .ga-div,.glass-action[data-state=success] .ga-div{opacity:0}
-.ga-spin{animation:ga-rot .7s linear infinite}
-@keyframes ga-rot{to{transform:rotate(360deg)}}
-.ga-checkpath{stroke-dasharray:30;stroke-dashoffset:30;animation:ga-draw .35s ease-out .05s both}
-@keyframes ga-draw{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){
-  .ga-drop,.ga-div,.ga-label{transition:none!important}
-  .ga-swap,.ga-spin,.ga-checkpath{animation:none!important}
-  .ga-checkpath{stroke-dashoffset:0}
+  .ga-label{transition:none!important}
+  .ga-swap{animation:none!important}
 }
 /* date fields read as reel openers (the value is set inside the picker, manual entry included) */
 input.dr-input{cursor:pointer;padding-right:38px;
@@ -996,39 +976,8 @@ input.dr-input{cursor:pointer;padding-right:38px;
  .tabbar a[aria-current=page],.seg-tabs button[aria-pressed=true]{-webkit-backdrop-filter:none;backdrop-filter:none;background-image:none!important;background-color:#fff!important;color:#0a0a0c!important;border-color:rgba(28,30,36,.35)!important}
  :root[data-theme=dark] .tabbar a[aria-current=page],:root[data-theme=dark] .seg-tabs button[aria-pressed=true]{background-color:#4a4d55!important;color:#fff!important;border-color:rgba(255,255,255,.42)!important}
 }
-/* v6.11 add-income/expense slide-to-confirm; neutral in both themes. */
+/* v7.5: Add transaction uses a plain tap-to-save button (#qa-save) in #qa-submit-control; no slide/swipe control. */
 #qa-submit-control{margin-top:8px}
-.slide-confirm{--slide-progress:0;position:relative;width:100%;height:58px;min-height:58px;border-radius:999px;overflow:hidden;isolation:isolate;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none;border:1px solid rgba(28,30,36,.20);background:rgba(28,30,36,.10);-webkit-backdrop-filter:saturate(160%) blur(8px);backdrop-filter:saturate(160%) blur(8px);box-shadow:inset 0 1px 2px rgba(255,255,255,.65),inset 0 -1px 2px rgba(28,30,36,.08)}
-.slide-confirm[hidden],.slide-confirm-help[hidden]{display:none!important}
-#qa-save[hidden]{display:none!important}
-.slide-confirm:focus-visible{outline:3px solid #303238;outline-offset:3px}
-.slide-confirm-track{position:absolute;inset:4px;border-radius:999px;overflow:hidden;pointer-events:none}
-.slide-confirm-fill{position:absolute;inset:0 auto 0 0;width:100%;border-radius:inherit;transform:scaleX(var(--slide-progress,0));transform-origin:left center;transition:transform 360ms cubic-bezier(.22,.8,.24,1.12);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(236,238,242,.92));box-shadow:inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(28,30,36,.10);pointer-events:none}
-.slide-confirm-label{position:absolute;inset:0 54px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;color:#32343a;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.slide-confirm-status{position:absolute;right:12px;top:50%;z-index:2;transform:translateY(-50%);font-size:12px;font-weight:700;color:#25272d;pointer-events:none}
-.slide-confirm-thumb{position:absolute;left:4px;top:4px;bottom:4px;width:48px;border-radius:999px;display:grid;place-items:center;transform:translate3d(var(--slide-x,0px),0,0);transition:transform 360ms cubic-bezier(.22,.8,.24,1.12);will-change:transform;background:radial-gradient(ellipse at 50% 34%,rgba(255,255,255,.96) 0%,rgba(241,242,244,.84) 78%);-webkit-backdrop-filter:saturate(170%) blur(8px);backdrop-filter:saturate(170%) blur(8px);border:1px solid rgba(255,255,255,.96);box-shadow:0 3px 8px rgba(28,30,36,.20),inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(28,30,36,.10);color:#202228;pointer-events:auto;touch-action:pan-y;cursor:grab}
-.slide-confirm-thumb:active{cursor:grabbing}
-.slide-confirm-thumb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.slide-confirm.is-dragging .slide-confirm-thumb,.slide-confirm.is-dragging .slide-confirm-fill{transition:none}.slide-confirm.is-dragging .slide-confirm-thumb{filter:brightness(1.03)}
-.slide-confirm[data-state=pending] .slide-confirm-thumb{border-color:rgba(28,30,36,.28)}
-.slide-confirm[data-state=pending] .slide-confirm-thumb:after{content:"";position:absolute;inset:12px;border:2px solid rgba(28,30,36,.22);border-top-color:#24262b;border-radius:50%;animation:slide-confirm-spin .8s linear infinite}
-.slide-confirm[data-state=pending] .slide-confirm-thumb svg{opacity:0}
-.slide-confirm[data-state=success] .slide-confirm-thumb{background:#fff;color:#111}
-.slide-confirm[data-state=success] .slide-confirm-thumb:after{content:"✓";font-size:24px;font-weight:800}
-.slide-confirm[data-state=success] .slide-confirm-thumb svg{opacity:0}
-.slide-confirm.is-resetting .slide-confirm-thumb{transition:transform 150ms cubic-bezier(.2,.8,.2,1)}
-.slide-confirm-help{margin:5px 6px 0;text-align:center}
-@keyframes slide-confirm-spin{to{transform:rotate(360deg)}}
-:root[data-theme=dark] .slide-confirm{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.10);box-shadow:inset 0 1px 2px rgba(255,255,255,.14),inset 0 -1px 2px rgba(0,0,0,.24)}
-:root[data-theme=dark] .slide-confirm:focus-visible{outline-color:#fff}
-:root[data-theme=dark] .slide-confirm-fill{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.17));box-shadow:inset 0 1px 1px rgba(255,255,255,.34),inset 0 -1px 1px rgba(0,0,0,.28)}
-:root[data-theme=dark] .slide-confirm-label,:root[data-theme=dark] .slide-confirm-status{color:#f4f4f5}
-:root[data-theme=dark] .slide-confirm-thumb{background:radial-gradient(ellipse at 50% 34%,rgba(243,244,246,.90) 0%,rgba(185,187,193,.76) 78%);border-color:rgba(255,255,255,.65);color:#16171b;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 1px 1px rgba(255,255,255,.8)}
-:root[data-theme=dark] .slide-confirm[data-state=pending] .slide-confirm-thumb:after{border-color:rgba(0,0,0,.20);border-top-color:#18191d}
-@media(prefers-reduced-transparency:reduce){.slide-confirm,.slide-confirm-fill,.slide-confirm-thumb{backdrop-filter:none;-webkit-backdrop-filter:none}.slide-confirm{background:#dedfe2}.slide-confirm-fill{background:#fff}.slide-confirm-thumb{background:#fff}}
-@media(prefers-reduced-transparency:reduce){:root[data-theme=dark] .slide-confirm{background:#30333a}:root[data-theme=dark] .slide-confirm-fill{background:#50535a}:root[data-theme=dark] .slide-confirm-thumb{background:#c7c8cc}}
-@media(prefers-reduced-motion:reduce){.slide-confirm *{animation:none!important;transition:none!important}.slide-confirm-thumb{will-change:auto}}
-
 /* ===== v6.12: Frosted Glass Cards — tuned adaptation of Bilal Gurser's MIT glass-card.tsx =====
    Keep the source card's 28px shape, light/dark material, optical sheen, fine rim and layered
    shadow. Capacitor's vanilla-JS UI cannot run the upstream React/WebGL2 DOM-snapshot renderer;

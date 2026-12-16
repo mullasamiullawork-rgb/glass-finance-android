@@ -1,6 +1,6 @@
 /* Finance Tracker — v6.2 Liquid Glass controls, adapted from bilalgursen/liquid-glass (MIT).
-   GlassActionButton behaviour (droplet melts into the body while pending/success, splits off
-   with an error label until next press, labels swap out of a blur) and GlassDateReel behaviour
+   GlassActionButton behaviour (pending/success/error labels swap out of a blur, re-entry
+   locked while pending; plain tap button with no arrow/droplet decoration) and GlassDateReel behaviour
    (36px drum rows, 42px per row of drag, e^-3t flick glide, omega 17.5/zeta 1.04 settle,
    rubber-band overscroll, 60px wheel delta per row) in vanilla JS for this Capacitor WebView.
    Upstream React/WebGL2 engine and @ui-sdk date inputs are not ported.
@@ -14,11 +14,6 @@
 
   /* ---------- GlassActionButton (vanilla adaptation) ---------- */
   const svgIcon = (inner, cls) => '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
-  const ICONS = {
-    arrow: svgIcon('<path d="M4 12h14"/><path d="m11 5 7 7-7 7"/>', "ga-ic"),
-    spin: svgIcon('<path d="M21 12a9 9 0 1 1-6.22-8.56"/>', "ga-ic ga-spin"),
-    check: svgIcon('<path class="ga-checkpath" d="M4.5 12.75l6 6 9-13.5"/>', "ga-ic"),
-  };
   const ACTION_DEFS = {
     "qa-save": { pending: "Saving", success: "Saved", error: "Check details" },
     "ac-save": { pending: "Saving", success: "Account saved", error: "Check the account" },
@@ -42,21 +37,14 @@
     const origLabel = btn.textContent.trim();
     if (!origLabel) return null;
     btn.dataset.gaBound = "1";
-    btn.classList.add("glass-action");
     btn.dataset.state = "idle";
     btn.setAttribute("aria-label", origLabel);
     const labelEl = document.createElement("span");
     labelEl.className = "ga-label";
     labelEl.setAttribute("aria-hidden", "true");
     while (btn.firstChild) labelEl.appendChild(btn.firstChild);
-    const divider = document.createElement("span");
-    divider.className = "ga-div";
-    divider.setAttribute("aria-hidden", "true");
-    const drop = document.createElement("span");
-    drop.className = "ga-drop";
-    drop.setAttribute("aria-hidden", "true");
-    drop.innerHTML = ICONS.arrow;
-    btn.append(labelEl, divider, drop);
+    // v7.5: plain centred text only — no arrow droplet, divider or reserved space.
+    btn.append(labelEl);
     let state = "idle";
     const setLabel = (text) => {
       labelEl.textContent = text;
@@ -70,12 +58,11 @@
       state = s;
       btn.dataset.state = s;
       btn.setAttribute("aria-busy", s === "pending" ? "true" : "false");
-      drop.innerHTML = s === "pending" ? ICONS.spin : s === "success" ? ICONS.check : ICONS.arrow;
     };
     const api = { btn, getState: () => state, setLabel, setState };
-    // Capture phase on document: runs before the button's own onclick, so the droplet
-    // merges and locks re-entry before the existing handler runs, and a second press
-    // while pending never reaches the handler (no accidental double submit).
+    // Capture phase on document: runs before the button's own onclick, so re-entry is
+    // locked before the existing handler runs, and a second press while pending never
+    // reaches the handler (no accidental double submit).
     document.addEventListener("click", (e) => {
       if (!btn.contains(e.target)) return;
       if (state !== "idle") { e.preventDefault(); e.stopPropagation(); return; }

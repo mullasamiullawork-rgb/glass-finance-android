@@ -116,8 +116,9 @@ test("action button: pending locks re-entry, error label shows until next press"
   });
   await tick(50);
   const btn = w.document.querySelector("#t-save");
-  assert.ok(btn.classList.contains("glass-action"));
-  assert.ok(btn.querySelector(".ga-drop"), "droplet present");
+  assert.equal(btn.classList.contains("glass-action"), false, "v7.5: no glass-action arrow button");
+  assert.equal(btn.querySelector(".ga-drop"), null, "v7.5: no arrow droplet");
+  assert.equal(btn.querySelector(".ga-div"), null, "v7.5: no divider");
   btn.click(); btn.click();
   assert.equal(calls, 1, "second press while pending did not run the handler");
   await tick(200);
