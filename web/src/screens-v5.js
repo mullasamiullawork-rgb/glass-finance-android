@@ -44,20 +44,17 @@
       <div class="between tiny muted"><span>Low ${num(min)}</span><span>${points.length} points</span><span>High ${num(max)}</span></div>`;
   };
   const plSpan = (un, pct) => `<span class="${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${num(Math.abs(un))}${pct == null ? "" : " (" + GF.pct(pct) + ")"}</span>`;
-  const statusLine = () => {
-    const d = GF.store.data, last = d.meta.lastPriceSync, ses = GF.mktSession();
-    const when = last ? new Date(last).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "never";
-    const n = GF.mkt.symbolsToFetch().length;
-    return `<p class="tiny muted" style="margin:6px 0 0">Prices: Yahoo Finance (NSE/BSE), typically delayed ~15 min vs the exchange · ${esc(ses.label)} · last refresh ${when}${n ? " · " + n + " symbol" + (n === 1 ? "" : "s") : ""}. If a refresh fails, the last cached price is kept and labelled.</p>`;
-  };
+  const statusBox = () => `<div id="mkt-status">${GF.mktStatusHtml()}</div>`;
 
   /* ================= INVESTMENTS DASHBOARD ================= */
   GF.screen("investments", {
     tab: "more", title: () => "Investments",
     render() {
       const d = GF.store.data, st = C.investStats(d);
-      const invs = [...(d.investments || [])].sort((a, b) => C.invUnrealized(b) - C.invUnrealized(a));
       const total = st.current || 1;
+      const sortMode = ["value", "pl", "today"].includes(GF.invSort) ? GF.invSort : "pl";
+      const sortVal = (i) => { const hc = GF.holdingCalc(i, total); return sortMode === "value" ? hc.current : sortMode === "today" ? (hc.todayChange || 0) : hc.un; };
+      const invs = [...(d.investments || [])].sort((a, b) => sortVal(b) - sortVal(a));
       const dayChange = invs.reduce((s, i) => { const hc = GF.holdingCalc(i, total); return s + (hc.todayChange || 0); }, 0);
       const hasLive = invs.some((i) => GF.effPrice(i).source === "delayed" || GF.effPrice(i).source === "cached");
       const catRows = Object.entries(CATS).map(([k, l]) => ({ k, l, v: st.byCat[k] || 0 })).filter((x) => x.v > 0);
@@ -65,10 +62,11 @@
       const row = (i) => {
         const hc = GF.holdingCalc(i, total);
         const badge = SRC_BADGE[hc.eff.source] || "";
+        const upd = hc.eff.ts && (hc.eff.source === "delayed" || hc.eff.source === "cached") ? " · upd " + GF.mktUpdatedAgo(hc.eff.ts) : "";
         const sub = `${CATS[i.category] || "Other"} · ${i.qty ?? "—"} units · avg ${i.avgPrice != null ? num(i.avgPrice) : "—"}${i.symbol ? " · " + esc(i.symbol) + " " + (i.exchange || "NSE") : ""}`;
-        return `<a class="item" href="#/holding/${i.id}" style="text-decoration:none;color:inherit;flex-wrap:wrap;row-gap:8px">
-          <span class="meta"><span class="t">${esc(i.name)}${i.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sub)}<br><span class="badge">${badge}</span> · ${GF.pct(hc.alloc)} of portfolio${hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) : ""}</span></span>
-          <span style="text-align:right"><b class="amt">${num(hc.current)}</b><br><span class="small">${plSpan(hc.un, hc.pct)}</span></span></a>`;
+        return `<a class="item" href="#/holding/${i.id}" data-sort-value="${hc.current}" data-sort-pl="${hc.un}" data-sort-today="${hc.todayChange || 0}" style="text-decoration:none;color:inherit;flex-wrap:wrap;row-gap:8px">
+          <span class="meta"><span class="t">${esc(i.name)}${i.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sub)}<br><span class="badge" data-mkt-badge="${i.id}">${badge}</span> · ${GF.pct(hc.alloc)} of portfolio<span data-mkt-today="${i.id}">${hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) : ""}</span><span data-mkt-upd="${i.id}">${upd}</span></span></span>
+          <span style="text-align:right"><b class="amt" data-mkt-cur="${i.id}">${num(hc.current)}</b><br><span class="small" data-mkt-pl="${i.id}">${plSpan(hc.un, hc.pct)}</span></span></a>`;
       };
       return `${GF.topbar("Investments", { back: true, right: `<button class="iconbtn glass" data-act="mktRefresh" aria-label="Refresh prices">${GF.icon("chart")}</button><button class="iconbtn glass" data-act="invEdit" aria-label="Add investment">${GF.icon("plus")}</button>` })}
         <section class="hero glass"><div class="lbl">Portfolio value ${hasLive ? '<span class="badge">Delayed · Yahoo</span>' : ""}</div>
@@ -80,18 +78,21 @@
           </div>
           <div class="between small muted" style="margin-top:8px"><span>Overall return ${st.pct == null ? "—" : GF.pct(st.pct)}</span><span>${dayChange ? "Today " + (dayChange >= 0 ? "+" : "−") + num(Math.abs(dayChange)) : "Today —"}</span><span>${st.count} holding${st.count === 1 ? "" : "s"}</span></div>
           <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" data-act="mktRefresh" style="flex:1">↻ Refresh prices</button><a class="btn" href="#/watchlist" style="flex:1;text-align:center;text-decoration:none">Watchlist</a></div>
-          ${statusLine()}</section>
+          ${statusBox()}</section>
         <h2 class="h2">Growth</h2><div class="card glass chartbox">${sparkline((d.meta && d.meta.portfolioSnapshots) || [])}</div>
         ${catRows.length ? `<h2 class="h2">Allocation by asset type</h2><div class="card glass">${catRows.map((x) => `<div style="margin:6px 0"><div class="between small"><span>${x.l}</span><b class="amt">${num(x.v)} · ${GF.pct((x.v / total) * 100)}</b></div><div class="bar"><i style="width:${Math.max(2, Math.round((x.v / maxCat) * 100))}%"></i></div></div>`).join("")}</div>` : ""}
         <h2 class="h2">Holdings <button class="btn sm primary" data-act="invEdit" style="float:right">+ Add</button></h2>
+        ${invs.length ? `<div class="seg" role="group" aria-label="Sort holdings" style="margin:2px 0 10px">${[["pl", "P/L"], ["value", "Value"], ["today", "Today"]].map(([k, l]) => `<button type="button" data-act="invSort" data-k="${k}" aria-pressed="${sortMode === k}">${l}</button>`).join("")}</div>` : ""}
         ${invs.length ? `<div class="list glass">${invs.map(row).join("")}</div>` : `<div class="empty glass card"><div class="e">📈</div><p>No investments yet.</p><p class="small">Add a stock, mutual fund, ETF or gold. For stocks, enter the exchange symbol (e.g. RELIANCE for NSE) and prices refresh automatically.</p><button class="btn primary" data-act="invEdit">Add investment</button></div>`}
         <div class="card glass" style="margin-top:12px"><p class="small"><b>Groww CSV import</b></p><p class="small muted">Download your holdings / P&L CSV from Groww, then import. We preview every row first.</p><a class="btn block" href="#/import" style="text-decoration:none;text-align:center">Import holdings CSV</a></div>
         <div class="card glass" style="margin-top:12px"><p class="small"><b>Transaction history</b></p><p class="small muted">Buys, sells and dividends for every holding.</p><a class="btn block" href="#/invtx" style="text-decoration:none;text-align:center">View history</a></div>`;
     },
     mount() {
-      // Automatic refresh when the dashboard opens (throttled inside mktRefresh).
+      // Automatic refresh when the dashboard opens (per-symbol due rules inside
+      // mktRefresh). Prices patch into the page in place — never a re-render.
+      GF.mktWatchStart();
       GF.mktRefresh().then((r) => {
-        if (r && r.ok) GF.render(); // only re-render on real updates — errors keep the cache silently
+        if (r && (r.ok || r.err)) GF.mktApplyToDom();
         else if (r && r.skipped === "no-native" && GF.mkt.symbolsToFetch().length) GF.toast("Live prices need the Android app — showing cached/manual prices");
       });
     }
@@ -103,7 +104,16 @@
     else if (r.ok && !r.err) GF.toast(`Updated ${r.ok} price${r.ok === 1 ? "" : "s"}`);
     else if (r.ok) GF.toast(`${r.ok} updated · ${r.err} kept cached prices`);
     else GF.toast("Prices unavailable right now — cached prices kept");
-    GF.render();
+    if (!GF.mktApplyToDom()) GF.render();
+  };
+  GF.acts.invSort = (el) => {
+    const k = el.dataset.k; if (!["value", "pl", "today"].includes(k)) return;
+    GF.invSort = k;
+    $$('[data-act="invSort"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
+    const list = document.querySelector(".list.glass");
+    if (!list) return;
+    const attr = k === "value" ? "sortValue" : k === "today" ? "sortToday" : "sortPl";
+    [...list.children].sort((a, b) => (Number(b.dataset[attr]) || 0) - (Number(a.dataset[attr]) || 0)).forEach((n) => list.appendChild(n));
   };
 
   /* ================= HOLDING DETAIL ================= */
@@ -120,16 +130,16 @@
         ? priceChart(GF.chartCache.points) : `<div class="skel" style="height:170px"></div>`;
       const periods = ["1D", "1W", "1M", "3M", "6M", "1Y", "ALL"];
       return `${GF.topbar(esc(inv.name), { back: true, right: `<button class="iconbtn glass" data-act="invEdit" data-id="${inv.id}" aria-label="Edit">${GF.icon("edit")}</button>` })}
-        <section class="hero glass"><div class="lbl">Current value · <span class="badge">${SRC_BADGE[hc.eff.source]}</span></div>
-          <div class="big amt">${money(hc.current)}</div>
-          <div class="between small">${plSpan(hc.un, hc.pct)}<span class="muted">${GF.pct(hc.alloc)} of portfolio</span></div>
+        <section class="hero glass"><div class="lbl">Current value · <span class="badge" id="hold-badge">${SRC_BADGE[hc.eff.source]}</span></div>
+          <div class="big amt" id="hold-cur-val">${money(hc.current)}</div>
+          <div class="between small"><span id="hold-pl">${plSpan(hc.un, hc.pct)}</span><span class="muted">${GF.pct(hc.alloc)} of portfolio</span></div>
           <div class="kpis" style="margin-top:8px">
             <div class="kpi"><span>Qty</span><b>${hc.qty}</b></div>
             <div class="kpi"><span>Avg price</span><b class="amt">${num(hc.avg)}</b></div>
             <div class="kpi"><span>Invested</span><b class="amt">${money(hc.invested)}</b></div>
-            <div class="kpi"><span>Price now</span><b class="amt">${hc.eff.perShare != null ? num(hc.eff.perShare) : "—"}</b></div>
+            <div class="kpi"><span>Price now</span><b class="amt" id="hold-price-now">${hc.eff.perShare != null ? num(hc.eff.perShare) : "—"}</b></div>
           </div>
-          <p class="small muted" style="margin-top:8px">${esc(CATS[inv.category] || "Other")}${inv.symbol ? " · " + esc(inv.symbol) + " · " + (inv.exchange || "NSE") : ""}${inv.broker ? " · " + esc(inv.broker) : ""}${inv.date ? " · since " + D.short(inv.date) : ""}${hc.todayChange != null ? "<br>Today: " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) + (hc.todayPct != null ? " (" + (hc.todayPct >= 0 ? "+" : "") + hc.todayPct.toFixed(2) + "%)" : "") : ""}</p></section>
+          <p class="small muted" style="margin-top:8px">${esc(CATS[inv.category] || "Other")}${inv.symbol ? " · " + esc(inv.symbol) + " · " + (inv.exchange || "NSE") : ""}${inv.broker ? " · " + esc(inv.broker) : ""}${inv.date ? " · since " + D.short(inv.date) : ""}${hc.todayChange != null ? "<br><span id=\"hold-today\">Today: " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) + (hc.todayPct != null ? " (" + (hc.todayPct >= 0 ? "+" : "") + hc.todayPct.toFixed(2) + "%)" : "") + "</span>" : "<span id=\"hold-today\"></span>"}</p></section>
         ${GF.isLiveCat(inv) && inv.symbol ? `<h2 class="h2">Price chart</h2><div class="card glass">
           <div class="seg" role="group" aria-label="Chart period" style="margin-bottom:10px">${periods.map((k) => `<button type="button" data-act="holdPeriod" data-k="${k}" aria-pressed="${period === k}">${k}</button>`).join("")}</div>
           <div class="chartbox" id="hold-chart">${chartHost}</div></div>` : ""}
@@ -143,6 +153,7 @@
     mount(root, p) {
       const inv = GF.store.get("investments", p);
       if (!inv || !GF.isLiveCat(inv) || !inv.symbol) return;
+      GF.mktWatchStart();
       const period = GF.holdPeriod || "1M";
       GF.mktChart(inv, period).then((r) => {
         const host = $("#hold-chart", root);
@@ -150,7 +161,7 @@
         if (r.ok) { GF.chartCache = { id: inv.id, period, points: r.points }; host.innerHTML = priceChart(r.points); }
         else host.innerHTML = `<p class="muted small">Chart unavailable (${esc(r.error || "error")}). The price above still uses the last cached value.</p>`;
       });
-      GF.mktRefresh().then((r) => { if (r && r.ok) GF.render(); });
+      GF.mktRefresh().then((r) => { if (r && (r.ok || r.err)) GF.mktApplyToDom(); });
     }
   });
   GF.acts.holdPeriod = (el) => { GF.holdPeriod = el.dataset.k; GF.chartCache = null; GF.render(); };
@@ -195,16 +206,20 @@
     render() {
       const d = GF.store.data, w = d.watchlist || [];
       const row = (x) => {
-        const sym = GF.yahSym(x.symbol, x.exchange), c = GF.mktGet(sym);
-        return `<div class="item" style="flex-wrap:wrap;row-gap:8px"><span class="meta"><span class="t">${esc(x.name || x.symbol)}${x.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sym)}${c ? " · " + (c.status === "cached" ? "Cached" : "Delayed") : " · no price yet"}</span></span>
-          <span style="text-align:right"><b class="amt">${c ? num(c.price) : "—"}</b>${c && c.dayChange != null ? `<br><span class="small ${c.dayChange < 0 ? "exp" : "inc"}">${c.dayChange >= 0 ? "+" : "−"}${num(Math.abs(c.dayChange))}</span>` : ""}</span>
-          <span class="row" style="flex-basis:100%;gap:8px;justify-content:flex-end">${x.targetPrice ? `<span class="tiny muted">target ${num(x.targetPrice)}</span>` : ""}<button class="btn sm" data-act="wlDel" data-id="${x.id}">Remove</button></span></div>`;
+        const sym = GF.mktKeyFor(x) || GF.yahSym(x.symbol, x.exchange), c = GF.mktGet(sym);
+        const targetTxt = !x.targetPrice ? "" : !c || !c.price ? "" : c.price >= x.targetPrice ? "🎯 Target hit" : "target " + num(x.targetPrice) + " · " + num(x.targetPrice - c.price) + " to go";
+        const dayHtml = c && c.dayChange != null ? `<span class="small ${c.dayChange < 0 ? "exp" : "inc"}">${c.dayChange >= 0 ? "+" : "−"}${num(Math.abs(c.dayChange))}${c.dayChangePct != null ? " (" + (c.dayChangePct >= 0 ? "+" : "") + Number(c.dayChangePct).toFixed(2) + "%)" : ""}</span>` : "";
+        const stateTxt = c ? (c.status === "cached" ? "Cached" : "Delayed") + (c.fetchError ? " · update failed" : "") : "no price yet";
+        return `<div class="item" style="flex-wrap:wrap;row-gap:8px"><span class="meta"><span class="t">${esc(x.name || x.symbol)}${x.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sym)} · <span data-mkt-wlstate="${x.id}">${stateTxt}</span></span></span>
+          <span style="text-align:right"><b class="amt" data-mkt-wlprice="${x.id}">${c ? num(c.price) : "—"}</b><br><span data-mkt-wlday="${x.id}">${dayHtml}</span></span>
+          <span class="row" style="flex-basis:100%;gap:8px;justify-content:flex-end">${x.targetPrice ? `<span class="tiny muted" data-mkt-wltarget="${x.id}">${targetTxt}</span>` : ""}<button class="btn sm" data-act="wlDel" data-id="${x.id}">Remove</button></span></div>`;
       };
-      return `${GF.topbar("Watchlist", { back: true, right: `<button class="iconbtn glass" data-act="wlAdd" aria-label="Add to watchlist">${GF.icon("plus")}</button>` })}
+      return `${GF.topbar("Watchlist", { back: true, right: `<button class="iconbtn glass" data-act="mktRefresh" aria-label="Refresh prices">${GF.icon("chart")}</button><button class="iconbtn glass" data-act="wlAdd" aria-label="Add to watchlist">${GF.icon("plus")}</button>` })}
         <p class="small muted">Symbols you watch without owning. Prices use the same delayed Yahoo feed as holdings.</p>
+        ${statusBox()}
         ${w.length ? `<div class="list glass">${w.map(row).join("")}</div>` : `<div class="empty glass card"><div class="e">⭐</div><p>Nothing watched yet.</p><button class="btn primary" data-act="wlAdd">Add a symbol</button></div>`}`;
     },
-    mount() { GF.mktRefresh().then((r) => { if (r && (r.ok || r.err)) GF.render(); }); }
+    mount() { GF.mktWatchStart(); GF.mktRefresh().then((r) => { if (r && (r.ok || r.err)) GF.mktApplyToDom(); }); }
   });
   GF.acts.wlAdd = () => {
     const s = { q: "", hits: [] };
@@ -231,7 +246,7 @@
         if (!sym) { e.hidden = false; e.textContent = "Enter or pick a symbol."; return; }
         GF.store.upsert("watchlist", { name: $("#wl-q", sh).value.trim() || sym, symbol: sym, exchange: exch, targetPrice: P($("#wl-tp", sh).value) || null });
         GF.closeAll(() => GF.toast("Added to watchlist"));
-        GF.mktRefresh({ force: true });
+        GF.mktRefresh({ force: true }).then(() => GF.mktApplyToDom()).catch(() => {});
       };
     } }));
   };

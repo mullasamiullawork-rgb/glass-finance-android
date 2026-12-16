@@ -29,6 +29,23 @@ class MarketParserTest {
         assertEquals("Reliance Industries", q.name)
     }
 
+    @Test fun previousCloseWinsOverChartPreviousClose() {
+        // Real Yahoo 5d shape: previousClose is yesterday, chartPreviousClose is older.
+        val json = JSONObject("""
+            {"chart":{"result":[{
+              "meta":{"symbol":"BSE.NS","regularMarketPrice":4038.0,"previousClose":4060.0,
+                "chartPreviousClose":4039.0,"regularMarketTime":1767513000,"exchangeName":"BOM","longName":"BSE Ltd"},
+              "timestamp":[1767512940],
+              "indicators":{"quote":[{"close":[4038.0]}]}
+            }]}}
+        """.trimIndent())
+        val q = MarketParser.parseChart(json)
+        assertNotNull(q)
+        assertEquals(403800L, q!!.price)
+        assertEquals(406000L, q.prevClose) // not 403900 (chartPreviousClose)
+        assertEquals("BSE.NS", q.symbol)
+    }
+
     @Test fun rejectsErrorResponses() {
         assertNull(MarketParser.parseChart(JSONObject("""{"chart":{"result":null,"error":"Not Found"}}""")))
         assertNull(MarketParser.parseChart(JSONObject("""{"chart":{"result":[]}}""")))
@@ -44,5 +61,23 @@ class MarketParserTest {
         assertEquals(2, hits.size)
         assertEquals("NSE", hits[0].exchange)
         assertEquals("BSE", hits[1].exchange)
+    }
+
+    @Test fun searchSkipsForeignListings() {
+        val json = JSONObject("""{"quotes":[
+            {"symbol":"RS","shortname":"Reliance Inc","exchange":"NYQ","quoteType":"EQUITY"},
+            {"symbol":"BSE.NS","shortname":"BSE Limited","exchange":"NSI","quoteType":"EQUITY"},
+            {"symbol":"TCS.BO","shortname":"Tata Consultancy","exchange":"BOM","quoteType":"EQUITY"}]}""")
+        val hits = MarketParser.parseSearch(json)
+        assertEquals(2, hits.size) // foreign RS skipped; TCS.BO kept via suffix
+        assertEquals("NSE", hits[0].exchange)
+        assertEquals("BSE", hits[1].exchange)
+    }
+
+    @Test fun exchangeFallbackCandidates() {
+        assertEquals(listOf("BSE.BO", "BSE.NS"), YahooSymbols.candidates("BSE.BO"))
+        assertEquals(listOf("RELIANCE.NS", "RELIANCE.BO"), YahooSymbols.candidates("reliance.ns"))
+        assertEquals(listOf("TCS.NS", "TCS.BO"), YahooSymbols.candidates("TCS"))
+        assertEquals(emptyList<String>(), YahooSymbols.candidates("  "))
     }
 }

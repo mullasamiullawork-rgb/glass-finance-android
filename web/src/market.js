@@ -11,7 +11,7 @@
 */
 (function () {
   const GF = window.GF;
-  const D = GF.D, C = GF.calc, P = GF.toPaise;
+  const D = GF.D, C = GF.calc, P = GF.toPaise, esc = GF.esc;
 
   /* ---------- symbols ---------- */
   // NSE → .NS, BSE → .BO. Strip existing suffixes, spaces and "&" → Yahoo spelling.
@@ -38,13 +38,17 @@
     }
     const price = meta.regularMarketPrice != null ? Math.round(meta.regularMarketPrice * 100)
       : pts.length ? pts[pts.length - 1].c : null;
-    const prev = meta.chartPreviousClose != null ? Math.round(meta.chartPreviousClose * 100)
-      : meta.previousClose != null ? Math.round(meta.previousClose * 100) : null;
+    // previousClose is yesterday's close. chartPreviousClose is the close before
+    // this chart range began (days earlier for a 5d chart) - prefer previousClose,
+    // or "today" change silently becomes a multi-day change.
+    const prev = meta.previousClose != null ? Math.round(meta.previousClose * 100)
+      : meta.chartPreviousClose != null ? Math.round(meta.chartPreviousClose * 100) : null;
     if (price == null) return { ok: false, error: "no price in response" };
     const dayChange = prev != null ? price - prev : null;
     return {
       ok: true,
       symbol: meta.symbol || null,
+      resolvedSymbol: meta.symbol || null,
       name: meta.longName || meta.shortName || null,
       exchange: meta.exchangeName || meta.exchange || null,
       price, prevClose: prev, dayChange,
@@ -57,17 +61,30 @@
   /* ---------- cache (lives in meta, survives backups) ---------- */
   GF.mktCache = () => { const d = GF.store.data; d.meta.priceCache = d.meta.priceCache || {}; return d.meta.priceCache; };
   GF.mktGet = (sym) => GF.mktCache()[sym] || null;
+  /* Symbol aliases: Yahoo sometimes lists a stock only on one exchange
+     (e.g. BSE Ltd answers as BSE.NS while BSE.BO returns 404). The native layer
+     retries on the other exchange and reports resolvedSymbol; we remember it
+     so later fetches go straight to the symbol that actually answers. */
+  GF.mktAliases = () => { const d = GF.store.data; d.meta.symbolAlias = d.meta.symbolAlias || {}; return d.meta.symbolAlias; };
+  GF.mktKeyFor = (obj) => {
+    if (!obj || !obj.symbol) return null;
+    const base = GF.yahSym(obj.symbol, obj.exchange);
+    return GF.mktAliases()[base] || base;
+  };
+  GF.mktAttempts = () => { const d = GF.store.data; d.meta.priceAttempts = d.meta.priceAttempts || {}; return d.meta.priceAttempts; };
   GF.mktStoreQuote = (sym, q) => {
     GF.mktCache()[sym] = {
       price: q.price, prevClose: q.prevClose, dayChange: q.dayChange, dayChangePct: q.dayChangePct,
       marketTime: q.marketTime, exchange: q.exchange, name: q.name,
+      resolvedSymbol: q.resolvedSymbol || q.symbol || null,
       fetchedAt: Date.now(), status: "delayed",
     };
     GF.store.data.meta.lastPriceSync = Date.now();
   };
   GF.mktMarkError = (sym, err) => {
     const c = GF.mktGet(sym);
-    if (c) { c.status = "cached"; c.fetchError = String(err || "unavailable").slice(0, 80); }
+    GF.mktAttempts()[sym] = Date.now();
+    if (c) { c.status = "cached"; c.lastTryAt = Date.now(); c.fetchError = String(err || "unavailable").slice(0, 80); }
   };
 
   /* ---------- effective price: override > fresh cache > stale cache > entered > invested ---------- */
@@ -78,7 +95,7 @@
   GF.effPrice = (inv) => {
     const qty = inv.qty || 0;
     if (inv.manualPrice != null && inv.manualPrice > 0) return { perShare: inv.manualPrice, total: Math.round(qty * inv.manualPrice), source: "override", ts: inv.manualAt || null };
-    const sym = GF.isLiveCat(inv) && inv.symbol ? GF.yahSym(inv.symbol, inv.exchange) : null;
+    const sym = GF.isLiveCat(inv) && inv.symbol ? GF.mktKeyFor(inv) : null;
     const c = sym ? GF.mktGet(sym) : null;
     if (c && c.price) {
       const fresh = Date.now() - (c.fetchedAt || 0) < FRESH_MS;
@@ -107,7 +124,7 @@
       todayChange: c && c.dayChange != null ? Math.round((c.dayChange || 0) * (inv.qty || 0)) : null,
       todayPct: c ? c.dayChangePct : null,
       symbol: inv.symbol || null,
-      yahSym: GF.isLiveCat(inv) && inv.symbol ? GF.yahSym(inv.symbol, inv.exchange) : null,
+      yahSym: GF.isLiveCat(inv) && inv.symbol ? GF.mktKeyFor(inv) : null,
     };
   };
 
@@ -157,25 +174,49 @@
   GF.hooks.afterSave.push(() => { try { GF.recordPortfolioSnapshot(); } catch (e) {} });
 
   /* ---------- native refresh ---------- */
-  GF.mkt = { inflight: null };
+  GF.mkt = { inflight: null, watchTimer: null };
+  GF.mktMarketScreens = ["investments", "watchlist", "holding"];
   const MD = () => GF.native && GF.native.MarketData;
   GF.mkt.symbolsToFetch = () => {
     const d = GF.store.data;
     const syms = new Map();
-    (d.investments || []).filter((i) => GF.isLiveCat(i) && i.symbol).forEach((i) => syms.set(GF.yahSym(i.symbol, i.exchange), i));
-    (d.watchlist || []).filter((w) => w.symbol).forEach((w) => { if (!syms.has(GF.yahSym(w.symbol, w.exchange))) syms.set(GF.yahSym(w.symbol, w.exchange), w); });
+    (d.investments || []).filter((x) => GF.isLiveCat(x) && x.symbol).forEach((x) => { const k = GF.mktKeyFor(x); if (k && !syms.has(k)) syms.set(k, x); });
+    (d.watchlist || []).filter((w) => w.symbol).forEach((w) => { const k = GF.mktKeyFor(w); if (k && !syms.has(k)) syms.set(k, w); });
     return [...syms.keys()];
   };
-  /** Refresh cached quotes for every tracked symbol. Throttled to 15 min unless force. Returns {ok, err, count}. */
+  /* Refresh cadence (per symbol, not one global gate): Yahoo's own prices are
+     delayed ~15 min, but that delayed stream still moves during the session,
+     so re-check every 3 min while the market is open and every 30 min when it
+     is not. A symbol with no price yet, or whose last try failed, retries at
+     most every 3 min automatically - a manual refresh always retries at once.
+     The old code gated everything on one global lastPriceSync that even a
+     fully failed attempt refreshed, so one bad try blocked tracking for 15 min. */
+  GF.mktDueMs = () => (GF.mktSession().open ? 3 * 60 * 1000 : 30 * 60 * 1000);
+  GF.mktIsDue = (sym, now = Date.now()) => {
+    const c = GF.mktGet(sym);
+    if (!c || !c.price) return now - (GF.mktAttempts()[sym] || 0) >= 3 * 60 * 1000;
+    if (c.fetchError) return now - (c.lastTryAt || c.fetchedAt || 0) >= 3 * 60 * 1000;
+    return now - (c.fetchedAt || 0) >= GF.mktDueMs();
+  };
+  GF.mktDue = (syms) => (syms || []).filter((x) => GF.mktIsDue(x));
+  GF.mktUpdatedAgo = (ts) => {
+    if (!ts) return "";
+    const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if (mins < 1) return "just now";
+    if (mins < 60) return mins + "m ago";
+    return Math.round(mins / 60) + "h ago";
+  };
+  /** Refresh cached quotes for every due tracked symbol. Returns {ok, err, count, total}. */
   GF.mktRefresh = async ({ force } = {}) => {
     const d = GF.store.data;
-    if (d.settings.mktAuto === false && !force) return { ok: 0, err: 0, count: 0, skipped: "auto-off" };
-    const syms = GF.mkt.symbolsToFetch();
-    if (!syms.length) return { ok: 0, err: 0, count: 0 };
-    const last = d.meta.lastPriceSync || 0;
-    if (!force && Date.now() - last < FRESH_MS) return { ok: 0, err: 0, count: syms.length, skipped: "fresh" };
-    if (!MD()) return { ok: 0, err: syms.length, count: syms.length, skipped: "no-native" };
-    if (GF.mkt.inflight) return GF.mkt.inflight;
+    if (d.settings.mktAuto === false && !force) return { ok: 0, err: 0, count: 0, total: 0, skipped: "auto-off" };
+    const all = GF.mkt.symbolsToFetch();
+    if (!all.length) return { ok: 0, err: 0, count: 0, total: 0 };
+    const syms = force ? all : GF.mktDue(all);
+    if (!syms.length) return { ok: 0, err: 0, count: 0, total: all.length, skipped: "fresh" };
+    if (!MD()) return { ok: 0, err: syms.length, count: syms.length, total: all.length, skipped: "no-native" };
+    if (GF.mkt.inflight && (!force || GF.mkt.inflightForce)) return GF.mkt.inflight;
+    if (GF.mkt.inflight) return GF.mkt.inflight.then(() => GF.mktRefresh({ force: true }));
     GF.mkt.inflight = (async () => {
       let ok = 0, err = 0;
       try {
@@ -183,23 +224,109 @@
         const res = r.results || {};
         syms.forEach((s) => {
           const q = res[s];
-          if (q && q.ok && q.price) { GF.mktStoreQuote(s, q); ok++; }
-          else { GF.mktMarkError(s, q && q.error); err++; }
+          if (q && q.ok && q.price) {
+            const resolved = q.resolvedSymbol || q.symbol;
+            GF.mktStoreQuote(resolved || s, q); ok++;
+            if (resolved && resolved !== s) GF.mktAliases()[s] = resolved;
+          } else { GF.mktMarkError(s, q && q.error); err++; }
         });
       } catch (e) { err = syms.length; syms.forEach((s) => GF.mktMarkError(s, e && e.message)); }
-      d.meta.lastPriceSync = Date.now();
-      GF.store.save();
-      GF.mkt.inflight = null;
-      return { ok, err, count: syms.length };
+      d.meta.lastPriceAttempt = Date.now();
+      if (ok > 0) d.meta.lastPriceSync = Date.now();
+      GF.store.save(true); // silent: a price cache save must not re-render (blink) the screen
+      GF.mkt.inflight = null; GF.mkt.inflightForce = false;
+      return { ok, err, count: syms.length, total: all.length };
     })();
+    GF.mkt.inflightForce = !!force;
     return GF.mkt.inflight;
   };
+  GF.mktStatusHtml = () => {
+    const d = GF.store.data, ses = GF.mktSession();
+    const last = d.meta.lastPriceSync, att = d.meta.lastPriceAttempt;
+    const syms = GF.mkt.symbolsToFetch();
+    const failed = syms.filter((s) => { const c = GF.mktGet(s); return c && c.fetchError; }).length;
+    const missing = syms.filter((s) => { const c = GF.mktGet(s); return !c || !c.price; }).length;
+    const fmtT = (ts) => new Date(ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    const bits = ["last updated " + (last ? fmtT(last) + " (" + GF.mktUpdatedAgo(last) + ")" : "never")];
+    if (att && att !== last) bits.push("last try " + fmtT(att));
+    if (failed) bits.push(failed + " not updated - cached price kept");
+    else if (missing) bits.push(missing + " waiting for a first price");
+    return `<p class="tiny muted" style="margin:6px 0 0">Prices: Yahoo Finance (NSE/BSE), typically delayed ~15 min vs the exchange · ${esc(ses.label)} · ${bits.join(" · ")}${syms.length ? " · " + syms.length + " symbol" + (syms.length === 1 ? "" : "s") : ""}. Tap Refresh any time; failed symbols keep their last price and are labelled.</p>`;
+  };
+  GF.mktPlHtml = (un, pct) => `<span class="${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${GF.fmt(Math.abs(un), { force: true })}${pct == null ? "" : " (" + GF.pct(pct) + ")"}</span>`;
+  /* Patch refreshed prices into the visible screen node-by-node. No re-render,
+     no scroll jump, no blink — the list simply settles to the new values. */
+  GF.mktApplyToDom = () => {
+    const root = document.getElementById("view");
+    if (!root) return false;
+    const setText = (sel, txt) => { const el = root.querySelector(sel); if (el) el.textContent = txt; };
+    const setHtml = (sel, html) => { const el = root.querySelector(sel); if (el) el.innerHTML = html; };
+    const setAll = (attr, id, txt) => root.querySelectorAll(`[data-mkt-${attr}="${id}"]`).forEach((el) => { el.textContent = txt; });
+    const setAllHtml = (attr, id, html) => root.querySelectorAll(`[data-mkt-${attr}="${id}"]`).forEach((el) => { el.innerHTML = html; });
+    const d = GF.store.data, st = C.investStats(d);
+    setText("#pf-total", GF.fmt(st.current));
+    (d.investments || []).forEach((inv) => {
+      const hc = GF.holdingCalc(inv, st.current || 1);
+      setAll("cur", inv.id, GF.fmt(hc.current, { force: true }));
+      setAllHtml("pl", inv.id, GF.mktPlHtml(hc.un, hc.pct));
+      setAll("today", inv.id, hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + GF.fmt(Math.abs(hc.todayChange), { force: true }) : "");
+      setAll("badge", inv.id, ({ delayed: "Delayed · Yahoo", cached: "Cached price", manual: "Manual price", override: "Manual override", invested: "No price yet" })[hc.eff.source] || "");
+      const rowEl = root.querySelector(`a[data-sort-value][href="#/holding/${inv.id}"]`);
+      if (rowEl) { rowEl.dataset.sortValue = hc.current; rowEl.dataset.sortPl = hc.un; rowEl.dataset.sortToday = hc.todayChange || 0; }
+      setAll("upd", inv.id, hc.eff.ts && (hc.eff.source === "delayed" || hc.eff.source === "cached") ? " · upd " + GF.mktUpdatedAgo(hc.eff.ts) : "");
+    });
+    (d.watchlist || []).forEach((w) => {
+      const c = GF.mktGet(GF.mktKeyFor(w));
+      setAll("wlprice", w.id, c ? GF.fmt(c.price, { force: true }) : "—");
+      setAllHtml("wlday", w.id, c && c.dayChange != null ? `<span class="small ${c.dayChange < 0 ? "exp" : "inc"}">${c.dayChange >= 0 ? "+" : "−"}${GF.fmt(Math.abs(c.dayChange), { force: true })}${c.dayChangePct != null ? " (" + (c.dayChangePct >= 0 ? "+" : "") + Number(c.dayChangePct).toFixed(2) + "%)" : ""}</span>` : "");
+      setAll("wlstate", w.id, c ? (c.status === "cached" ? "Cached" : "Delayed") + (c.fetchError ? " · update failed" : "") : "no price yet");
+      if (w.targetPrice) {
+        const hit = !!(c && c.price && c.price >= w.targetPrice);
+        setAll("wltarget", w.id, !c ? "" : hit ? "🎯 Target hit" : "target " + GF.fmt(w.targetPrice, { force: true }) + " · " + GF.fmt(w.targetPrice - c.price, { force: true }) + " to go");
+      }
+    });
+    const route = GF.route ? GF.route() : null;
+    if (route && route.name === "holding" && route.param) {
+      const inv = (d.investments || []).find((x) => x.id === route.param);
+      if (inv) {
+        const hc = GF.holdingCalc(inv, st.current || 1);
+        setText("#hold-cur-val", GF.fmt(hc.current));
+        setText("#hold-price-now", hc.eff.perShare != null ? GF.fmt(hc.eff.perShare, { force: true }) : "—");
+        setHtml("#hold-pl", GF.mktPlHtml(hc.un, hc.pct));
+        setText("#hold-badge", ({ delayed: "Delayed · Yahoo", cached: "Cached price", manual: "Manual price", override: "Manual override", invested: "No price yet" })[hc.eff.source] || "");
+        setText("#hold-today", hc.todayChange != null ? "Today: " + (hc.todayChange >= 0 ? "+" : "−") + GF.fmt(Math.abs(hc.todayChange), { force: true }) + (hc.todayPct != null ? " (" + (hc.todayPct >= 0 ? "+" : "") + Number(hc.todayPct).toFixed(2) + "%)" : "") : "");
+      }
+    }
+    setHtml("#mkt-status", GF.mktStatusHtml());
+    return true;
+  };
+  /* While a market screen is visible, quietly re-check prices every minute
+     (the per-symbol due rules decide what actually fetches) and patch the
+     numbers in place. Leaving the screen stops the timer. */
+  GF.mktWatchStart = () => {
+    GF.mktWatchStop();
+    // Headless test DOMs have no page lifecycle; a leaked 60s timer there would
+    // keep the test process alive forever. Real WebViews/Android browsers run it.
+    if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent || "")) return;
+    GF.mkt.watchTimer = setInterval(() => { GF.mktRefresh().then(() => GF.mktApplyToDom()).catch(() => {}); }, 60000);
+    try { if (GF.mkt.watchTimer && GF.mkt.watchTimer.unref) GF.mkt.watchTimer.unref(); } catch (e) {}
+  };
+  GF.mktWatchStop = () => { if (GF.mkt.watchTimer) { clearInterval(GF.mkt.watchTimer); GF.mkt.watchTimer = null; } };
+  GF.hooks.beforeRender = GF.hooks.beforeRender || [];
+  GF.hooks.beforeRender.push((name) => { if (!GF.mktMarketScreens.includes(name)) GF.mktWatchStop(); });
+  GF.hooks.boot = GF.hooks.boot || [];
+  GF.hooks.boot.push(() => { GF.mktRefresh().catch(() => {}); });
+  GF.hooks.resume = GF.hooks.resume || [];
+  GF.hooks.resume.push(() => { GF.mktRefresh().then(() => GF.mktApplyToDom()).catch(() => {}); });
+  GF.hooks.appState = GF.hooks.appState || [];
+  GF.hooks.appState.push((active) => { if (active) GF.mktRefresh().then(() => GF.mktApplyToDom()).catch(() => {}); });
+
   GF.mktChart = async (inv, period) => {
     const RANGES = { "1D": ["1d", "1m"], "1W": ["5d", "15m"], "1M": ["1mo", "1d"], "3M": ["3mo", "1d"], "6M": ["6mo", "1d"], "1Y": ["1y", "1d"], "ALL": ["max", "1mo"] };
     const [range, interval] = RANGES[period] || RANGES["1M"];
     if (!MD() || !inv.symbol) return { ok: false, error: "no-native" };
     try {
-      const q = await MD().fetchChart({ symbol: GF.yahSym(inv.symbol, inv.exchange), range, interval });
+      const q = await MD().fetchChart({ symbol: GF.mktKeyFor(inv) || GF.yahSym(inv.symbol, inv.exchange), range, interval });
       return q && q.ok ? { ok: true, points: q.points || [], price: q.price, prevClose: q.prevClose } : { ok: false, error: (q && q.error) || "no data" };
     } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
   };

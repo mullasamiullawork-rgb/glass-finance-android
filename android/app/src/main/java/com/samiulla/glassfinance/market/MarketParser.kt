@@ -10,6 +10,7 @@ data class Quote(
     val exchange: String?,
     val name: String?,
     val points: List<Point>,
+    val symbol: String? = null,
 ) {
     data class Point(val t: Long, val c: Long)
 }
@@ -43,9 +44,12 @@ object MarketParser {
             else -> null
         }
         if (price == null) return null
+        // previousClose is yesterday's close; chartPreviousClose is the close before
+        // this chart range began (days earlier for a 5d chart). Prefer previousClose,
+        // or day change silently becomes a multi-day change. Mirrors GF.parseYahooChart.
         val prev: Long? = when {
-            meta.has("chartPreviousClose") -> Math.round(meta.optDouble("chartPreviousClose") * 100)
             meta.has("previousClose") -> Math.round(meta.optDouble("previousClose") * 100)
+            meta.has("chartPreviousClose") -> Math.round(meta.optDouble("chartPreviousClose") * 100)
             else -> null
         }
         return Quote(
@@ -55,6 +59,7 @@ object MarketParser {
             exchange = meta.optString("exchangeName").ifEmpty { meta.optString("exchange") }.ifEmpty { null },
             name = meta.optString("longName").ifEmpty { meta.optString("shortName") }.ifEmpty { null },
             points = pts,
+            symbol = meta.optString("symbol").ifEmpty { null },
         )
     }
 
@@ -68,11 +73,16 @@ object MarketParser {
             val sym = q.optString("symbol")
             if (sym.isEmpty()) continue
             val exch = q.optString("exchange")
-            // Only map the Indian exchanges we support; keep others for display.
+            // This app tracks NSE/BSE only: map the Indian exchanges and skip
+            // foreign hits (same-name listings abroad) instead of offering them.
             val mapped = when (exch) {
                 "NSI", "NSE" -> "NSE"
                 "BSE" -> "BSE"
-                else -> exch
+                else -> when {
+                    sym.endsWith(".NS") -> "NSE"
+                    sym.endsWith(".BO") -> "BSE"
+                    else -> continue
+                }
             }
             out.add(
                 SearchHit(

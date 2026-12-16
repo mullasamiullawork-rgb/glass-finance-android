@@ -109,7 +109,7 @@ jobs:
           printf '%s\n' "$BADGING" | grep -F "application-label:'Finance Tracker'" || { echo "::error::APK application label is not Finance Tracker"; exit 1; }
           VC=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
           echo "versionCode=$VC"
-          [ "$VC" -gt 30042 ] || { echo "::error::versionCode $VC must be newer than v7.2 (30042)"; exit 1; }
+          [ "$VC" -gt 30043 ] || { echo "::error::versionCode $VC must be newer than v7.3 (30043)"; exit 1; }
 
       - name: Upload test reports
         if: always()
@@ -137,5 +137,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Finance Tracker 7.3 (debug build #${{ github.run_number }})" \
-            --notes "Finance Tracker v7.3 (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data. The update matches the Groww MTF Explorer frosted-card look across finance screens, updates income/expense amounts in place for a faster keypad, and adds one neutral spring-glass selection lens only to the main bottom navigation. Bills, Analytics and other in-app segments keep only a static glass surface on the selected option. The top button group, layered search, switches, slide-to-confirm, package, signing key and stored data are preserved. Liquid Glass is faithfully adapted to the Android WebView in CSS/JavaScript, not run verbatim." \
+            --title "Finance Tracker 7.4 (debug build #${{ github.run_number }})" \
+            --notes "Finance Tracker v7.4 (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data — package, signing key and stored data are unchanged. Live share prices now track reliably: the native layer uses Yahoo's cookie/crumb session with paced retries, falls back to the other exchange when a symbol (like BSE.BO) has no listing there and remembers the symbol that answered, and day change now uses yesterday's close. Refresh runs per symbol (every 3 minutes while the market is open, 30 minutes when closed, retry 3 minutes after a failure) and on app open/resume, and prices patch into the page in place instead of re-rendering, so screens no longer blink. Prices stay honestly labelled as typically delayed ~15 minutes; a failed refresh keeps the last cached price. New helpers: company/symbol search when adding a holding, holdings sort by P/L, value or today's change, last-updated age on each holding, and watchlist targets that show the amount to go or a target-hit state with the day percentage. The v7.3 glass look, fast keypad, main-nav lens, search bar, switches and slide-to-confirm are preserved. Liquid Glass is faithfully adapted to the Android WebView in CSS/JavaScript, not run verbatim." \
