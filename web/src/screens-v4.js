@@ -7,13 +7,16 @@
   const P = GF.toPaise;
 
   /* ================= CALC EXTENSIONS (tested, integer paise) ================= */
-  C.invCurrent = (inv) => {
-    if (inv.currentValue != null && inv.currentValue !== 0) return inv.currentValue;
-    if (inv.currentPrice != null && inv.qty != null) return Math.round(inv.qty * inv.currentPrice);
-    return inv.invested || 0;
-  };
-  C.invUnrealized = (inv) => C.invCurrent(inv) - (inv.invested || 0);
+  if (!GF.effPrice) {
+    C.invCurrent = (inv) => {
+      if (inv.currentValue != null && inv.currentValue !== 0) return inv.currentValue;
+      if (inv.currentPrice != null && inv.qty != null) return Math.round(inv.qty * inv.currentPrice);
+      return inv.invested || 0;
+    };
+    C.invUnrealized = (inv) => C.invCurrent(inv) - (inv.invested || 0);
+  }
   C.investStats = (data) => {
+    if (GF.portfolioStats) return GF.portfolioStats(data);
     const invs = data.investments || [];
     let invested = 0, current = 0, realized = 0;
     invs.forEach((i) => { invested += i.invested || 0; current += C.invCurrent(i); realized += i.realizedPL || 0; });
@@ -327,14 +330,19 @@
   });
   GF.acts.invEdit = (el) => {
     const ex = el.dataset.id ? GF.store.get("investments", el.dataset.id) : null;
-    const s = ex ? { ...ex, qtyStr: ex.qty != null ? String(ex.qty) : "", avgStr: ex.avgPrice != null ? GF.fromPaise(ex.avgPrice) : "", curStr: ex.currentPrice != null ? GF.fromPaise(ex.currentPrice) : "", curValStr: ex.currentValue != null ? GF.fromPaise(ex.currentValue) : "" }
-      : { name: "", category: "stock", qtyStr: "", invested: 0, avgStr: "", curStr: "", curValStr: "", broker: "", date: D.today(), priceSource: "manual", note: "", symbol: "", exchange: "NSE", manualPrice: null, manualAt: null };
+    const s = ex ? { ...ex, mtfMarginEdited: ex.mtfMarginPaid != null, qtyStr: ex.qty != null ? String(ex.qty) : "", avgStr: ex.avgPrice != null ? GF.fromPaise(ex.avgPrice) : "", curStr: ex.currentPrice != null ? GF.fromPaise(ex.currentPrice) : "", curValStr: ex.currentValue != null ? GF.fromPaise(ex.currentValue) : "" }
+      : { name: "", category: "stock", qtyStr: "", invested: 0, avgStr: "", curStr: "", curValStr: "", broker: "", date: D.today(), priceSource: "manual", note: "", symbol: "", exchange: "NSE", manualPrice: null, manualAt: null, holdingType: "delivery", mtfMarginPct: null, mtfMarginPaid: null, mtfRatePctPerDay: (GF.store.data.settings.mtfRatePctPerDay != null ? GF.store.data.settings.mtfRatePctPerDay : 0.041), mtfPledgeCharge: (GF.store.data.settings.mtfPledgeCharge != null ? GF.store.data.settings.mtfPledgeCharge : 2000) };
     const draw = () => {
       const invested = P(s.qtyStr && s.avgStr ? String(Number(s.qtyStr) * Number(s.avgStr || 0)) : "0");
       const cur = (s.curStr && s.qtyStr) ? Math.round(Number(s.qtyStr) * P(s.curStr)) : (s.curValStr ? P(s.curValStr) : 0);
       const un = cur - invested;
+      const isMtf = s.holdingType === "mtf";
+      const mtfAutoPaise = (s.mtfMarginPct != null && s.qtyStr && s.avgStr) ? Math.round(Number(s.qtyStr) * P(s.avgStr) * Number(s.mtfMarginPct) / 100) : 0;
+      const mtfMarginDisplay = s.mtfMarginPaid != null ? GF.fromPaise(s.mtfMarginPaid) : (mtfAutoPaise ? GF.fromPaise(mtfAutoPaise) : "");
       return `<label class="field" style="margin-top:4px"><span>Name</span><input class="input" id="i-name" value="${esc(s.name)}" placeholder="e.g. RELIANCE / Nippon India MF" maxlength="50"></label>
       <label class="field"><span>Category</span></label><div class="chips scroll" id="i-cat" style="margin-bottom:10px">${INV_CATS.map(([k, l]) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${s.category === k}">${l}</button>`).join("")}</div>
+      <label class="field"><span>Holding type</span></label><div class="chips scroll" id="i-htype" style="margin-bottom:4px">${[["delivery", "Delivery"], ["mtf", "MTF"]].map(([k, l]) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${(s.holdingType || "delivery") === k}">${l}</button>`).join("")}</div><p class="tiny muted" style="margin:0 0 8px">MTF = Margin Trading Facility. Delivery is the normal way. Choose MTF only when you bought this share with Groww MTF.</p>
+      <div id="i-mtf-wrap" ${isMtf ? "" : "hidden"}><div class="card glass" style="margin:8px 0"><p class="tiny muted" style="margin:0 0 8px">Match Groww: open the stock in Groww \u2192 MTF and copy the margin % shown there. Interest is estimated from the rate and days held \u2014 no live Groww sync.</p><div class="grid2"><label class="field"><span>Margin % (from Groww)</span><input class="input amt" id="i-mtf-pct" inputmode="decimal" value="${s.mtfMarginPct != null ? esc(String(s.mtfMarginPct)) : ""}" placeholder="e.g. 29.83"></label><label class="field"><span>Margin paid (\u20b9) <span class="tiny muted">auto, editable</span></span><input class="input amt" id="i-mtf-margin" inputmode="decimal" value="${esc(mtfMarginDisplay)}"></label></div><div class="grid2"><label class="field"><span>Interest rate (% per day)</span><input class="input amt" id="i-mtf-rate" inputmode="decimal" value="${s.mtfRatePctPerDay != null ? esc(String(s.mtfRatePctPerDay)) : "0.041"}"></label><label class="field"><span>Pledge charge (\u20b9)</span><input class="input amt" id="i-mtf-pledge" inputmode="decimal" value="${s.mtfPledgeCharge != null ? GF.fromPaise(s.mtfPledgeCharge) : "20"}"></label></div></div></div>
       <div class="grid2"><label class="field"><span>Quantity / units</span><input class="input" id="i-qty" inputmode="decimal" value="${esc(s.qtyStr)}"></label><label class="field"><span>Purchase date</span><input class="input" type="date" id="i-date" value="${s.date || ""}"></label></div>
       <div class="grid2"><label class="field"><span>Avg purchase price (₹)</span><input class="input amt" id="i-avg" inputmode="decimal" value="${esc(s.avgStr)}"></label><label class="field"><span>Total invested (₹) <span class="tiny muted">auto if empty</span></span><input class="input amt" id="i-inv" inputmode="decimal" value="${s.invested ? GF.fromPaise(s.invested) : ""}"></label></div>
       <div class="grid2"><label class="field"><span>Current price / NAV (₹)</span><input class="input amt" id="i-cur" inputmode="decimal" value="${esc(s.curStr)}"></label><label class="field"><span>Current value (₹)</span><input class="input amt" id="i-curval" inputmode="decimal" value="${esc(s.curValStr)}"></label></div>
@@ -349,6 +357,21 @@
         $$("#i-cat [data-v]", sh).forEach((b) => (b.onclick = () => { s.category = b.dataset.v; $$("#i-cat [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
         $$("#i-src [data-v]", sh).forEach((b) => (b.onclick = () => { s.priceSource = b.dataset.v; $$("#i-src [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
         $$("#i-exch [data-v]", sh).forEach((b) => (b.onclick = () => { s.exchange = b.dataset.v; $$("#i-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+        $$("#i-htype [data-v]", sh).forEach((b) => (b.onclick = () => {
+          s.holdingType = b.dataset.v;
+          $$("#i-htype [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b));
+          const wrap = $("#i-mtf-wrap", sh); if (wrap) wrap.hidden = s.holdingType !== "mtf";
+          if (s.holdingType === "mtf") updMargin(false);
+        }));
+        const updMargin = (fromUser) => {
+          const q = parseFloat(($("#i-qty", sh) || {}).value), a = P(($("#i-avg", sh) || {}).value || "0"), pc = parseFloat(($("#i-mtf-pct", sh) || {}).value);
+          const mel = $("#i-mtf-margin", sh); if (!mel) return;
+          if (fromUser) { s.mtfMarginEdited = true; return; }
+          if (s.mtfMarginEdited) return;
+          mel.value = (q > 0 && a > 0 && pc > 0) ? GF.fromPaise(Math.round(q * a * pc / 100)) : mel.value;
+        };
+        ["#i-qty", "#i-avg", "#i-mtf-pct"].forEach((sel) => { const el = $(sel, sh); if (el) el.oninput = () => updMargin(false); });
+        { const mel = $("#i-mtf-margin", sh); if (mel) mel.oninput = () => updMargin(true); }
         const searchEl = $("#i-search", sh);
         if (searchEl) {
           let deb = null;
@@ -372,11 +395,22 @@
           let invested = $("#i-inv", sh).value.trim() ? P($("#i-inv", sh).value.replace(/,/g, "")) : Math.round((qty || 0) * avg);
           const curPrice = s.curStr ? P(s.curStr) : null; const curVal = s.curValStr ? P(s.curValStr) : null;
           const e = $("#i-err", sh);
-          const err = !name ? "Enter a name." : !(qty > 0) ? "Quantity must be more than 0." : !(invested > 0) ? "Invested amount must be more than 0." : "";
+          let mtfFields = { holdingType: "delivery", mtfMarginPct: null, mtfMarginPaid: null, mtfRatePctPerDay: null, mtfPledgeCharge: null };
+          let err = !name ? "Enter a name." : !(qty > 0) ? "Quantity must be more than 0." : !(invested > 0) ? "Invested amount must be more than 0." : "";
+          if (!err && s.holdingType === "mtf") {
+            const pct = parseFloat(($("#i-mtf-pct", sh) || {}).value), rate = parseFloat(($("#i-mtf-rate", sh) || {}).value), pledgeV = P(($("#i-mtf-pledge", sh) || {}).value || "0"), marginV = P(($("#i-mtf-margin", sh) || {}).value || "0");
+            if (!(pct > 0 && pct <= 100)) err = "Enter the Groww margin % for this stock (more than 0, up to 100).";
+            else if (!(rate >= 0)) err = "Enter the MTF interest rate (% per day).";
+            else if (marginV < 0 || pledgeV < 0) err = "MTF margin and pledge charge cannot be negative.";
+            else {
+              const autoPaise = Math.round((qty || 0) * avg * pct / 100);
+              mtfFields = { holdingType: "mtf", mtfMarginPct: pct, mtfMarginPaid: marginV !== autoPaise ? marginV : null, mtfRatePctPerDay: rate, mtfPledgeCharge: pledgeV };
+            }
+          }
           if (err) { e.hidden = false; e.textContent = err; return; }
           const manV = $("#i-man", sh).value.trim();
-          const inv = { ...s, name, qty, invested, avgPrice: avg || null, currentPrice: curPrice, currentValue: curVal, broker: $("#i-broker", sh).value.trim(), date: $("#i-date", sh).value || D.today(), symbol: $("#i-sym", sh).value.trim().toUpperCase() || null, exchange: s.exchange || "NSE", manualPrice: manV ? P(manV) : null, manualAt: manV ? new Date().toISOString() : null };
-          delete inv.qtyStr; delete inv.avgStr; delete inv.curStr; delete inv.curValStr;
+          const inv = { ...s, ...mtfFields, name, qty, invested, avgPrice: avg || null, currentPrice: curPrice, currentValue: curVal, broker: $("#i-broker", sh).value.trim(), date: $("#i-date", sh).value || D.today(), symbol: $("#i-sym", sh).value.trim().toUpperCase() || null, exchange: s.exchange || "NSE", manualPrice: manV ? P(manV) : null, manualAt: manV ? new Date().toISOString() : null };
+          delete inv.qtyStr; delete inv.avgStr; delete inv.curStr; delete inv.curValStr; delete inv.mtfMarginEdited;
           const saved = GF.store.upsert("investments", inv);
           GF.closeAll(async () => {
             GF.toast("Saved");

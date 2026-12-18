@@ -18,6 +18,7 @@
         ${row("Hide balances by default", "Show ₹•••• until you tap the eye", toggle("st-hide", s.hideBalances, "Hide balances by default", "st-hide-desc"), undefined, "st-hide-desc")}
         ${row("Categories", GF.store.data.categories.length + " categories", "", "catManager")}
       </div>
+      <h2 class="h2">MTF defaults (Groww)</h2><div class="card glass"><p class="tiny muted" style="margin:0 0 8px">Defaults for new MTF holdings. Each holding keeps its own margin % from Groww; interest is estimated, no live Groww sync.</p><div class="grid2"><label class="field"><span>Interest rate (% per day)</span><input class="input amt" id="st-mtf-rate" inputmode="decimal" value="${s.mtfRatePctPerDay != null ? s.mtfRatePctPerDay : 0.041}"></label><label class="field"><span>Pledge charge (\u20b9)</span><input class="input amt" id="st-mtf-pledge" inputmode="decimal" value="${s.mtfPledgeCharge != null ? GF.fromPaise(s.mtfPledgeCharge) : "20"}"></label></div></div>
       ${GF.hooks.settingsSections.map((f) => f()).join("")}
       <h2 class="h2">Your data</h2><div class="list glass">
         ${row("Export", "CSV or JSON for a date range", "", "exportSheet")}
@@ -32,6 +33,8 @@
     },
     mount(root) {
       $("#st-name", root).onchange = (e) => { GF.store.setSettings({ name: e.target.value.trim() }); GF.toast("Name saved"); };
+      { const rEl = $("#st-mtf-rate", root); if (rEl) rEl.onchange = () => { const v = parseFloat(rEl.value); if (isFinite(v) && v >= 0) { GF.store.setSettings({ mtfRatePctPerDay: v }); GF.toast("MTF rate saved"); } }; }
+      { const pEl = $("#st-mtf-pledge", root); if (pEl) pEl.onchange = () => { const v = GF.toPaise(pEl.value); if (v >= 0) { GF.store.setSettings({ mtfPledgeCharge: v }); GF.toast("Pledge charge saved"); } }; }
       [["st-hap", "haptics"], ["st-hide", "hideBalances"]].forEach(([id, k]) => {
         const el = $("#" + id, root);
         el.onclick = () => {

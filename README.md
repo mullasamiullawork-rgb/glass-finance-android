@@ -134,7 +134,7 @@ web/                      UI (vanilla JS modules, no framework) — built into w
   src/screens-*.js        Home, Transactions, Budget, Analytics, Accounts, Goals, Bills,
                           Savings, Recurring, Insights, Assistant, Search, Settings, Automatic Tracking
 android/app/src/main/java/com/samiulla/glassfinance/
-  MainActivity.kt         registers the AutoTrack plugin, FLAG_SECURE (no screenshots / recents preview)
+  MainActivity.kt         registers the AutoTrack plugin, system screenshots allowed so users can capture any screen to explain issues
   autotrack/core/         PURE Kotlin, no Android imports → fully unit-tested
     Model.kt              ParsedPayment, DetectedTx, enums (direction, kind, status, source, verification)
     Parsers.kt            UpiAppParser, BankSmsParser, PaymentAppRegistry, privacy filters (OTP/promo/requests)

@@ -128,6 +128,69 @@
     };
   };
 
+  /* ---------- MTF (Margin Trading Facility, Groww-style) ---------- */
+  GF.isMTF = (inv) => !!(inv && inv.holdingType === "mtf");
+  GF.mtfCalc = (inv, current, invested, data) => {
+    if (!GF.isMTF(inv)) return null;
+    const st = (data && data.settings) || (GF.store.data && GF.store.data.settings) || {};
+    const qty = inv.qty || 0;
+    const avgPaise = inv.avgPrice != null ? inv.avgPrice : (qty ? Math.round((invested || 0) / qty) : 0);
+    const buyValue = qty && avgPaise ? Math.round(qty * avgPaise) : (invested || 0);
+    const marginPct = inv.mtfMarginPct != null ? Number(inv.mtfMarginPct) : null;
+    const marginAuto = marginPct != null && isFinite(marginPct) ? Math.round(buyValue * marginPct / 100) : 0;
+    const marginPaid = inv.mtfMarginPaid != null ? inv.mtfMarginPaid : marginAuto;
+    const funded = Math.max(buyValue - marginPaid, 0);
+    const ratePctDay = inv.mtfRatePctPerDay != null ? Number(inv.mtfRatePctPerDay) : (st.mtfRatePctPerDay != null ? Number(st.mtfRatePctPerDay) : 0.041);
+    const pledge = inv.mtfPledgeCharge != null ? inv.mtfPledgeCharge : (st.mtfPledgeCharge != null ? st.mtfPledgeCharge : 2000);
+    let endDate = D.today();
+    if (!qty && data && Array.isArray(data.invTx)) {
+      const sells = data.invTx.filter((t) => t.invId === inv.id && t.kind === "sell" && t.date).map((t) => t.date).sort();
+      if (sells.length) endDate = sells[sells.length - 1];
+    }
+    let days = 0;
+    try { days = Math.max(0, D.diffDays(inv.date || endDate, endDate) || 0); } catch (e) { days = 0; }
+    const interest = Math.round(funded * (ratePctDay || 0) / 100 * days);
+    const grossUnrealised = (current || 0) - (invested || 0);
+    const net = grossUnrealised - interest - (pledge || 0);
+    const breakevenPerShare = qty > 0 ? Math.round(((invested || 0) + interest + (pledge || 0)) / qty) : null;
+    return { buyValue, marginPct, marginAuto, marginPaid, funded, ratePctDay, pledge: pledge || 0, days, interest, grossUnrealised, net, breakevenPerShare, endDate };
+  };
+
+  /* ---------- SINGLE SOURCE OF TRUTH: portfolio stats ---------- */
+  GF.portfolioStats = (data) => {
+    data = data || GF.store.data || {};
+    const invs = data.investments || [];
+    let invested = 0, current = 0, realized = 0, todayChange = null;
+    const byCat = {}, holdings = [];
+    const mtf = { marginPaid: 0, funded: 0, interest: 0, pledge: 0, count: 0 };
+    invs.forEach((i) => {
+      const eff = GF.effPrice(i);
+      const cur = eff.total, invAmt = i.invested || 0, un = cur - invAmt;
+      invested += invAmt; current += cur; realized += i.realizedPL || 0;
+      const k = i.category || "other"; byCat[k] = (byCat[k] || 0) + cur;
+      const c = eff.cache;
+      const tchg = c && c.dayChange != null ? Math.round((c.dayChange || 0) * (i.qty || 0)) : null;
+      if (tchg != null) todayChange = (todayChange || 0) + tchg;
+      const m = GF.mtfCalc(i, cur, invAmt, data);
+      if (m) { mtf.marginPaid += m.marginPaid; mtf.funded += m.funded; mtf.interest += m.interest; mtf.pledge += m.pledge; mtf.count++; }
+      holdings.push({ inv: i, eff, current: cur, invested: invAmt, unrealised: un, todayChange: tchg, mtf: m });
+    });
+    const unrealized = current - invested;
+    const pct = invested > 0 ? (unrealized / invested) * 100 : null;
+    const sortedInv = [...invs].sort((a, b) => (GF.effPrice(b).total - (b.invested || 0)) - (GF.effPrice(a).total - (a.invested || 0)));
+    const allocPcts = {};
+    if (current > 0) {
+      const keys = Object.keys(byCat).filter((k) => byCat[k] > 0);
+      let assigned = 0;
+      const rows = keys.map((k) => { const exact = byCat[k] / current * 100; const base = Math.floor(exact); assigned += base; return { k, base, rem: exact - base }; });
+      rows.sort((a, b) => b.rem - a.rem);
+      let left = 100 - assigned;
+      rows.forEach((r) => { allocPcts[r.k] = r.base + (left > 0 ? 1 : 0); if (left > 0) left--; });
+    }
+    holdings.forEach((h) => { h.alloc = current > 0 ? (h.current / current) * 100 : 0; });
+    return { invested, current, unrealized, realized, totalPL: unrealized + realized, pct, best: sortedInv[0] || null, worst: sortedInv[sortedInv.length - 1] || null, byCat, count: invs.length, todayChange, holdings, allocPcts, mtf };
+  };
+
   /* ---------- investment transactions (average-cost) ---------- */
   // Buy adds cost; sell realises P&L vs average cost; dividend is income, never cost.
   GF.applyInvTx = (inv, tx) => {
@@ -232,7 +295,7 @@
         });
       } catch (e) { err = syms.length; syms.forEach((s) => GF.mktMarkError(s, e && e.message)); }
       d.meta.lastPriceAttempt = Date.now();
-      if (ok > 0) d.meta.lastPriceSync = Date.now();
+      if (ok > 0) { d.meta.lastPriceSync = Date.now(); try { GF.recordPortfolioSnapshot(); } catch (e) {} }
       GF.store.save(true); // silent: a price cache save must not re-render (blink) the screen
       GF.mkt.inflight = null; GF.mkt.inflightForce = false;
       return { ok, err, count: syms.length, total: all.length };
@@ -264,7 +327,18 @@
     const setAll = (attr, id, txt) => root.querySelectorAll(`[data-mkt-${attr}="${id}"]`).forEach((el) => { el.textContent = txt; });
     const setAllHtml = (attr, id, html) => root.querySelectorAll(`[data-mkt-${attr}="${id}"]`).forEach((el) => { el.innerHTML = html; });
     const d = GF.store.data, st = C.investStats(d);
+    try { GF.recordPortfolioSnapshot(); } catch (e) {}
     setText("#pf-total", GF.fmt(st.current));
+    setText("#pf-invested", GF.fmt(st.invested));
+    { const el = root.querySelector("#pf-unrealized"); if (el) { el.textContent = (st.unrealized < 0 ? "\u2212" : "+") + GF.fmt(Math.abs(st.unrealized)); el.className = "amt " + (st.unrealized < 0 ? "exp" : "inc"); } }
+    { const el = root.querySelector("#pf-realized"); if (el) { el.textContent = (st.realized < 0 ? "\u2212" : "+") + GF.fmt(Math.abs(st.realized)); el.className = "amt " + (st.realized < 0 ? "exp" : "inc"); } }
+    setText("#pf-return", st.pct == null ? "Overall return \u2014" : "Overall return " + GF.pct(st.pct));
+    setText("#pf-today", st.todayChange ? "Today " + (st.todayChange >= 0 ? "+" : "\u2212") + GF.fmt(Math.abs(st.todayChange), { force: true }) : "Today \u2014");
+    setText("#pf-count", st.count + " holding" + (st.count === 1 ? "" : "s"));
+    { const el = root.querySelector("#pf-chart"); if (el && GF.pfSparkline) el.innerHTML = GF.pfSparkline((d.meta && d.meta.portfolioSnapshots) || []); }
+    { const el = root.querySelector("#pf-alloc"); if (el && GF.pfAllocHtml) el.innerHTML = GF.pfAllocHtml(st); }
+    { const el = root.querySelector("#pf-mtf"); if (el && GF.pfMtfHtml) el.innerHTML = GF.pfMtfHtml(st); }
+    { const el = root.querySelector("#pf-badge"); if (el) { const live = (d.investments || []).some((i) => { const s2 = GF.effPrice(i).source; return s2 === "delayed" || s2 === "cached"; }); el.textContent = live ? "Delayed \u00b7 Yahoo" : ""; el.style.display = live ? "" : "none"; } }
     (d.investments || []).forEach((inv) => {
       const hc = GF.holdingCalc(inv, st.current || 1);
       setAll("cur", inv.id, GF.fmt(hc.current, { force: true }));
@@ -274,6 +348,7 @@
       const rowEl = root.querySelector(`a[data-sort-value][href="#/holding/${inv.id}"]`);
       if (rowEl) { rowEl.dataset.sortValue = hc.current; rowEl.dataset.sortPl = hc.un; rowEl.dataset.sortToday = hc.todayChange || 0; }
       setAll("upd", inv.id, hc.eff.ts && (hc.eff.source === "delayed" || hc.eff.source === "cached") ? " · upd " + GF.mktUpdatedAgo(hc.eff.ts) : "");
+      setAll("alloc", inv.id, GF.pct(hc.alloc));
     });
     (d.watchlist || []).forEach((w) => {
       const c = GF.mktGet(GF.mktKeyFor(w));
@@ -295,6 +370,8 @@
         setHtml("#hold-pl", GF.mktPlHtml(hc.un, hc.pct));
         setText("#hold-badge", ({ delayed: "Delayed · Yahoo", cached: "Cached price", manual: "Manual price", override: "Manual override", invested: "No price yet" })[hc.eff.source] || "");
         setText("#hold-today", hc.todayChange != null ? "Today: " + (hc.todayChange >= 0 ? "+" : "−") + GF.fmt(Math.abs(hc.todayChange), { force: true }) + (hc.todayPct != null ? " (" + (hc.todayPct >= 0 ? "+" : "") + Number(hc.todayPct).toFixed(2) + "%)" : "") : "");
+        setText("#hold-alloc", GF.pct(hc.alloc) + " of portfolio");
+        { const el = root.querySelector("#hold-mtf"); if (el && GF.pfHoldMtfHtml) el.innerHTML = GF.pfHoldMtfHtml(inv, hc, d); }
       }
     }
     setHtml("#mkt-status", GF.mktStatusHtml());

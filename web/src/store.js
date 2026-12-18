@@ -44,7 +44,7 @@
       loans: [],
       invTx: [],
       watchlist: [],
-      settings: { name: "Sami", theme: "system", haptics: true, hideBalances: false, currency: "INR", pin: null, autoBackup: true, backupToDocuments: true, mktAuto: true, mktKey: "", billReminders: false, reminderDays: 1 },
+      settings: { name: "Sami", theme: "system", haptics: true, hideBalances: false, currency: "INR", pin: null, autoBackup: true, backupToDocuments: true, mktAuto: true, mktKey: "", billReminders: false, reminderDays: 1, mtfRatePctPerDay: 0.041, mtfPledgeCharge: 2000 },
       meta: { created: new Date().toISOString(), sampleBannerDismissed: false, seeded: false, rev: 0, networthSnapshots: [], priceCache: {}, portfolioSnapshots: [], lastPriceSync: null },
     };
   }

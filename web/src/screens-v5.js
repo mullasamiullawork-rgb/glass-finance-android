@@ -44,6 +44,41 @@
       <div class="between tiny muted"><span>Low ${num(min)}</span><span>${points.length} points</span><span>High ${num(max)}</span></div>`;
   };
   const plSpan = (un, pct) => `<span class="${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${num(Math.abs(un))}${pct == null ? "" : " (" + GF.pct(pct) + ")"}</span>`;
+  GF.pfSparkline = sparkline;
+  GF.pfAllocHtml = (st) => {
+    const total = st.current || 1;
+    const rows = Object.entries(CATS).map(([k, l]) => ({ k, l, v: st.byCat[k] || 0 })).filter((x) => x.v > 0);
+    if (!rows.length) return '';
+    const maxCat = Math.max(1, ...rows.map((x) => x.v));
+    return rows.map((x) => {
+      const p = st.allocPcts && st.allocPcts[x.k] != null ? st.allocPcts[x.k] + '%' : GF.pct((x.v / total) * 100);
+      return '<div style="margin:6px 0"><div class="between small"><span>' + x.l + '</span><b class="amt">' + num(x.v) + ' \u00b7 ' + p + '</b></div><div class="bar"><i style="width:' + Math.max(2, Math.round((x.v / maxCat) * 100)) + '%"></i></div></div>';
+    }).join('');
+  };
+  GF.pfMtfHtml = (st) => {
+    if (!st.mtf || !st.mtf.count) return '';
+    return '<h2 class="h2">MTF (Groww)</h2><div class="card glass">'
+      + '<div class="between small"><span>Margin invested</span><b class="amt">' + num(st.mtf.marginPaid) + '</b></div>'
+      + '<div class="between small"><span>Funded by Groww</span><b class="amt">' + num(st.mtf.funded) + '</b></div>'
+      + '<div class="between small"><span>Accrued interest (est.)</span><b class="amt">' + num(st.mtf.interest) + '</b></div>'
+      + '<p class="tiny muted" style="margin-top:6px">Estimated from the Groww margin % and interest rate you entered for each MTF holding. Portfolio Value still counts MTF holdings at full market value.</p></div>';
+  };
+  GF.pfHoldMtfHtml = (inv, hc, data) => {
+    const m = GF.mtfCalc(inv, hc.current, hc.invested, data);
+    if (!m) return '';
+    const gross = plSpan(m.grossUnrealised, hc.pct);
+    const netSpan = '<span class="' + (m.net < 0 ? 'exp' : 'inc') + '">' + (m.net >= 0 ? '+' : '\u2212') + num(Math.abs(m.net)) + '</span>';
+    return '<h2 class="h2">MTF \u00b7 Groww</h2><div class="card glass">'
+      + '<div class="between small"><span>Margin paid</span><b class="amt">' + num(m.marginPaid) + '</b></div>'
+      + '<div class="between small"><span>Funded by Groww</span><b class="amt">' + num(m.funded) + '</b></div>'
+      + '<div class="between small"><span>Interest rate</span><b>' + String(m.ratePctDay) + '%/day</b></div>'
+      + '<div class="between small"><span>Accrued interest (' + m.days + ' days, est.)</span><b class="amt">' + num(m.interest) + '</b></div>'
+      + '<div class="between small"><span>Pledge charge</span><b class="amt">' + num(m.pledge) + '</b></div>'
+      + '<div class="between small"><span>Gross P/L</span>' + gross + '</div>'
+      + '<div class="between small"><span>Net P/L after interest (est.)</span>' + netSpan + '</div>'
+      + (m.breakevenPerShare != null ? '<div class="between small"><span>Breakeven price (approx.)</span><b class="amt">' + num(m.breakevenPerShare) + '</b></div>' : '')
+      + '<p class="tiny muted" style="margin-top:6px">Estimated from the Groww terms you entered and days held. No live Groww sync \u2014 match the margin % shown in Groww for this stock.</p></div>';
+  };
   const statusBox = () => `<div id="mkt-status">${GF.mktStatusHtml()}</div>`;
 
   /* ================= INVESTMENTS DASHBOARD ================= */
@@ -55,7 +90,7 @@
       const sortMode = ["value", "pl", "today"].includes(GF.invSort) ? GF.invSort : "pl";
       const sortVal = (i) => { const hc = GF.holdingCalc(i, total); return sortMode === "value" ? hc.current : sortMode === "today" ? (hc.todayChange || 0) : hc.un; };
       const invs = [...(d.investments || [])].sort((a, b) => sortVal(b) - sortVal(a));
-      const dayChange = invs.reduce((s, i) => { const hc = GF.holdingCalc(i, total); return s + (hc.todayChange || 0); }, 0);
+      const dayChange = st.todayChange ? st.todayChange : invs.reduce((s, i) => { const hc = GF.holdingCalc(i, total); return s + (hc.todayChange || 0); }, 0);
       const hasLive = invs.some((i) => GF.effPrice(i).source === "delayed" || GF.effPrice(i).source === "cached");
       const catRows = Object.entries(CATS).map(([k, l]) => ({ k, l, v: st.byCat[k] || 0 })).filter((x) => x.v > 0);
       const maxCat = Math.max(1, ...catRows.map((x) => x.v));
@@ -63,24 +98,25 @@
         const hc = GF.holdingCalc(i, total);
         const badge = SRC_BADGE[hc.eff.source] || "";
         const upd = hc.eff.ts && (hc.eff.source === "delayed" || hc.eff.source === "cached") ? " · upd " + GF.mktUpdatedAgo(hc.eff.ts) : "";
-        const sub = `${CATS[i.category] || "Other"} · ${i.qty ?? "—"} units · avg ${i.avgPrice != null ? num(i.avgPrice) : "—"}${i.symbol ? " · " + esc(i.symbol) + " " + (i.exchange || "NSE") : ""}`;
+        const sub = `${CATS[i.category] || "Other"} · ${i.qty ?? "—"} units · avg ${i.avgPrice != null ? num(i.avgPrice) : "—"}${i.symbol ? " · " + esc(i.symbol) + " " + (i.exchange || "NSE") : ""}${GF.isMTF(i) ? " · MTF · Groww" : ""}`;
         return `<a class="item" href="#/holding/${i.id}" data-sort-value="${hc.current}" data-sort-pl="${hc.un}" data-sort-today="${hc.todayChange || 0}" style="text-decoration:none;color:inherit;flex-wrap:wrap;row-gap:8px">
-          <span class="meta"><span class="t">${esc(i.name)}${i.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sub)}<br><span class="badge" data-mkt-badge="${i.id}">${badge}</span> · ${GF.pct(hc.alloc)} of portfolio<span data-mkt-today="${i.id}">${hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) : ""}</span><span data-mkt-upd="${i.id}">${upd}</span></span></span>
+          <span class="meta"><span class="t">${esc(i.name)}${i.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sub)}<br><span class="badge" data-mkt-badge="${i.id}">${badge}</span> · <span data-mkt-alloc="${i.id}">${GF.pct(hc.alloc)}</span> of portfolio<span data-mkt-today="${i.id}">${hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) : ""}</span><span data-mkt-upd="${i.id}">${upd}</span></span></span>
           <span style="text-align:right"><b class="amt" data-mkt-cur="${i.id}">${num(hc.current)}</b><br><span class="small" data-mkt-pl="${i.id}">${plSpan(hc.un, hc.pct)}</span></span></a>`;
       };
       return `${GF.topbar("Investments", { back: true, right: `<button class="iconbtn glass" data-act="mktRefresh" aria-label="Refresh prices">${GF.icon("chart")}</button><button class="iconbtn glass" data-act="invEdit" aria-label="Add investment">${GF.icon("plus")}</button>` })}
-        <section class="hero glass"><div class="lbl">Portfolio value ${hasLive ? '<span class="badge">Delayed · Yahoo</span>' : ""}</div>
+        <section class="hero glass"><div class="lbl">Portfolio value <span class="badge" id="pf-badge"${hasLive ? "" : ' style="display:none"'}>${hasLive ? "Delayed · Yahoo" : ""}</span></div>
           <div class="big amt" id="pf-total">${money(st.current)}</div>
           <div class="kpis">
-            <div class="kpi"><span>Invested</span><b class="amt">${money(st.invested)}</b></div>
-            <div class="kpi"><span>Unrealised P/L</span><b class="amt ${st.unrealized < 0 ? "exp" : "inc"}">${st.unrealized < 0 ? "−" : "+"}${money(Math.abs(st.unrealized))}</b></div>
-            <div class="kpi"><span>Realised P/L</span><b class="amt ${st.realized < 0 ? "exp" : "inc"}">${st.realized < 0 ? "−" : "+"}${money(Math.abs(st.realized))}</b></div>
+            <div class="kpi"><span>Invested</span><b class="amt" id="pf-invested">${money(st.invested)}</b></div>
+            <div class="kpi"><span>Unrealised P/L</span><b class="amt ${st.unrealized < 0 ? "exp" : "inc"}" id="pf-unrealized">${st.unrealized < 0 ? "−" : "+"}${money(Math.abs(st.unrealized))}</b></div>
+            <div class="kpi"><span>Realised P/L</span><b class="amt ${st.realized < 0 ? "exp" : "inc"}" id="pf-realized">${st.realized < 0 ? "−" : "+"}${money(Math.abs(st.realized))}</b></div>
           </div>
-          <div class="between small muted" style="margin-top:8px"><span>Overall return ${st.pct == null ? "—" : GF.pct(st.pct)}</span><span>${dayChange ? "Today " + (dayChange >= 0 ? "+" : "−") + num(Math.abs(dayChange)) : "Today —"}</span><span>${st.count} holding${st.count === 1 ? "" : "s"}</span></div>
+          <div class="between small muted" style="margin-top:8px"><span id="pf-return">Overall return ${st.pct == null ? "—" : GF.pct(st.pct)}</span><span id="pf-today">${dayChange ? "Today " + (dayChange >= 0 ? "+" : "−") + num(Math.abs(dayChange)) : "Today —"}</span><span id="pf-count">${st.count} holding${st.count === 1 ? "" : "s"}</span></div>
           <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" data-act="mktRefresh" style="flex:1">↻ Refresh prices</button><a class="btn" href="#/watchlist" style="flex:1;text-align:center;text-decoration:none">Watchlist</a></div>
           ${statusBox()}</section>
-        <h2 class="h2">Growth</h2><div class="card glass chartbox">${sparkline((d.meta && d.meta.portfolioSnapshots) || [])}</div>
-        ${catRows.length ? `<h2 class="h2">Allocation by asset type</h2><div class="card glass">${catRows.map((x) => `<div style="margin:6px 0"><div class="between small"><span>${x.l}</span><b class="amt">${num(x.v)} · ${GF.pct((x.v / total) * 100)}</b></div><div class="bar"><i style="width:${Math.max(2, Math.round((x.v / maxCat) * 100))}%"></i></div></div>`).join("")}</div>` : ""}
+        <h2 class="h2">Growth</h2><div class="card glass chartbox" id="pf-chart">${sparkline((d.meta && d.meta.portfolioSnapshots) || [])}</div>
+        ${catRows.length ? `<h2 class="h2">Allocation by asset type</h2><div class="card glass" id="pf-alloc">${GF.pfAllocHtml(st)}</div>` : ""}
+        <div id="pf-mtf">${GF.pfMtfHtml ? GF.pfMtfHtml(st) : ""}</div>
         <h2 class="h2">Holdings <button class="btn sm primary" data-act="invEdit" style="float:right">+ Add</button></h2>
         ${invs.length ? `<div class="seg" role="group" aria-label="Sort holdings" style="margin:2px 0 10px">${[["pl", "P/L"], ["value", "Value"], ["today", "Today"]].map(([k, l]) => `<button type="button" data-act="invSort" data-k="${k}" aria-pressed="${sortMode === k}">${l}</button>`).join("")}</div>` : ""}
         ${invs.length ? `<div class="list glass">${invs.map(row).join("")}</div>` : `<div class="empty glass card"><div class="e">📈</div><p>No investments yet.</p><p class="small">Add a stock, mutual fund, ETF or gold. For stocks, enter the exchange symbol (e.g. RELIANCE for NSE) and prices refresh automatically.</p><button class="btn primary" data-act="invEdit">Add investment</button></div>`}
@@ -132,7 +168,7 @@
       return `${GF.topbar(esc(inv.name), { back: true, right: `<button class="iconbtn glass" data-act="invEdit" data-id="${inv.id}" aria-label="Edit">${GF.icon("edit")}</button>` })}
         <section class="hero glass"><div class="lbl">Current value · <span class="badge" id="hold-badge">${SRC_BADGE[hc.eff.source]}</span></div>
           <div class="big amt" id="hold-cur-val">${money(hc.current)}</div>
-          <div class="between small"><span id="hold-pl">${plSpan(hc.un, hc.pct)}</span><span class="muted">${GF.pct(hc.alloc)} of portfolio</span></div>
+          <div class="between small"><span id="hold-pl">${plSpan(hc.un, hc.pct)}</span><span class="muted" id="hold-alloc">${GF.pct(hc.alloc)} of portfolio</span></div>
           <div class="kpis" style="margin-top:8px">
             <div class="kpi"><span>Qty</span><b>${hc.qty}</b></div>
             <div class="kpi"><span>Avg price</span><b class="amt">${num(hc.avg)}</b></div>
@@ -143,6 +179,7 @@
         ${GF.isLiveCat(inv) && inv.symbol ? `<h2 class="h2">Price chart</h2><div class="card glass">
           <div class="seg" role="group" aria-label="Chart period" style="margin-bottom:10px">${periods.map((k) => `<button type="button" data-act="holdPeriod" data-k="${k}" aria-pressed="${period === k}">${k}</button>`).join("")}</div>
           <div class="chartbox" id="hold-chart">${chartHost}</div></div>` : ""}
+        <div id="hold-mtf">${GF.pfHoldMtfHtml ? GF.pfHoldMtfHtml(inv, hc, d) : ""}</div>
         <h2 class="h2">Record a transaction</h2>
         <div class="row" style="gap:8px"><button class="btn primary" data-act="invTxAdd" data-id="${inv.id}" data-kind="buy" style="flex:1">Buy</button><button class="btn" data-act="invTxAdd" data-id="${inv.id}" data-kind="sell" style="flex:1">Sell</button><button class="btn" data-act="invTxAdd" data-id="${inv.id}" data-kind="dividend" style="flex:1">Dividend</button></div>
         ${inv.realizedPL ? `<p class="small">Realised P/L so far: ${plSpan(inv.realizedPL, null)}</p>` : ""}
