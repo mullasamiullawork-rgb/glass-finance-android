@@ -12,6 +12,12 @@ A private, offline personal finance app for Android with a Liquid Glass–inspir
 
 ---
 
+## Bank and stock logos
+
+Account and holding rows show the brand's real logo in a small frosted tile (the same tile in light and dark mode, so logos are never recoloured or inverted), matched automatically from the bank name you pick or the stock ticker — `SBI`, `BoB`, `SBIN.NS`, `sbin.bo` and `.NS`/`.BO` variants all resolve, and the same company shows the same logo on either exchange. Logos are bundled inside the app (35 banks and 65 stocks in this build, mostly Nifty 50 / Sensex names plus BSE and NSE) and work fully offline; nothing is hotlinked at runtime.
+
+The bundled set is finite: banks and stocks without a verifiable public logo get a clean initials tile instead of a wrong-brand or broken image. Every shipped logo was visually checked against its brand before bundling, and wrong-brand matches found during sourcing (for example a subsidiary's logo under a parent company's name) were dropped, not shipped. Logos are trademarks of their respective owners and are used here only to identify your own accounts and holdings in this personal app — nominative use, with no affiliation with or endorsement by any bank or company.
+
 ## What's new in v7 — instant money entry, top glass button group, layered search, refreshed switches and cards
 
 - Money entry is no longer laggy: tapping the Add sheet keypad updates only the amount text in place — no screen rebuild, no SVG displacement repaint on sheet buttons, no live-region announcement per keystroke. Slide-to-confirm still saves a completed valid Income/Expense exactly once; incomplete slides and invalid entries save nothing.

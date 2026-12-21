@@ -18,7 +18,7 @@
       if (max != null && t.amount > max) return false;
       if (q) {
         const a = GF.acc(t.accountId), b = GF.acc(t.toAccountId);
-        const hay = [t.merchant, t.note, t.type === "transfer" ? "transfer" : GF.cat(t.categoryId).name, a && a.name, b && b.name, t.paymentMethod, GF.fromPaise(t.amount)].join(" ").toLowerCase();
+        const hay = [t.merchant, t.note, t.type === "transfer" ? "transfer" : GF.cat(t.categoryId).name, a && a.name, b && b.name, a && a.bankName, b && b.bankName, a && GF.bankNameForAccount && GF.bankNameForAccount(a), b && GF.bankNameForAccount && GF.bankNameForAccount(b), t.paymentMethod, GF.fromPaise(t.amount)].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -90,7 +90,7 @@
       title: "Filters",
       body: `<label class="field"><span>Type</span></label><div class="seg type" data-group="type" style="margin-bottom:14px">${[["all", "All"], ["income", "↑ Income"], ["expense", "↓ Expense"], ["transfer", "⇄ Transfer"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${st.type === v}">${l}</button>`).join("")}</div>
       <label class="field"><span>Category</span></label>${chipSet("cats", d.categories.map((c) => [c.id, c.icon + " " + esc(c.name)]), st.cats)}
-      <label class="field" style="margin-top:14px"><span>Account</span></label>${chipSet("accs", d.accounts.map((a) => [a.id, a.icon + " " + esc(a.name)]), st.accs)}
+      <label class="field" style="margin-top:14px"><span>Account</span></label>${chipSet("accs", d.accounts.map((a) => [a.id, GF.accChipHTML(a) + " " + esc(a.name)]), st.accs)}
       <label class="field" style="margin-top:14px"><span>Payment method</span></label>${chipSet("pms", GF.PAYMENT_METHODS.map((p) => [p, p]), st.pms)}
       <div class="grid2" style="margin-top:14px"><label class="field"><span>From date</span><input class="input" type="date" id="f-from" value="${st.from}"></label><label class="field"><span>To date</span><input class="input" type="date" id="f-to" value="${st.to}"></label></div>
       <div class="grid2"><label class="field"><span>Min amount (₹)</span><input class="input" inputmode="decimal" id="f-min" value="${esc(st.min)}" placeholder="0"></label><label class="field"><span>Max amount (₹)</span><input class="input" inputmode="decimal" id="f-max" value="${esc(st.max)}" placeholder="Any"></label></div>
@@ -122,7 +122,7 @@
       title: label,
       body: `<div class="amountbox"><div class="v amt ${cls}">${sign}${GF.fmt(t.amount)}</div><p class="muted" style="margin:4px 0 0">${esc(GF.txTitle(t))}${t.isSample ? ' <span class="demo">Demo</span>' : ""}</p></div>
       <div class="list" style="background:var(--glass-3)">
-        ${t.type === "transfer" ? row("From", esc(a ? a.name : "Deleted account")) + row("To", esc(b ? b.name : "Deleted account")) : row("Category", c.icon + " " + esc(c.name)) + row("Account", esc(a ? a.name : "Deleted account"))}
+        ${t.type === "transfer" ? row("From", a ? GF.accChipHTML(a) + " " + esc(a.name) : "Deleted account") + row("To", b ? GF.accChipHTML(b) + " " + esc(b.name) : "Deleted account") : row("Category", c.icon + " " + esc(c.name)) + row("Account", a ? GF.accChipHTML(a) + " " + esc(a.name) : "Deleted account")}
         ${row("Date", D.dayLabel(t.dateTime.slice(0, 10)) + ", " + D.time(t.dateTime))}
         ${row("Merchant", esc(t.merchant))}${row("Payment method", esc(t.paymentMethod))}${row("Note", esc(t.note))}
       </div>

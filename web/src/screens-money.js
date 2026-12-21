@@ -5,7 +5,7 @@
   const COLORS = ["#10b981", "#2563eb", "#8b5cf6", "#0ea5e9", "#f43f5e", "#f59e0b", "#ec4899", "#64748b"];
 
   /* ---------- Accounts ---------- */
-  const accItem = (a, bal) => `<a class="item" href="#/account/${a.id}" style="text-decoration:none;color:inherit"><span class="cat" style="background:${a.color}26">${a.icon}</span><span class="meta"><span class="t">${esc(a.name)}${a.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${(GF.ACCOUNT_TYPES[a.type] || "").replace(/^\S+ /, "")}${a.archived ? " · Archived" : ""}</span></span><span class="r amt ${bal < 0 ? "exp" : ""}">${GF.fmt(bal)}</span><span class="chev">${GF.icon("chev")}</span></a>`;
+  const accItem = (a, bal) => `<a class="item" href="#/account/${a.id}" style="text-decoration:none;color:inherit">${GF.accTile(a)}<span class="meta"><span class="t">${esc(a.name)}${a.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${(GF.ACCOUNT_TYPES[a.type] || "").replace(/^\S+ /, "")}${a.bankName || GF.bankForAccount(a) ? " · " + esc(GF.bankNameForAccount(a)) : ""}${a.archived ? " · Archived" : ""}</span></span><span class="r amt ${bal < 0 ? "exp" : ""}">${GF.fmt(bal)}</span><span class="chev">${GF.icon("chev")}</span></a>`;
   GF.screen("accounts", {
     tab: "more",
     title: () => "Accounts",
@@ -31,11 +31,11 @@
       const txs = d.transactions.filter((t) => t.accountId === id || t.toAccountId === id).sort((x, y) => (x.dateTime < y.dateTime ? 1 : -1));
       let inn = 0, out = 0;
       txs.forEach((t) => { if (t.type === "income" || (t.type === "transfer" && t.toAccountId === id)) inn += t.amount; else out += t.amount; });
-      return `${GF.topbar(a.name, { back: true, sub: GF.ACCOUNT_TYPES[a.type] || "", right: `<button class="iconbtn glass" data-act="accountMenu" data-id="${a.id}" aria-label="Account actions">${GF.icon("more")}</button>` })}
+      return `${GF.topbar(a.name, { back: true, sub: (GF.ACCOUNT_TYPES[a.type] || "") + (GF.bankNameForAccount(a) ? " \u00b7 " + GF.bankNameForAccount(a) : ""), right: `<button class="iconbtn glass" data-act="accountMenu" data-id="${a.id}" aria-label="Account actions">${GF.icon("more")}</button>` })}
       <section class="hero glass"><div class="lbl">Balance${a.archived ? " · Archived" : ""}</div><div class="big amt ${bal < 0 ? "exp" : ""}">${GF.fmt(bal)}</div>
       <div class="kpis"><div class="kpi"><span>Opening</span><b class="amt">${GF.fmt(a.opening || 0)}</b></div><div class="kpi"><span>↑ Money in</span><b class="amt inc">+${GF.fmt(inn)}</b></div><div class="kpi"><span>↓ Money out</span><b class="amt exp">−${GF.fmt(out)}</b></div></div></section>
       <div class="list glass" style="margin-bottom:12px">
-        <div class="item"><span class="meta"><span class="t">Calculated ledger balance</span><span class="s">Opening + money in − money out, from transactions in Finance Tracker</span></span><span class="r amt">${GF.fmt(bal)}</span></div>
+        ${GF.bankNameForAccount(a) ? `<div class="item">${GF.accTile(a)}<span class="meta"><span class="t">Bank</span><span class="s">${esc(GF.bankNameForAccount(a))}${a.mask ? " \u00b7 \u2026" + esc(a.mask) : ""}</span></span></div>` : ""}<div class="item"><span class="meta"><span class="t">Calculated ledger balance</span><span class="s">Opening + money in − money out, from transactions in Finance Tracker</span></span><span class="r amt">${GF.fmt(bal)}</span></div>
         <button class="item" data-act="accountActual" data-id="${a.id}"><span class="meta"><span class="t">Actual bank balance</span><span class="s">${a.actualBalance != null ? "You entered it on " + D.short(a.actualBalanceAt.slice(0, 10)) + (a.actualBalance !== bal ? " · differs by " + GF.fmt(Math.abs(a.actualBalance - bal)) : " · matches") : "Tap to enter what your bank app shows"}</span></span><span class="r amt">${a.actualBalance != null ? GF.fmt(a.actualBalance) : "—"}</span></button>
         <div class="item"><span class="meta"><span class="t">Last synced bank balance</span><span class="s">${a.syncedBalance != null ? "From a " + esc(a.syncedSource || "bank alert") + ", " + D.short(a.syncedAt.slice(0, 10)) + " " + D.time(a.syncedAt) : "Appears when a bank alert or statement with a balance is detected. No live bank connection."}</span></span><span class="r amt">${a.syncedBalance != null ? GF.fmt(a.syncedBalance) : "—"}</span></div>
       </div>
@@ -78,7 +78,7 @@
       <label class="field"><span>Type</span></label><div class="chips" id="ac-type" style="margin-bottom:12px">${Object.entries(GF.ACCOUNT_TYPES).map(([k, v]) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${s.type === k}">${v}</button>`).join("")}</div>
       <label class="field"><span>Icon</span></label><div class="chips" id="ac-icon" style="margin-bottom:12px">${ICONS.map((i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="${s.icon === i}" aria-label="Icon ${i}">${i}</button>`).join("")}</div>
       <label class="field"><span>Colour</span></label><div class="chips" id="ac-color" style="margin-bottom:12px">${COLORS.map((c) => `<button type="button" class="chip" data-v="${c}" aria-pressed="${s.color === c}" aria-label="Colour ${c}" style="width:44px;background:${c}"></button>`).join("")}</div>
-      ${s.type !== "cash" ? `<label class="field"><span>Bank name (optional)</span><input class="input" id="ac-bank" value="${esc(s.bankName || "")}" placeholder="e.g. SBI" maxlength="40"></label>
+      ${s.type !== "cash" ? `<label class="field"><span>Bank name (optional)</span><input class="input" id="ac-bank" list="ac-banks" value="${esc(s.bankName || "")}" placeholder="e.g. SBI \u2014 start typing to pick" maxlength="40"><datalist id="ac-banks">${GF.bankPickerNames().map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist><div id="ac-bank-preview" style="margin:2px 0 10px"></div></label>
       <label class="field"><span>Last 4 digits of account/card (optional, links bank alerts)</span><input class="input" id="ac-mask" inputmode="numeric" value="${esc(s.mask || "")}" placeholder="e.g. 4321" maxlength="6"></label>` : ""}
       <label class="field"><span>Currency</span><input class="input" value="INR (₹)" disabled></label>
       <label class="field"><span>Opening balance (₹)${s.type === "credit" ? " — enter amount owed as negative" : ""}</span><input class="input amt" id="ac-open" inputmode="decimal" value="${GF.fromPaise(s.opening || 0)}"></label>
@@ -86,6 +86,8 @@
       <button class="btn primary block" id="ac-save">${ex ? "Save changes" : "Add account"}</button>`,
       mount(sh) {
         ["type", "icon", "color"].forEach((k) => $$(`#ac-${k} .chip`, sh).forEach((b) => (b.onclick = () => { s[k] = b.dataset.v; $$(`#ac-${k} .chip`, sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); if (k === "type") { const m = { cash: "💵", bank: "🏦", savings: "🐷", wallet: "📱", credit: "💳" }[s.type]; s.icon = m; $$("#ac-icon .chip", sh).forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === m)); } })));
+        const updBankPrev = () => { const p = $("#ac-bank-preview", sh), inp = $("#ac-bank", sh); if (p && inp) p.innerHTML = inp.value.trim() ? `<span class="row" style="gap:8px;align-items:center">${GF.bankTileFor(inp.value.trim(), "sm")}<span class="small muted">${esc(GF.bankDisplayFor(inp.value.trim()) || inp.value.trim())}</span></span>` : ""; };
+        const bankInp = $("#ac-bank", sh); if (bankInp) { bankInp.addEventListener("input", updBankPrev); updBankPrev(); }
         $("#ac-save", sh).onclick = () => {
           s.name = $("#ac-name", sh).value.trim();
           const raw = $("#ac-open", sh).value.trim();

@@ -99,8 +99,7 @@
         const badge = SRC_BADGE[hc.eff.source] || "";
         const upd = hc.eff.ts && (hc.eff.source === "delayed" || hc.eff.source === "cached") ? " · upd " + GF.mktUpdatedAgo(hc.eff.ts) : "";
         const sub = `${CATS[i.category] || "Other"} · ${i.qty ?? "—"} units · avg ${i.avgPrice != null ? num(i.avgPrice) : "—"}${i.symbol ? " · " + esc(i.symbol) + " " + (i.exchange || "NSE") : ""}${GF.isMTF(i) ? " · MTF · Groww" : ""}`;
-        return `<a class="item" href="#/holding/${i.id}" data-sort-value="${hc.current}" data-sort-pl="${hc.un}" data-sort-today="${hc.todayChange || 0}" style="text-decoration:none;color:inherit;flex-wrap:wrap;row-gap:8px">
-          <span class="meta"><span class="t">${esc(i.name)}${i.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sub)}<br><span class="badge" data-mkt-badge="${i.id}">${badge}</span> · <span data-mkt-alloc="${i.id}">${GF.pct(hc.alloc)}</span> of portfolio<span data-mkt-today="${i.id}">${hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) : ""}</span><span data-mkt-upd="${i.id}">${upd}</span></span></span>
+        return `<a class="item" href="#/holding/${i.id}" data-sort-value="${hc.current}" data-sort-pl="${hc.un}" data-sort-today="${hc.todayChange || 0}" style="text-decoration:none;color:inherit;flex-wrap:wrap;row-gap:8px">${i.symbol ? GF.stockTile(i.symbol, i.name) : ""}<span class="meta"><span class="t">${esc(i.name)}${i.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sub)}<br><span class="badge" data-mkt-badge="${i.id}">${badge}</span> · <span data-mkt-alloc="${i.id}">${GF.pct(hc.alloc)}</span> of portfolio<span data-mkt-today="${i.id}">${hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) : ""}</span><span data-mkt-upd="${i.id}">${upd}</span></span></span>
           <span style="text-align:right"><b class="amt" data-mkt-cur="${i.id}">${num(hc.current)}</b><br><span class="small" data-mkt-pl="${i.id}">${plSpan(hc.un, hc.pct)}</span></span></a>`;
       };
       return `${GF.topbar("Investments", { back: true, right: `<button class="iconbtn glass" data-act="mktRefresh" aria-label="Refresh prices">${GF.icon("chart")}</button><button class="iconbtn glass" data-act="invEdit" aria-label="Add investment">${GF.icon("plus")}</button>` })}
@@ -166,7 +165,7 @@
         ? priceChart(GF.chartCache.points) : `<div class="skel" style="height:170px"></div>`;
       const periods = ["1D", "1W", "1M", "3M", "6M", "1Y", "ALL"];
       return `${GF.topbar(esc(inv.name), { back: true, right: `<button class="iconbtn glass" data-act="invEdit" data-id="${inv.id}" aria-label="Edit">${GF.icon("edit")}</button>` })}
-        <section class="hero glass"><div class="lbl">Current value · <span class="badge" id="hold-badge">${SRC_BADGE[hc.eff.source]}</span></div>
+        <section class="hero glass">${inv.symbol ? `<div style="margin-bottom:8px">${GF.stockTile(inv.symbol, inv.name, "lg")}</div>` : ""}<div class="lbl">Current value · <span class="badge" id="hold-badge">${SRC_BADGE[hc.eff.source]}</span></div>
           <div class="big amt" id="hold-cur-val">${money(hc.current)}</div>
           <div class="between small"><span id="hold-pl">${plSpan(hc.un, hc.pct)}</span><span class="muted" id="hold-alloc">${GF.pct(hc.alloc)} of portfolio</span></div>
           <div class="kpis" style="margin-top:8px">
@@ -233,7 +232,7 @@
       const d = GF.store.data, txs = [...(d.invTx || [])].reverse();
       const nm = (id) => { const i = d.investments.find((x) => x.id === id); return i ? i.name : "Holding"; };
       return `${GF.topbar("Investment history", { back: true })}
-        ${txs.length ? `<div class="list glass">${txs.map((t) => `<a class="item" href="#/holding/${t.invId}" style="text-decoration:none;color:inherit"><span class="meta"><span class="t">${t.kind === "buy" ? "Buy" : t.kind === "sell" ? "Sell" : "Dividend"} · ${esc(nm(t.invId))}</span><span class="s">${D.short(t.date)}${t.qty ? " · " + t.qty + " @ " + num(t.price) : ""}${t.note ? " · " + esc(t.note) : ""}</span></span><span class="r amt ${t.kind === "buy" ? "exp" : "inc"}">${t.kind === "buy" ? "−" : "+"}${num(Math.abs(t.amount))}</span></a>`).join("")}</div>` : `<div class="empty glass card"><div class="e">🧾</div><p>No investment transactions yet.</p><p class="small">Open a holding and record a buy, sell or dividend.</p></div>`}`;
+        ${txs.length ? `<div class="list glass">${txs.map((t) => `<a class="item" href="#/holding/${t.invId}" style="text-decoration:none;color:inherit">${GF.stockTileForInv(t.invId)}<span class="meta"><span class="t">${t.kind === "buy" ? "Buy" : t.kind === "sell" ? "Sell" : "Dividend"} · ${esc(nm(t.invId))}</span><span class="s">${D.short(t.date)}${t.qty ? " · " + t.qty + " @ " + num(t.price) : ""}${t.note ? " · " + esc(t.note) : ""}</span></span><span class="r amt ${t.kind === "buy" ? "exp" : "inc"}">${t.kind === "buy" ? "−" : "+"}${num(Math.abs(t.amount))}</span></a>`).join("")}</div>` : `<div class="empty glass card"><div class="e">🧾</div><p>No investment transactions yet.</p><p class="small">Open a holding and record a buy, sell or dividend.</p></div>`}`;
     }
   });
 
@@ -247,7 +246,7 @@
         const targetTxt = !x.targetPrice ? "" : !c || !c.price ? "" : c.price >= x.targetPrice ? "🎯 Target hit" : "target " + num(x.targetPrice) + " · " + num(x.targetPrice - c.price) + " to go";
         const dayHtml = c && c.dayChange != null ? `<span class="small ${c.dayChange < 0 ? "exp" : "inc"}">${c.dayChange >= 0 ? "+" : "−"}${num(Math.abs(c.dayChange))}${c.dayChangePct != null ? " (" + (c.dayChangePct >= 0 ? "+" : "") + Number(c.dayChangePct).toFixed(2) + "%)" : ""}</span>` : "";
         const stateTxt = c ? (c.status === "cached" ? "Cached" : "Delayed") + (c.fetchError ? " · update failed" : "") : "no price yet";
-        return `<div class="item" style="flex-wrap:wrap;row-gap:8px"><span class="meta"><span class="t">${esc(x.name || x.symbol)}${x.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sym)} · <span data-mkt-wlstate="${x.id}">${stateTxt}</span></span></span>
+        return `<div class="item" style="flex-wrap:wrap;row-gap:8px">${GF.stockTile(x.symbol, x.name)}<span class="meta"><span class="t">${esc(x.name || x.symbol)}${x.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sym)} · <span data-mkt-wlstate="${x.id}">${stateTxt}</span></span></span>
           <span style="text-align:right"><b class="amt" data-mkt-wlprice="${x.id}">${c ? num(c.price) : "—"}</b><br><span data-mkt-wlday="${x.id}">${dayHtml}</span></span>
           <span class="row" style="flex-basis:100%;gap:8px;justify-content:flex-end">${x.targetPrice ? `<span class="tiny muted" data-mkt-wltarget="${x.id}">${targetTxt}</span>` : ""}<button class="btn sm" data-act="wlDel" data-id="${x.id}">Remove</button></span></div>`;
       };
@@ -261,7 +260,7 @@
   GF.acts.wlAdd = () => {
     const s = { q: "", hits: [] };
     const draw = () => `<label class="field" style="margin-top:4px"><span>Search NSE / BSE symbol</span><input class="input" id="wl-q" value="${esc(s.q)}" placeholder="RELIANCE, TCS, HDFCBANK…" maxlength="30"></label>
-      <div id="wl-hits" style="margin-top:4px">${s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left"><span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}${h.type ? " · " + esc(h.type) : ""}</span></span></button>`).join("") : `<p class="small muted">Type at least 2 letters, then tap a result. Without the Android app, enter a symbol manually below.</p>`}</div>
+      <div id="wl-hits" style="margin-top:4px">${s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left">${GF.stockTile(h.symbol, h.name || h.symbol)}<span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}${h.type ? " · " + esc(h.type) : ""}</span></span></button>`).join("") : `<p class="small muted">Type at least 2 letters, then tap a result. Without the Android app, enter a symbol manually below.</p>`}</div>
       <div class="grid2" style="margin-top:8px"><label class="field"><span>Or symbol</span><input class="input" id="wl-sym" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips" id="wl-exch">${["NSE", "BSE"].map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${k === "NSE"}">${k}</button>`).join("")}</div></div>
       <label class="field"><span>Target price (₹, optional)</span><input class="input amt" id="wl-tp" inputmode="decimal"></label>
       <div class="errbox" id="wl-err" hidden></div><button class="btn primary block" id="wl-save">Add to watchlist</button>`;
@@ -274,7 +273,7 @@
         const r = await GF.mktSearch(query);
         s.hits = r.ok ? r.results : [];
         const host = $("#wl-hits", sh);
-        host.innerHTML = s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left"><span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}</span></span></button>`).join("") : (r.ok ? `<p class="small muted">No matches.</p>` : `<p class="small muted">Search needs the Android app — use the manual symbol below.</p>`);
+        host.innerHTML = s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left">${GF.stockTile(h.symbol, h.name || h.symbol)}<span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}</span></span></button>`).join("") : (r.ok ? `<p class="small muted">No matches.</p>` : `<p class="small muted">Search needs the Android app — use the manual symbol below.</p>`);
         $$("#wl-hits [data-sym]", sh).forEach((b) => (b.onclick = () => { $("#wl-sym", sh).value = b.dataset.sym.replace(/\.(NS|BO)$/, ""); exch = b.dataset.ex; $$("#wl-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === exch)); }));
       }, 350); };
       $("#wl-save", sh).onclick = () => {

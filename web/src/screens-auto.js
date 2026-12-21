@@ -76,8 +76,8 @@
   GF.acts.autoAccount = () => {
     const d = GF.store.data, live = d.accounts.filter((a) => !a.archived);
     GF.sheet({ title: "Default account for UPI", body: `<p class="small muted">Used when a payment doesn't say which account it came from. Add the last 4 digits to an account (Accounts → Edit) to match bank alerts automatically.</p>
-      <div class="list glass">${live.map((a) => `<button class="item" data-pick="${a.id}"><span class="cat" style="background:${a.color}26">${a.icon}</span><span class="meta"><span class="t">${esc(a.name)}</span><span class="s">${a.mask ? "…" + esc(a.mask) : ""}</span></span>${d.settings.autoAccountId === a.id ? "✓" : ""}</button>`).join("")}</div>
-      <label class="field" style="margin-top:14px"><span>Self-transfers go to (other account)</span></label><div class="chips scroll" id="tr-to">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${d.settings.autoTransferToId === a.id}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>`,
+      <div class="list glass">${live.map((a) => `<button class="item" data-pick="${a.id}">${GF.accTile(a)}<span class="meta"><span class="t">${esc(a.name)}</span><span class="s">${a.mask ? "…" + esc(a.mask) : ""}</span></span>${d.settings.autoAccountId === a.id ? "✓" : ""}</button>`).join("")}</div>
+      <label class="field" style="margin-top:14px"><span>Self-transfers go to (other account)</span></label><div class="chips scroll" id="tr-to">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${d.settings.autoTransferToId === a.id}">${GF.accChipHTML(a)} ${esc(a.name)}</button>`).join("")}</div>`,
       mount(sh) {
         $$("[data-pick]", sh).forEach((b) => (b.onclick = () => { d.settings.autoAccountId = b.dataset.pick; GF.closeAll(async () => { GF.store.save(); await A.sync({ full: true }); GF.toast("Default account set"); }); }));
         $$("#tr-to .chip", sh).forEach((b) => (b.onclick = () => { d.settings.autoTransferToId = b.dataset.v; $$("#tr-to .chip", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); GF.store.save(true); A.sync({ full: true }); }));

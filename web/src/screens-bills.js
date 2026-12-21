@@ -85,7 +85,7 @@
       title: "Pay " + b.name,
       body: `<p class="amt" style="font-size:28px;font-weight:700;margin:0 4px 4px">${GF.fmt(b.amount)}</p>
       <p class="small muted" style="margin:0 4px 12px">Due ${D.short(b.dueDate)}. Records an expense${rec ? ` and moves the bill to ${D.short(GF.nextDue(b.dueDate, b.repeat, anchorOf(b)))}` : ""}.</p>
-      <label class="field"><span>Pay from</span></label><div class="chips" id="bp-acc" style="margin-bottom:12px">${accs.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${a.id === accId}">${a.icon} ${esc(a.name)}</button>`).join("")}</div>
+      <label class="field"><span>Pay from</span></label><div class="chips" id="bp-acc" style="margin-bottom:12px">${accs.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${a.id === accId}">${GF.accChipHTML(a)} ${esc(a.name)}</button>`).join("")}</div>
       <label class="field"><span>Paid on</span><input class="input" type="date" id="bp-date" value="${D.today()}" max="${D.today()}"></label>
       <div class="errbox" id="bp-err" hidden></div>
       <button class="btn primary block" id="bp-ok">Mark as paid</button>`,
@@ -123,7 +123,7 @@
       <label class="field"><span>Due date</span><input class="input" type="date" id="bl-date" value="${s.dueDate}"></label>
       <label class="field"><span>Repeats</span></label>${pick("bl-rep", Object.entries(REPEAT).map(([k, l]) => [k, l, (s.repeat || "none") === k]))}<p class="tiny muted" id="bl-hint" style="margin:-4px 4px 12px" aria-live="polite"></p>
       <label class="field"><span>Category</span></label>${pick("bl-cat", cats.map((c) => [c.id, c.icon + " " + esc(c.name), s.categoryId === c.id]))}
-      <label class="field"><span>Usually paid from</span></label>${pick("bl-acc", accs.map((a) => [a.id, a.icon + " " + esc(a.name), s.accountId === a.id]))}
+      <label class="field"><span>Usually paid from</span></label>${pick("bl-acc", accs.map((a) => [a.id, GF.accChipHTML(a) + " " + esc(a.name), s.accountId === a.id]))}
       ${ex && ex.paid ? `<p class="small muted" style="margin:0 4px 12px">Marked paid. Saving with a new due date makes it unpaid again.</p>` : ""}
       <div class="errbox" id="bl-err" hidden></div>
       <button class="btn primary block" id="bl-save">${ex ? "Save changes" : "Add bill"}</button>

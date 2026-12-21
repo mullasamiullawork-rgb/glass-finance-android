@@ -26,7 +26,7 @@
     let saving = false;
     const catsFor = (kind) => d.categories.filter((c) => c.kind === "both" || c.kind === kind);
     const cats = () => catsFor(s.type);
-    const accChips = (key, exclude) => `<div class="chips scroll" data-acc="${key}">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${s[key] === a.id}" ${exclude === a.id ? 'aria-disabled="true" style="opacity:.4"' : ""}>${a.icon} ${esc(a.name)}</button>`).join("")}</div>`;
+    const accChips = (key, exclude) => `<div class="chips scroll" data-acc="${key}">${live.map((a) => `<button type="button" class="chip" data-v="${a.id}" aria-pressed="${s[key] === a.id}" ${exclude === a.id ? 'aria-disabled="true" style="opacity:.4"' : ""}>${GF.accChipHTML(a)} ${esc(a.name)}</button>`).join("")}</div>`;
     const merchantLabel = () => s.type === "income" ? "Source" : s.type === "transfer" ? "Description" : "Merchant";
     const merchantPlaceholder = () => s.type === "income" ? "e.g. Allowance" : s.type === "transfer" ? "e.g. ATM withdrawal" : "e.g. Swiggy";
     const recentMerchants = () => GF.recentMerchants ? GF.recentMerchants(s.type) : [];

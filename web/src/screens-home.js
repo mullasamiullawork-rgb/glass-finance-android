@@ -58,7 +58,7 @@
       </nav>
       <h2 class="h2">Accounts <a href="#/accounts">See all</a></h2>
       <div class="carousel" role="list">
-        ${accts.map((a) => `<button role="listitem" class="acard glass" data-act="nav" data-to="#/account/${a.id}"><span class="between"><span class="ico">${a.icon}</span>${a.isSample ? '<span class="demo">Demo</span>' : ""}</span><span><span class="small muted">${esc(a.name)}</span><br><b class="amt ${bal[a.id] < 0 ? "exp" : ""}">${GF.fmt(bal[a.id])}</b></span></button>`).join("")}
+        ${accts.map((a) => `<button role="listitem" class="acard glass" data-act="nav" data-to="#/account/${a.id}"><span class="between"><span class="ico">${GF.accTile(a)}</span>${a.isSample ? '<span class="demo">Demo</span>' : ""}</span><span><span class="small muted">${esc(a.name)}</span><br><b class="amt ${bal[a.id] < 0 ? "exp" : ""}">${GF.fmt(bal[a.id])}</b></span></button>`).join("")}
         <button role="listitem" class="acard glass" data-act="accountEdit" style="align-items:center;justify-content:center;flex-basis:40%">${GF.icon("plus")}<span class="small">Add account</span></button>
       </div>
       <h2 class="h2">Budget · ${D.monthLabel(mk, true)} <a href="#/budget">Details</a></h2>

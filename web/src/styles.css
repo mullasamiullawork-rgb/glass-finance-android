@@ -1354,3 +1354,17 @@ input.dr-input{cursor:pointer;padding-right:38px;
 @media(prefers-reduced-transparency:reduce){.tabbar .nav-glass-lens{-webkit-backdrop-filter:none;backdrop-filter:none;background:#f5f6f4}}
 @media(prefers-reduced-transparency:reduce){:root[data-theme=dark] .tabbar .nav-glass-lens{background:#353837}}
 @media(prefers-reduced-motion:reduce){.tabbar .nav-glass-lens{transition:none!important}}
+
+/* Brand logo tiles (banks & stocks) — shared by every screen via brands.js.
+   One soft frosted-white chip in both light and dark mode so authentic
+   coloured logos stay legible without recolouring or inverting them. */
+.brandtile{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);overflow:hidden;flex:none;vertical-align:middle}
+.brandtile img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
+.brandini{font-weight:700;font-size:13px;color:#5b6472;letter-spacing:.02em;text-transform:uppercase}
+.brandtile.sm{width:32px;height:32px;border-radius:10px}
+.brandtile.sm .brandini{font-size:11px}
+.brandtile.lg{width:52px;height:52px;border-radius:15px}
+.brandtile.xs{width:22px;height:22px;border-radius:7px}
+.brandtile.xs img{inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
+.brandtile.xs .brandini{font-size:8px}
+:root[data-theme=dark] .brandtile{background:rgba(255,255,255,.94)}
