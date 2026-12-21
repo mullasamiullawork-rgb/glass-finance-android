@@ -41,6 +41,7 @@ test("bank matcher: full names, acronyms, case/punctuation/suffix variants", asy
     ["Airtel Payments Bank", "airtelpb"],
     ["Ujjivan Small Finance Bank", "ujjivan"],
     ["Equitas Small Finance Bank", "equitas"],
+    ["Andhra Pradesh Grameena Bank", "apgb"], ["Andhra Pradesh Grammena Bank", "apgb"], ["AP Grameena Bank", "apgb"], ["APGB", "apgb"], ["apgb", "apgb"],
   ];
   for (const [input, id] of cases) {
     const m = GF.bankMatch(input);
@@ -76,7 +77,11 @@ test("account tile: matched bank logo, custom-bank initials, emoji fallback; sto
   const sbiAcc = { id: "a1", name: "Savings", type: "savings", icon: "🐷", color: "#888888", bankName: "SBI" };
   const html1 = GF.accTile(sbiAcc);
   assert.match(html1, /assets\/banks\/sbi\.png/);
-  assert.match(html1, /onerror="this\.remove\(\)"/);
+  // single layer: the logo <img> is the ONLY content - no initials span stacked behind it
+  assert.match(html1, /<img/);
+  assert.doesNotMatch(html1, /<span class="brandini"/);
+  assert.doesNotMatch(html1, />SB</);
+  assert.match(html1, /onerror="[^"]*replaceChildren/); // on error, initials swap in instead
   assert.equal(sbiAcc.bankName, "SBI"); // display-only: nothing mutated
   const custom = { id: "a2", name: "Village Bank", type: "bank", icon: "🏦", color: "#888888", bankName: "Village Cooperative Bank" };
   const html2 = GF.accTile(custom);
@@ -115,7 +120,9 @@ test("stock tile: bundled logo or ticker-initials fallback, never a broken/wrong
   const GF = w.GF;
   const known = GF.stockTile("TCS.NS", "Tata Consultancy Services");
   assert.match(known, /assets\/stocks\/TCS\.png/);
-  assert.match(known, /onerror="this\.remove\(\)"/);
+  assert.match(known, /<img/);
+  assert.doesNotMatch(known, /<span class="brandini"/);
+  assert.match(known, /onerror="[^"]*replaceChildren/);
   const unknown = GF.stockTile("ZZZZ", "Zed Zed Holdings");
   assert.match(unknown, /brandtile/);
   assert.match(unknown, /brandini/);
@@ -129,7 +136,9 @@ test("manifest integrity: every mapped file exists on disk, no orphans, no exter
   const GF = w.GF;
   const banks = Object.values(GF.BANK_BRANDS);
   const stocks = Object.values(GF.STOCK_BRANDS);
-  assert.ok(banks.length >= 35, `bank coverage too small: ${banks.length}`);
+  assert.ok(banks.length >= 36, `bank coverage too small: ${banks.length}`);
+  assert.equal(GF.BANK_BRANDS.apgb.file, "apgb.png");
+  assert.ok(existsSync("web/assets/banks/apgb.png"), "AP Grameena Bank logo asset missing");
   assert.ok(stocks.length >= 65, `stock coverage too small: ${stocks.length}`);
   // dropped wrong-brand/unverifiable logos must never be bundled
   for (const id of ["boi", "bom", "kotak", "ippb", "centralbank", "sib", "au", "dbs"]) assert.equal(GF.BANK_BRANDS[id], undefined, `dropped bank bundled: ${id}`);
@@ -150,5 +159,50 @@ test("picker names: known banks offered for the account form datalist", async ()
   const names = w.GF.bankPickerNames();
   assert.ok(names.includes("State Bank of India"));
   assert.ok(names.includes("HDFC Bank"));
-  assert.ok(names.length >= 35);
+  assert.ok(names.includes("Andhra Pradesh Grameena Bank"));
+  assert.ok(names.length >= 36);
+});
+
+test("single-layer regression: SBI and BSE tiles never stack initials behind the logo", async () => {
+  const w = boot(); await tick();
+  const GF = w.GF;
+  // the two tiles from Samiulla's screenshots: initials showing through the
+  // transparent PNG ("SB" cramping SBI, ghost "BS" behind BSE) must not recur
+  for (const html of [GF.bankTileFor("State Bank of India"), GF.stockTile("BSE", "BSE Limited"), GF.stockTile("SBIN.NS", "State Bank of India")]) {
+    assert.match(html, /<img/);
+    assert.doesNotMatch(html, /<span class="brandini"/, "initials span must not be stacked behind a loaded logo");
+    assert.doesNotMatch(html, />BS</);
+    assert.doesNotMatch(html, />SB</);
+  }
+  // synthetic AP Grameena Bank account shows the real bundled logo, one layer
+  const apgb = GF.accTile({ id: "a9", name: "Savings", type: "savings", icon: "x", color: "#888", bankName: "Andhra Pradesh Grammena Bank" });
+  assert.match(apgb, /assets\/banks\/apgb\.png/);
+  assert.doesNotMatch(apgb, /<span class="brandini"/);
+  // fallback tiles stay initials-only with no img
+  for (const html of [GF.bankTileFor("Village Cooperative Bank"), GF.stockTile("RELIANCE.NS", "Reliance Industries"), GF.bankTileFor("IPPB")]) {
+    assert.match(html, /<span class="brandini"/);
+    assert.doesNotMatch(html, /<img/);
+  }
+});
+
+test("tile CSS: opaque in both modes, never shrinks, artwork full opacity and contained", async () => {
+  const css = readFileSync("web/src/styles.css", "utf8");
+  const seg = css.slice(css.indexOf(".brandtile{"));
+  assert.ok(seg.length > 200, "brandtile CSS block not found");
+  // opaque solid tile in light AND dark mode (no translucent glass washing out logos)
+  assert.match(seg, /\.brandtile\{[^}]*background:#fff/);
+  assert.match(seg, /:root\[data-theme=dark\] \.brandtile\{background:#fff\}/);
+  assert.doesNotMatch(seg, /\.brandtile\{[^}]*rgba\(/);
+  // tile can never collapse or be squeezed by neighbouring text
+  assert.match(seg, /\.brandtile\{[^}]*flex:0 0 auto/);
+  assert.match(seg, /\.brandtile\{[^}]*flex-shrink:0/);
+  assert.match(seg, /\.brandtile\{[^}]*box-sizing:border-box/);
+  assert.match(seg, /\.brandtile\{[^}]*padding:\d+px/);
+  // artwork: full opacity, no filter, smooth rendering, aspect preserved (contain, never stretched/cropped)
+  const imgRule = seg.match(/\.brandtile img\{([^}]*)\}/)[1];
+  assert.match(imgRule, /opacity:1/);
+  assert.match(imgRule, /filter:none/);
+  assert.match(imgRule, /image-rendering:auto/);
+  assert.match(imgRule, /object-fit:contain/);
+  assert.doesNotMatch(imgRule, /position:absolute/);
 });

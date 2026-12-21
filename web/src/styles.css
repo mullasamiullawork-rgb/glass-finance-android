@@ -1356,15 +1356,16 @@ input.dr-input{cursor:pointer;padding-right:38px;
 @media(prefers-reduced-motion:reduce){.tabbar .nav-glass-lens{transition:none!important}}
 
 /* Brand logo tiles (banks & stocks) — shared by every screen via brands.js.
-   One soft frosted-white chip in both light and dark mode so authentic
-   coloured logos stay legible without recolouring or inverting them. */
-.brandtile{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);overflow:hidden;flex:none;vertical-align:middle}
-.brandtile img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
-.brandini{font-weight:700;font-size:13px;color:#5b6472;letter-spacing:.02em;text-transform:uppercase}
-.brandtile.sm{width:32px;height:32px;border-radius:10px}
+   One solid opaque white chip in BOTH light and dark mode so authentic
+   coloured logos stay crisp and legible without recolouring or inverting
+   them. The tile never shrinks (flex:0 0 auto) and the artwork fills the
+   padded content box at full opacity, aspect preserved. */
+.brandtile{position:relative;isolation:isolate;z-index:1;box-sizing:border-box;display:inline-grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;padding:4px;border-radius:13px;background:#fff;border:1px solid var(--line);overflow:hidden;flex:0 0 auto;flex-shrink:0;vertical-align:middle}
+.brandtile img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;opacity:1;filter:none;image-rendering:auto}
+.brandini{font-weight:700;font-size:14px;color:#5b6472;letter-spacing:.02em;text-transform:uppercase}
+.brandtile.sm{width:36px;height:36px;min-width:36px;min-height:36px;border-radius:11px;padding:3px}
 .brandtile.sm .brandini{font-size:11px}
-.brandtile.lg{width:52px;height:52px;border-radius:15px}
-.brandtile.xs{width:22px;height:22px;border-radius:7px}
-.brandtile.xs img{inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
+.brandtile.lg{width:60px;height:60px;min-width:60px;min-height:60px;border-radius:16px;padding:6px}
+.brandtile.xs{width:24px;height:24px;min-width:24px;min-height:24px;border-radius:7px;padding:2px}
 .brandtile.xs .brandini{font-size:8px}
-:root[data-theme=dark] .brandtile{background:rgba(255,255,255,.94)}
+:root[data-theme=dark] .brandtile{background:#fff}
