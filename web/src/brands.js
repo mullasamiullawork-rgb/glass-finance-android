@@ -5,7 +5,7 @@
 (function () {
   const GF = window.GF || (window.GF = {});
   GF.BANK_BRANDS = {"sbi": {"name": "State Bank of India", "file": "sbi.png", "aliases": ["SBI"]}, "pnb": {"name": "Punjab National Bank", "file": "pnb.png", "aliases": ["PNB"]}, "bob": {"name": "Bank of Baroda", "file": "bob.png", "aliases": ["BoB", "Baroda"]}, "canara": {"name": "Canara Bank", "file": "canara.png", "aliases": ["Canara"]}, "unionbank": {"name": "Union Bank of India", "file": "unionbank.png", "aliases": ["Union Bank", "UBI"]}, "indianbank": {"name": "Indian Bank", "file": "indianbank.png", "aliases": ["Indian Bank Ltd"]}, "iob": {"name": "Indian Overseas Bank", "file": "iob.png", "aliases": ["IOB"]}, "uco": {"name": "UCO Bank", "file": "uco.png", "aliases": ["UCO"]}, "psb": {"name": "Punjab and Sindh Bank", "file": "psb.png", "aliases": ["Punjab & Sind Bank", "Punjab Sind Bank", "PSB"]}, "hdfc": {"name": "HDFC Bank", "file": "hdfc.png", "aliases": ["HDFC", "HDFC Bank Ltd"]}, "icici": {"name": "ICICI Bank", "file": "icici.png", "aliases": ["ICICI"]}, "axis": {"name": "Axis Bank", "file": "axis.png", "aliases": ["Axis"]}, "indusind": {"name": "IndusInd Bank", "file": "indusind.png", "aliases": ["IndusInd"]}, "yes": {"name": "YES BANK", "file": "yes.png", "aliases": ["Yes Bank", "YES"]}, "idfcfirst": {"name": "IDFC FIRST Bank", "file": "idfcfirst.png", "aliases": ["IDFC First", "IDFC"]}, "bandhan": {"name": "Bandhan Bank", "file": "bandhan.png", "aliases": ["Bandhan"]}, "federal": {"name": "Federal Bank", "file": "federal.png", "aliases": ["Federal"]}, "rbl": {"name": "RBL Bank", "file": "rbl.png", "aliases": ["RBL"]}, "kvb": {"name": "Karur Vysya Bank", "file": "kvb.png", "aliases": ["KVB"]}, "csb": {"name": "CSB Bank", "file": "csb.png", "aliases": ["CSB"]}, "karnataka": {"name": "Karnataka Bank", "file": "karnataka.png", "aliases": ["Karnataka"]}, "tmb": {"name": "Tamilnad Mercantile Bank", "file": "tmb.png", "aliases": ["Tamilnad Mercantile Bank Ltd", "TMB"]}, "equitas": {"name": "Equitas Small Finance Bank", "file": "equitas.png", "aliases": ["Equitas SFB", "Equitas Bank"]}, "ujjivan": {"name": "Ujjivan Small Finance Bank", "file": "ujjivan.png", "aliases": ["Ujjivan SFB"]}, "esaf": {"name": "ESAF Small Finance Bank", "file": "esaf.png", "aliases": ["ESAF SFB", "ESAF Bank"]}, "paytm": {"name": "Paytm", "file": "paytm.png", "aliases": ["Paytm Payments Bank", "Paytm Bank"]}, "airtelpb": {"name": "Airtel Payments Bank", "file": "airtelpb.png", "aliases": ["Airtel Bank", "Airtel"]}, "jiopb": {"name": "Jio Payments Bank", "file": "jiopb.png", "aliases": ["Jio Bank", "Jio"]}, "phonepe": {"name": "PhonePe", "file": "phonepe.png", "aliases": ["PhonePe Wallet"]}, "gpay": {"name": "Google Pay", "file": "gpay.png", "aliases": ["GPay", "Google Pay UPI"]}, "bhim": {"name": "BHIM", "file": "bhim.png", "aliases": ["BHIM UPI"]}, "fampay": {"name": "FamPay", "file": "fampay.png", "aliases": ["FamApp"]}, "citi": {"name": "Citibank", "file": "citi.png", "aliases": ["Citi Bank", "Citi"]}, "hsbc": {"name": "HSBC", "file": "hsbc.png", "aliases": ["HSBC Bank"]}, "scb": {"name": "Standard Chartered", "file": "scb.png", "aliases": ["Standard Chartered Bank"]}, "apgb": {"name": "Andhra Pradesh Grameena Bank", "file": "apgb.png", "aliases": ["Andhra Pradesh Grammena Bank", "AP Grameena Bank", "APGB"]}};
-  GF.STOCK_BRANDS = {"ADANIENT": {"name": "Adani Enterprises","file": "ADANIENT.png"},"ADANIPORTS": {"name": "Adani Ports","file": "ADANIPORTS.png","aliases": ["Adani Ports and Special Economic Zone"]},"ASIANPAINT": {"name": "Asian Paints","file": "ASIANPAINT.png","aliases": ["Asian Paints Limited"]},"AXISBANK": {"name": "Axis Bank","file": "AXISBANK.png","aliases": ["Axis Bank"]},"BAJAJ-AUTO": {"name": "Bajaj Auto","file": "BAJAJ-AUTO.png","aliases": ["Bajaj Auto Limited"]},"BAJFINANCE": {"name": "Bajaj Finance","file": "BAJFINANCE.png","aliases": ["Bajaj Finance Limited"]},"BAJAJFINSV": {"name": "Bajaj Finserv","file": "BAJAJFINSV.png","aliases": ["Bajaj Finserv Limited"]},"BEL": {"name": "Bharat Electronics","file": "BEL.png","aliases": ["Bharat Electronics Limited"]},"BHARTIARTL": {"name": "Bharti Airtel","file": "BHARTIARTL.png","aliases": ["Airtel"]},"BSE": {"name": "BSE","file": "BSE.png","aliases": ["BSE Limited","Bombay Stock Exchange"]},"CIPLA": {"name": "Cipla","file": "CIPLA.png","aliases": ["Cipla Limited"]},"DRREDDY": {"name": "Dr Reddy's Laboratories","file": "DRREDDY.png","aliases": ["Dr. Reddy's Laboratories","Dr Reddys Laboratories"]},"HCLTECH": {"name": "HCLTech","file": "HCLTECH.png","aliases": ["HCL Technologies"]},"HDFCBANK": {"name": "HDFC Bank","file": "HDFCBANK.png","aliases": ["HDFC Bank"]},"HDFCLIFE": {"name": "HDFC Life","file": "HDFCLIFE.png","aliases": ["HDFC Life Insurance"]},"HINDUNILVR": {"name": "Hindustan Unilever","file": "HINDUNILVR.png","aliases": ["Hindustan Unilever Limited"]},"ICICIBANK": {"name": "ICICI Bank","file": "ICICIBANK.png","aliases": ["ICICI Bank"]},"INDIGO": {"name": "IndiGo","file": "INDIGO.png","aliases": ["IndiGo Airlines","InterGlobe Aviation"]},"INFY": {"name": "Infosys","file": "INFY.png"},"ITC": {"name": "ITC","file": "ITC.png","aliases": ["ITC Limited"]},"JSWSTEEL": {"name": "JSW Steel","file": "JSWSTEEL.png","aliases": ["JSW Steel Limited"]},"LT": {"name": "Larsen & Toubro","file": "LT.png","aliases": ["Larsen & Toubro","Larsen and Toubro"]},"MARUTI": {"name": "Maruti Suzuki","file": "MARUTI.png","aliases": ["Maruti Suzuki India"]},"MAXHEALTH": {"name": "Max Healthcare","file": "MAXHEALTH.png","aliases": ["Max Healthcare Institute"]},"NTPC": {"name": "NTPC","file": "NTPC.png","aliases": ["NTPC Limited"]},"ONGC": {"name": "ONGC","file": "ONGC.png","aliases": ["ONGC Limited","Oil and Natural Gas Corporation"]},"SBILIFE": {"name": "SBI Life Insurance","file": "SBILIFE.png","aliases": ["SBI Life Insurance"]},"SBIN": {"name": "State Bank of India","file": "SBIN.png","aliases": ["State Bank of India"]},"SUNPHARMA": {"name": "Sun Pharma","file": "SUNPHARMA.png","aliases": ["Sun Pharmaceutical Industries"]},"TCS": {"name": "Tata Consultancy Services","file": "TCS.png","aliases": ["Tata Consultancy Services Limited"]},"TMPV": {"name": "Tata Motors Passenger Vehicles","file": "TMPV.png","aliases": ["Tata Motors Passenger Vehicles Limited"],"aliasTickers": ["TATAMOTORSPV"]},"TATASTEEL": {"name": "Tata Steel","file": "TATASTEEL.png","aliases": ["Tata Steel Limited"]},"TECHM": {"name": "Tech Mahindra","file": "TECHM.png","aliases": ["Tech Mahindra Limited"]},"TITAN": {"name": "Titan Company","file": "TITAN.png","aliases": ["Titan Company Limited"]},"ADANIENSOL": {"name": "Adani Energy Solutions","file": "ADANIENSOL.png","aliases": ["Adani Energy Solutions Limited"]},"ADANIGREEN": {"name": "Adani Green Energy","file": "ADANIGREEN.png","aliases": ["Adani Green Energy","Adani Green Energy Limited"]},"ADANIPOWER": {"name": "Adani Power","file": "ADANIPOWER.png","aliases": ["Adani Power Limited"]},"BANKBARODA": {"name": "Bank of Baroda","file": "BANKBARODA.png","aliases": ["Bank of Baroda"]},"BPCL": {"name": "Bharat Petroleum","file": "BPCL.png","aliases": ["Bharat Petroleum Corporation"]},"CANBK": {"name": "Canara Bank","file": "CANBK.png","aliases": ["Canara Bank"]},"CGPOWER": {"name": "CG Power","file": "CGPOWER.png","aliases": ["CG Power and Industrial Solutions"]},"CUMMINSIND": {"name": "Cummins India","file": "CUMMINSIND.png"},"DMART": {"name": "DMart","file": "DMART.png","aliases": ["Avenue Supermarts"]},"GAIL": {"name": "GAIL","file": "GAIL.png","aliases": ["GAIL (India)"]},"GODREJCP": {"name": "Godrej Consumer Products","file": "GODREJCP.png","aliases": ["Godrej Consumer Products Limited"]},"HAL": {"name": "Hindustan Aeronautics","file": "HAL.png","aliases": ["Hindustan Aeronautics Limited"]},"HINDZINC": {"name": "Hindustan Zinc","file": "HINDZINC.png","aliases": ["Hindustan Zinc Limited"]},"HYUNDAI": {"name": "Hyundai Motor India","file": "HYUNDAI.png","aliases": ["Hyundai Motor India Limited"]},"IOC": {"name": "Indian Oil Corporation","file": "IOC.png","aliases": ["Indian Oil Corporation","Indian Oil"]},"JINDALSTEL": {"name": "Jindal Steel","file": "JINDALSTEL.png","aliases": ["Jindal Steel & Power","Jindal Steel Limited"]},"LTM": {"name": "LTIMindtree","file": "LTM.png","aliases": ["LTIMindtree Limited"],"aliasTickers": ["LTI","LTIM"]},"MUTHOOTFIN": {"name": "Muthoot Finance","file": "MUTHOOTFIN.png","aliases": ["Muthoot Finance Limited"]},"PIDILITIND": {"name": "Pidilite Industries","file": "PIDILITIND.png","aliases": ["Pidilite Industries Limited"]},"PFC": {"name": "Power Finance Corporation","file": "PFC.png","aliases": ["Power Finance Corporation Limited"]},"PNB": {"name": "Punjab National Bank","file": "PNB.png","aliases": ["Punjab National Bank"]},"RECLTD": {"name": "REC Limited","file": "RECLTD.png","aliases": ["REC Limited"]},"SIEMENS": {"name": "Siemens","file": "SIEMENS.png","aliases": ["Siemens Limited"]},"ENRIN": {"name": "Siemens Energy","file": "ENRIN.png","aliases": ["Siemens Energy India"]},"TATACAP": {"name": "Tata Capital","file": "TATACAP.png","aliases": ["Tata Capital Limited"]},"TMCV": {"name": "Tata Motors","file": "TMCV.png","aliases": ["Tata Motors Commercial Vehicles"],"aliasTickers": ["TATAMOTORS"]},"TORNTPHARM": {"name": "Torrent Pharmaceuticals","file": "TORNTPHARM.png","aliases": ["Torrent Pharmaceuticals Limited"]},"UNIONBANK": {"name": "Union Bank of India","file": "UNIONBANK.png","aliases": ["Union Bank of India"]},"ZYDUSLIFE": {"name": "Zydus Lifesciences","file": "ZYDUSLIFE.png","aliases": ["Zydus Lifesciences Limited","Zydus"]},"NSE": {"name": "National Stock Exchange of India","file": "NSE.png","aliases": ["National Stock Exchange"]},"IDEA": {"name": "Vodafone Idea","file": "IDEA.png","aliases": ["Vodafone Idea Limited"]},"RELIANCE": {"name": "Reliance Industries","file": "RELIANCE.png","aliases": ["Reliance Industries Limited"]},"COALINDIA": {"name": "Coal India","file": "COALINDIA.png","aliases": ["Coal India Limited"]},"HINDALCO": {"name": "Hindalco Industries","file": "HINDALCO.png","aliases": ["Hindalco Industries Limited"]},"GRASIM": {"name": "Grasim Industries","file": "GRASIM.png","aliases": ["Grasim Industries Limited"]},"ULTRACEMCO": {"name": "UltraTech Cement","file": "ULTRACEMCO.png","aliases": ["UltraTech Cement Limited"]},"BRITANNIA": {"name": "Britannia Industries","file": "BRITANNIA.png","aliases": ["Britannia Industries Limited"]},"APOLLOHOSP": {"name": "Apollo Hospitals","file": "APOLLOHOSP.png","aliases": ["Apollo Hospitals Enterprise"]},"HEROMOTOCO": {"name": "Hero MotoCorp","file": "HEROMOTOCO.png","aliases": ["Hero MotoCorp Limited"]},"INDUSINDBK": {"name": "IndusInd Bank","file": "INDUSINDBK.png","aliases": ["IndusInd Bank"]},"IDFCFIRST": {"name": "IDFC First Bank","file": "IDFCFIRST.png","aliases": ["IDFC First Bank"]},"POWERGRID": {"name": "Power Grid Corporation of India","file": "POWERGRID.png","aliases": ["Power Grid Corporation","Powergrid"]},"NESTLEIND": {"name": "Nestle India","file": "NESTLEIND.png","aliases": ["Nestlé India","Nestle India Limited"]},"M&M": {"name": "Mahindra & Mahindra","file": "MANDM.png","aliases": ["Mahindra and Mahindra"],"aliasTickers": ["MM"]},"TATAPOWER": {"name": "Tata Power","file": "TATAPOWER.png","aliases": ["Tata Power Company"]},"TATACONSUM": {"name": "Tata Consumer Products","file": "TATACONSUM.png","aliases": ["Tata Consumer Products Limited"]},"TRENT": {"name": "Trent","file": "TRENT.png","aliases": ["Trent Limited"]},"ETERNAL": {"name": "Eternal","file": "ETERNAL.png","aliases": ["Zomato","Eternal Limited"],"aliasTickers": ["ZOMATO"]},"ABB": {"name": "ABB India","file": "ABB.png","aliases": ["ABB India Limited","ABB"]},"JIOFIN": {"name": "Jio Financial Services","file": "JIOFIN.png","aliases": ["Jio Financial"]},"DLF": {"name": "DLF","file": "DLF.png","aliases": ["DLF Limited"]},"POLYCAB": {"name": "Polycab India","file": "POLYCAB.png","aliases": ["Polycab India Limited","Polycab"]},"PAYTM": {"name": "Paytm","file": "PAYTM.png","aliases": ["One 97 Communications","Paytm (One 97)"]}};
+  GF.STOCK_BRANDS = {"ADANIENT": {"name": "Adani Enterprises","file": "ADANIENT.png"},"ADANIPORTS": {"name": "Adani Ports","file": "ADANIPORTS.png","aliases": ["Adani Ports and Special Economic Zone"]},"ASIANPAINT": {"name": "Asian Paints","file": "ASIANPAINT.png","aliases": ["Asian Paints Limited"]},"AXISBANK": {"name": "Axis Bank","file": "AXISBANK.png","aliases": ["Axis Bank"]},"BAJAJ-AUTO": {"name": "Bajaj Auto","file": "BAJAJ-AUTO.png","aliases": ["Bajaj Auto Limited"]},"BAJFINANCE": {"name": "Bajaj Finance","file": "BAJFINANCE.png","aliases": ["Bajaj Finance Limited"]},"BAJAJFINSV": {"name": "Bajaj Finserv","file": "BAJAJFINSV.png","aliases": ["Bajaj Finserv Limited"]},"BEL": {"name": "Bharat Electronics","file": "BEL.png","aliases": ["Bharat Electronics Limited"]},"BHARTIARTL": {"name": "Bharti Airtel","file": "BHARTIARTL.png","aliases": ["Airtel"]},"BSE": {"name": "BSE","file": "BSE.png","aliases": ["BSE Limited","Bombay Stock Exchange"]},"BOSCHLTD": {"name": "Bosch Limited","file": "BOSCHLTD.png","aliases": ["Bosch Ltd","Bosch"],"aliasTickers": ["BOSCH"]},"CIPLA": {"name": "Cipla","file": "CIPLA.png","aliases": ["Cipla Limited"]},"DRREDDY": {"name": "Dr Reddy's Laboratories","file": "DRREDDY.png","aliases": ["Dr. Reddy's Laboratories","Dr Reddys Laboratories"]},"HCLTECH": {"name": "HCLTech","file": "HCLTECH.png","aliases": ["HCL Technologies"]},"HDFCBANK": {"name": "HDFC Bank","file": "HDFCBANK.png","aliases": ["HDFC Bank"]},"HDFCLIFE": {"name": "HDFC Life","file": "HDFCLIFE.png","aliases": ["HDFC Life Insurance"]},"HINDUNILVR": {"name": "Hindustan Unilever","file": "HINDUNILVR.png","aliases": ["Hindustan Unilever Limited"]},"ICICIBANK": {"name": "ICICI Bank","file": "ICICIBANK.png","aliases": ["ICICI Bank"]},"INDIGO": {"name": "IndiGo","file": "INDIGO.png","aliases": ["IndiGo Airlines","InterGlobe Aviation"]},"INFY": {"name": "Infosys","file": "INFY.png"},"ITC": {"name": "ITC","file": "ITC.png","aliases": ["ITC Limited"]},"JSWSTEEL": {"name": "JSW Steel","file": "JSWSTEEL.png","aliases": ["JSW Steel Limited"]},"LT": {"name": "Larsen & Toubro","file": "LT.png","aliases": ["Larsen & Toubro","Larsen and Toubro"]},"MARUTI": {"name": "Maruti Suzuki","file": "MARUTI.png","aliases": ["Maruti Suzuki India"]},"MAXHEALTH": {"name": "Max Healthcare","file": "MAXHEALTH.png","aliases": ["Max Healthcare Institute"]},"NTPC": {"name": "NTPC","file": "NTPC.png","aliases": ["NTPC Limited"]},"ONGC": {"name": "ONGC","file": "ONGC.png","aliases": ["ONGC Limited","Oil and Natural Gas Corporation"]},"SBILIFE": {"name": "SBI Life Insurance","file": "SBILIFE.png","aliases": ["SBI Life Insurance"]},"SBIN": {"name": "State Bank of India","file": "SBIN.png","aliases": ["State Bank of India"]},"SUNPHARMA": {"name": "Sun Pharma","file": "SUNPHARMA.png","aliases": ["Sun Pharmaceutical Industries"]},"TCS": {"name": "Tata Consultancy Services","file": "TCS.png","aliases": ["Tata Consultancy Services Limited"]},"TMPV": {"name": "Tata Motors Passenger Vehicles","file": "TMPV.png","aliases": ["Tata Motors Passenger Vehicles Limited"],"aliasTickers": ["TATAMOTORSPV"]},"TATASTEEL": {"name": "Tata Steel","file": "TATASTEEL.png","aliases": ["Tata Steel Limited"]},"TECHM": {"name": "Tech Mahindra","file": "TECHM.png","aliases": ["Tech Mahindra Limited"]},"TITAN": {"name": "Titan Company","file": "TITAN.png","aliases": ["Titan Company Limited"]},"ADANIENSOL": {"name": "Adani Energy Solutions","file": "ADANIENSOL.png","aliases": ["Adani Energy Solutions Limited"]},"ADANIGREEN": {"name": "Adani Green Energy","file": "ADANIGREEN.png","aliases": ["Adani Green Energy","Adani Green Energy Limited"]},"ADANIPOWER": {"name": "Adani Power","file": "ADANIPOWER.png","aliases": ["Adani Power Limited"]},"BANKBARODA": {"name": "Bank of Baroda","file": "BANKBARODA.png","aliases": ["Bank of Baroda"]},"BPCL": {"name": "Bharat Petroleum","file": "BPCL.png","aliases": ["Bharat Petroleum Corporation"]},"CANBK": {"name": "Canara Bank","file": "CANBK.png","aliases": ["Canara Bank"]},"CGPOWER": {"name": "CG Power","file": "CGPOWER.png","aliases": ["CG Power and Industrial Solutions"]},"CUMMINSIND": {"name": "Cummins India","file": "CUMMINSIND.png"},"DMART": {"name": "DMart","file": "DMART.png","aliases": ["Avenue Supermarts"]},"GAIL": {"name": "GAIL","file": "GAIL.png","aliases": ["GAIL (India)"]},"GODREJCP": {"name": "Godrej Consumer Products","file": "GODREJCP.png","aliases": ["Godrej Consumer Products Limited"]},"HAL": {"name": "Hindustan Aeronautics","file": "HAL.png","aliases": ["Hindustan Aeronautics Limited"]},"HINDZINC": {"name": "Hindustan Zinc","file": "HINDZINC.png","aliases": ["Hindustan Zinc Limited"]},"HYUNDAI": {"name": "Hyundai Motor India","file": "HYUNDAI.png","aliases": ["Hyundai Motor India Limited"]},"IOC": {"name": "Indian Oil Corporation","file": "IOC.png","aliases": ["Indian Oil Corporation","Indian Oil"]},"JINDALSTEL": {"name": "Jindal Steel","file": "JINDALSTEL.png","aliases": ["Jindal Steel & Power","Jindal Steel Limited"]},"LTM": {"name": "LTIMindtree","file": "LTM.png","aliases": ["LTIMindtree Limited"],"aliasTickers": ["LTI","LTIM"]},"MUTHOOTFIN": {"name": "Muthoot Finance","file": "MUTHOOTFIN.png","aliases": ["Muthoot Finance Limited"]},"PIDILITIND": {"name": "Pidilite Industries","file": "PIDILITIND.png","aliases": ["Pidilite Industries Limited"]},"PFC": {"name": "Power Finance Corporation","file": "PFC.png","aliases": ["Power Finance Corporation Limited"]},"PNB": {"name": "Punjab National Bank","file": "PNB.png","aliases": ["Punjab National Bank"]},"RECLTD": {"name": "REC Limited","file": "RECLTD.png","aliases": ["REC Limited"]},"SIEMENS": {"name": "Siemens","file": "SIEMENS.png","aliases": ["Siemens Limited"]},"ENRIN": {"name": "Siemens Energy","file": "ENRIN.png","aliases": ["Siemens Energy India"]},"TATACAP": {"name": "Tata Capital","file": "TATACAP.png","aliases": ["Tata Capital Limited"]},"TMCV": {"name": "Tata Motors","file": "TMCV.png","aliases": ["Tata Motors Commercial Vehicles"],"aliasTickers": ["TATAMOTORS"]},"TORNTPHARM": {"name": "Torrent Pharmaceuticals","file": "TORNTPHARM.png","aliases": ["Torrent Pharmaceuticals Limited"]},"UNIONBANK": {"name": "Union Bank of India","file": "UNIONBANK.png","aliases": ["Union Bank of India"]},"ZYDUSLIFE": {"name": "Zydus Lifesciences","file": "ZYDUSLIFE.png","aliases": ["Zydus Lifesciences Limited","Zydus"]},"NSE": {"name": "National Stock Exchange of India","file": "NSE.png","aliases": ["National Stock Exchange"]},"IDEA": {"name": "Vodafone Idea","file": "IDEA.png","aliases": ["Vodafone Idea Limited"]},"RELIANCE": {"name": "Reliance Industries","file": "RELIANCE.png","aliases": ["Reliance Industries Limited"]},"COALINDIA": {"name": "Coal India","file": "COALINDIA.png","aliases": ["Coal India Limited"]},"HINDALCO": {"name": "Hindalco Industries","file": "HINDALCO.png","aliases": ["Hindalco Industries Limited"]},"GRASIM": {"name": "Grasim Industries","file": "GRASIM.png","aliases": ["Grasim Industries Limited"]},"ULTRACEMCO": {"name": "UltraTech Cement","file": "ULTRACEMCO.png","aliases": ["UltraTech Cement Limited"]},"BRITANNIA": {"name": "Britannia Industries","file": "BRITANNIA.png","aliases": ["Britannia Industries Limited"]},"APOLLOHOSP": {"name": "Apollo Hospitals","file": "APOLLOHOSP.png","aliases": ["Apollo Hospitals Enterprise"]},"HEROMOTOCO": {"name": "Hero MotoCorp","file": "HEROMOTOCO.png","aliases": ["Hero MotoCorp Limited"]},"INDUSINDBK": {"name": "IndusInd Bank","file": "INDUSINDBK.png","aliases": ["IndusInd Bank"]},"IDFCFIRST": {"name": "IDFC First Bank","file": "IDFCFIRST.png","aliases": ["IDFC First Bank"]},"POWERGRID": {"name": "Power Grid Corporation of India","file": "POWERGRID.png","aliases": ["Power Grid Corporation","Powergrid"]},"NESTLEIND": {"name": "Nestle India","file": "NESTLEIND.png","aliases": ["Nestlé India","Nestle India Limited"]},"M&M": {"name": "Mahindra & Mahindra","file": "MANDM.png","aliases": ["Mahindra and Mahindra"],"aliasTickers": ["MM"]},"TATAPOWER": {"name": "Tata Power","file": "TATAPOWER.png","aliases": ["Tata Power Company"]},"TATACONSUM": {"name": "Tata Consumer Products","file": "TATACONSUM.png","aliases": ["Tata Consumer Products Limited"]},"TRENT": {"name": "Trent","file": "TRENT.png","aliases": ["Trent Limited"]},"ETERNAL": {"name": "Eternal","file": "ETERNAL.png","aliases": ["Zomato","Eternal Limited"],"aliasTickers": ["ZOMATO"]},"ABB": {"name": "ABB India","file": "ABB.png","aliases": ["ABB India Limited","ABB"]},"JIOFIN": {"name": "Jio Financial Services","file": "JIOFIN.png","aliases": ["Jio Financial"]},"DLF": {"name": "DLF","file": "DLF.png","aliases": ["DLF Limited"]},"POLYCAB": {"name": "Polycab India","file": "POLYCAB.png","aliases": ["Polycab India Limited","Polycab"]},"PAYTM": {"name": "Paytm","file": "PAYTM.png","aliases": ["One 97 Communications","Paytm (One 97)"]}};
 
   const SUFFIX = new Set(["bank", "bancorp", "limited", "ltd", "plc", "inc", "corp", "corporation", "private", "pvt", "company", "the"]);
   const normTokens = (s) => String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
@@ -135,8 +135,128 @@
     if (b) return GF._brandTile("assets/stocks/" + b.file, b.name, initialsOf(b.name), size);
     const lab = symbol || name;
     if (!lab || !String(lab).trim()) return "";
-    return GF._brandTile("", String(lab), initialsOf(name || symbol), size);
+    const tick = normTicker(symbol);
+    const cached = tick ? GF._stockLogoCacheGet(tick) : null;
+    if (cached) return GF._brandTile(cached, String(lab), initialsOf(name || symbol), size);
+    let html = GF._brandTile("", String(lab), initialsOf(name || symbol), size);
+    if (tick && /^[A-Z0-9]{2,20}$/.test(tick)) {
+      const attrs = ' data-ft-ticker="' + GF.esc(tick) + '" data-ft-label="' + GF.esc(String(lab)) + '"';
+      html = html.replace("\x3cspan class=\"brandtile", "\x3cspan" + attrs + " class=\"brandtile");
+      try { const p = GF._resolveAutoStockLogo(symbol); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+    return html;
   };
+
+  /* ---- automatic logos for stocks added later (display-only) ---- */
+  GF._AUTO_LOGO_BLOCKLIST = { VEDL: 1, MOTHERSON: 1 };
+  GF._stockLogoMem = new Map();
+  GF._stockLogoAttempted = new Set();
+  GF._stockLogoInflight = new Map();
+  GF._stockLogoCacheGet = (tick) => {
+    const t = normTicker(tick);
+    if (!t) return null;
+    if (GF._stockLogoMem.has(t)) return GF._stockLogoMem.get(t);
+    try {
+      const v = window.localStorage ? window.localStorage.getItem("ft.stockLogo.v1." + t) : null;
+      if (v && v.indexOf("data:image/") === 0) { GF._stockLogoMem.set(t, v); return v; }
+    } catch (e) {}
+    return null;
+  };
+  GF._stockLogoCacheSet = (tick, url) => {
+    const t = normTicker(tick);
+    if (!t || !url) return;
+    GF._stockLogoMem.set(t, url);
+    try { if (window.localStorage) window.localStorage.setItem("ft.stockLogo.v1." + t, url); } catch (e) {}
+  };
+  const pngDims = (bytes) => {
+    if (!bytes || 24 > bytes.length) return null;
+    if (!(bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71)) return null;
+    const w = ((bytes[16] * 16777216) + (bytes[17] * 65536) + (bytes[18] * 256) + bytes[19]) >>> 0;
+    const h = ((bytes[20] * 16777216) + (bytes[21] * 65536) + (bytes[22] * 256) + bytes[23]) >>> 0;
+    return { w, h };
+  };
+  const bytesToBase64 = (bytes) => {
+    const CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let out = "";
+    for (let i = 0; bytes.length > i; i += 3) {
+      const a = bytes[i], b = bytes[i + 1], c = bytes[i + 2];
+      const n = (a * 65536) + ((b === undefined ? 0 : b) * 256) + (c === undefined ? 0 : c);
+      out += CH[(n >> 18) & 63] + CH[(n >> 12) & 63] + (b === undefined ? "=" : CH[(n >> 6) & 63]) + (c === undefined ? "=" : CH[n & 63]);
+    }
+    return out;
+  };
+  GF._paintAutoStockLogo = (tick, url, label) => {
+    const t = normTicker(tick);
+    if (!t || !url || typeof document === "undefined" || !document.querySelectorAll) return;
+    let els = [];
+    try { els = Array.from(document.querySelectorAll('[data-ft-ticker="' + t + '"]')); } catch (e) { return; }
+    for (const el of els) {
+      const cls = String(el.className || "").split(/\s+/).filter((c) => c === "lg" || c === "sm" || c === "xs");
+      const lab = label || el.getAttribute("data-ft-label") || t;
+      const tmp = document.createElement("div");
+      tmp.innerHTML = GF._brandTile(url, String(lab), initialsOf(lab), cls[0] || "");
+      const fresh = tmp.firstChild;
+      if (fresh) el.replaceWith(fresh);
+    }
+  };
+  GF._resolveAutoStockLogo = async (symbol) => {
+    try {
+      const tick = normTicker(symbol);
+      if (!tick || !/^[A-Z0-9]{2,20}$/.test(tick)) return null;
+      if (GF.stockMatch(tick, "")) return null;
+      if (GF._AUTO_LOGO_BLOCKLIST[tick]) return null;
+      const hit = GF._stockLogoCacheGet(tick);
+      if (hit) return hit;
+      if (GF._stockLogoAttempted.has(tick)) return null;
+      if (GF._stockLogoInflight.has(tick)) return GF._stockLogoInflight.get(tick);
+      const fetchFn = (window.fetch || (typeof fetch !== "undefined" ? fetch : null));
+      if (!fetchFn) return null;
+      const job = (async () => {
+        try {
+          for (const suf of [".NS", ".BO"]) {
+            let res = null;
+            try {
+              let ctrl = null, timer = null;
+              const opts = {};
+              try {
+                if (typeof AbortController !== "undefined") { ctrl = new AbortController(); opts.signal = ctrl.signal; timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 8000); }
+              } catch (e) {}
+              try { res = await fetchFn("https://financialmodelingprep.com/image-stock/" + tick + suf + ".png", opts); }
+              finally { if (timer) clearTimeout(timer); }
+            } catch (e) { res = null; }
+            if (!res || res.ok === false) continue;
+            let blob = null;
+            try { blob = res.blob ? await res.blob() : res; } catch (e) { continue; }
+            if (!blob) continue;
+            const btype = String(blob.type || "");
+            if (btype && btype.indexOf("image/") !== 0) continue;
+            const bsize = typeof blob.size === "number" ? blob.size : 0;
+            if (bsize && (50 > bsize || bsize > 262144)) continue;
+            let bytes = null;
+            try {
+              if (blob.arrayBuffer) bytes = new Uint8Array(await blob.arrayBuffer());
+              else if (res.arrayBuffer) bytes = new Uint8Array(await res.arrayBuffer());
+            } catch (e) { bytes = null; }
+            if (!bytes || 50 > bytes.length || bytes.length > 262144) continue;
+            const dims = pngDims(bytes);
+            if (dims && 48 > dims.w && 48 > dims.h) continue;
+            const mime = btype || "image/png";
+            const url = "data:" + mime + ";base64," + bytesToBase64(bytes);
+            GF._stockLogoCacheSet(tick, url);
+            GF._paintAutoStockLogo(tick, url, tick);
+            return url;
+          }
+          return null;
+        } finally {
+          GF._stockLogoAttempted.add(tick);
+          GF._stockLogoInflight.delete(tick);
+        }
+      })();
+      GF._stockLogoInflight.set(tick, job);
+      return await job;
+    } catch (e) { return null; }
+  };
+
   GF.stockTileForInv = (invId) => {
     const i = GF.store && GF.store.get ? GF.store.get("investments", invId) : null;
     if (!i) return "";

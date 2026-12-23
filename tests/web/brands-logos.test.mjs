@@ -164,7 +164,7 @@ test("manifest integrity: every mapped file exists on disk, no orphans, no exter
   assert.ok(banks.length >= 36, `bank coverage too small: ${banks.length}`);
   assert.equal(GF.BANK_BRANDS.apgb.file, "apgb.png");
   assert.ok(existsSync("web/assets/banks/apgb.png"), "AP Grameena Bank logo asset missing");
-  assert.ok(stocks.length >= 87, `stock coverage too small: ${stocks.length}`);
+  assert.ok(stocks.length >= 88, `stock coverage too small: ${stocks.length}`);
   // dropped wrong-brand/unverifiable logos must never be bundled
   for (const id of ["boi", "bom", "kotak", "ippb", "centralbank", "sib", "au", "dbs"]) assert.equal(GF.BANK_BRANDS[id], undefined, `dropped bank bundled: ${id}`);
   for (const t of ["MOTHERSON", "SHREECEM", "SOLARINDS", "TVSMOTOR", "KOTAKBANK", "EICHERMOT", "SHRIRAMFIN", "VEDL"]) assert.equal(GF.STOCK_BRANDS[t], undefined, `dropped stock bundled: ${t}`);
@@ -175,7 +175,8 @@ test("manifest integrity: every mapped file exists on disk, no orphans, no exter
   const stockFiles = new Set(stocks.map((s) => s.file));
   for (const f of readdirSync("web/assets/stocks")) assert.ok(stockFiles.has(f), `orphan stock asset ${f}`);
   const brandsSrc = readFileSync("web/src/brands.js", "utf8");
-  assert.doesNotMatch(brandsSrc, /https?:\/\//, "runtime hotlinking a logo CDN is forbidden");
+  const extUrls = brandsSrc.match(/https?:\/\/[^"'\s)]+/g) || [];
+  for (const u of extUrls) assert.ok(u.startsWith("https://financialmodelingprep.com/image-stock/"), `unexpected external logo URL: ${u}`);
   assert.doesNotMatch(brandsSrc, /google\.com\/s2\/favicons|duckduckgo\.com\/ip3/, "favicon-service logos are forbidden");
 });
 
@@ -230,4 +231,119 @@ test("tile CSS: opaque in both modes, never shrinks, artwork full opacity and co
   assert.match(imgRule, /image-rendering:auto/);
   assert.match(imgRule, /object-fit:contain/);
   assert.doesNotMatch(imgRule, /position:absolute/);
+});
+
+const pngBytes = (w2, h2, size = 140) => {
+  const b = new Uint8Array(Math.max(size, 40));
+  b[0] = 137; b[1] = 80; b[2] = 78; b[3] = 71; b[4] = 13; b[5] = 10; b[6] = 26; b[7] = 10;
+  b[11] = 13; b[12] = 73; b[13] = 72; b[14] = 68; b[15] = 82;
+  b[16] = (w2 >>> 24) & 255; b[17] = (w2 >>> 16) & 255; b[18] = (w2 >>> 8) & 255; b[19] = w2 & 255;
+  b[20] = (h2 >>> 24) & 255; b[21] = (h2 >>> 16) & 255; b[22] = (h2 >>> 8) & 255; b[23] = h2 & 255;
+  for (let i = 24; b.length > i; i++) b[i] = i & 255;
+  return b;
+};
+const mockOk = (bytes) => ({ ok: true, status: 200, blob: async () => ({ type: "image/png", size: bytes.length, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) }) });
+const mock404 = () => ({ ok: false, status: 404, blob: async () => ({ type: "text/plain", size: 9, arrayBuffer: async () => new Uint8Array(9).buffer }) });
+
+test("BOSCH: every ticker/name variant resolves to the one bundled Bosch logo", async () => {
+  const w = boot(); await tick();
+  const GF = w.GF;
+  assert.ok(GF.STOCK_BRANDS.BOSCHLTD, "BOSCHLTD must be bundled");
+  assert.equal(GF.STOCK_BRANDS.BOSCHLTD.file, "BOSCHLTD.png");
+  assert.ok(existsSync("web/assets/stocks/BOSCHLTD.png"), "BOSCHLTD.png asset missing");
+  for (const sym of ["BOSCH", "BOSCHLTD", "BOSCH.NS", "BOSCHLTD.BO", "bosch", "BoschLtd.ns", "NSE:BOSCH", "BSE-BOSCHLTD"]) {
+    const m = GF.stockMatch(sym, "");
+    assert.ok(m, `expected BOSCH match for ${sym}`);
+    assert.equal(m.file, "BOSCHLTD.png", `${sym} -> ${m.file}`);
+  }
+  for (const name of ["Bosch Limited", "Bosch Ltd", "Bosch", "BOSCH"]) {
+    assert.equal(GF.stockMatch("", name).file, "BOSCHLTD.png", name);
+  }
+  const tile = GF.stockTile("BOSCH", "BOSCH");
+  assert.match(tile, /assets\/stocks\/BOSCHLTD\.png/);
+  assert.match(tile, /\x3cimg/);
+  assert.doesNotMatch(tile, /span class="brandini"/);
+  assert.equal(GF.stockTile("BOSCHLTD.NS", "Bosch Limited"), tile);
+});
+
+test("auto logo: bundled logo always wins over cache and network", async () => {
+  const w = boot({ "ft.stockLogo.v1.TCS": "data:image/png;base64,AAAA" }); await tick();
+  const GF = w.GF;
+  let calls = 0;
+  w.fetch = async () => { calls++; throw new Error("must not fetch"); };
+  const tile = GF.stockTile("TCS.NS", "Tata Consultancy Services");
+  assert.match(tile, /assets\/stocks\/TCS\.png/);
+  assert.doesNotMatch(tile, /data:image/);
+  assert.equal(await GF._resolveAutoStockLogo("TCS"), null);
+  assert.equal(await GF._resolveAutoStockLogo("BOSCHLTD"), null);
+  assert.equal(calls, 0);
+});
+
+test("auto logo: future non-bundled ticker resolves once, caches, then works offline from cache", async () => {
+  const w = boot(); await tick();
+  const GF = w.GF;
+  const bytes = pngBytes(128, 65);
+  const calls = [];
+  w.fetch = async (url) => { calls.push(String(url)); return mockOk(bytes); };
+  const url = await GF._resolveAutoStockLogo("EICHERMOT.NS");
+  assert.match(url, /^data:image\/png;base64,/);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /image-stock\/EICHERMOT\.NS\.png$/);
+  assert.equal(w.localStorage.getItem("ft.stockLogo.v1.EICHERMOT"), url);
+  assert.equal(await GF._resolveAutoStockLogo("EICHERMOT"), url);
+  assert.equal(calls.length, 1, "second resolve must come from cache, no refetch");
+  const tile = GF.stockTile("EICHERMOT", "Eicher Motors");
+  assert.match(tile, /data:image\/png;base64,/);
+  assert.match(tile, /\x3cimg/);
+  assert.doesNotMatch(tile, /span class="brandini"/);
+  // persistence across boots: fresh window, fetch would throw, cached tile still shows
+  const w2 = boot({ "ft.stockLogo.v1.EICHERMOT": url }); await tick();
+  let calls2 = 0;
+  w2.fetch = async () => { calls2++; throw new Error("offline"); };
+  const tile2 = w2.GF.stockTile("EICHERMOT.NS", "Eicher Motors");
+  assert.match(tile2, /data:image\/png;base64,/);
+  assert.equal(await w2.GF._resolveAutoStockLogo("EICHERMOT"), url);
+  assert.equal(calls2, 0);
+});
+
+test("auto logo: failures, tiny art, blocklist and unknown tickers fall back to clean initials", async () => {
+  const w = boot(); await tick();
+  const GF = w.GF;
+  const calls = [];
+  w.fetch = async (url) => {
+    const u = String(url); calls.push(u);
+    if (u.includes("DOMS")) throw new Error("offline");
+    if (u.includes("CHOLAFIN")) return mockOk(pngBytes(16, 16));
+    return mock404();
+  };
+  assert.equal(await GF._resolveAutoStockLogo("DOMS"), null);
+  assert.equal(await GF._resolveAutoStockLogo("NYKAA"), null);
+  assert.equal(calls.filter((u) => u.includes("NYKAA")).length, 2, "NS then BO must both be tried");
+  assert.equal(await GF._resolveAutoStockLogo("CHOLAFIN"), null, "16x16 art must be rejected as too tiny");
+  const beforeVedl = calls.length;
+  assert.equal(await GF._resolveAutoStockLogo("VEDL"), null, "VEDL is blocklisted (wrong-brand art verified)");
+  assert.equal(await GF._resolveAutoStockLogo("MOTHERSON"), null, "MOTHERSON is blocklisted (unverifiable art verified)");
+  assert.equal(calls.length, beforeVedl, "blocklisted tickers must never be fetched");
+  assert.equal(await GF._resolveAutoStockLogo("ZZZZUNKNOWN"), null);
+  for (const sym of ["VEDL", "ZZZZUNKNOWN"]) {
+    const tile = GF.stockTile(sym, "Nowhere Holdings");
+    assert.match(tile, /brandtile/);
+    assert.match(tile, /span class="brandini"/);
+    assert.doesNotMatch(tile, /\x3cimg/);
+  }
+});
+
+test("auto logo: CSP allows only the vetted resolver host; tile img srcs are never remote", async () => {
+  const html = readFileSync("web/index.template.html", "utf8");
+  assert.match(html, /connect-src[^"]*https:\/\/financialmodelingprep\.com/);
+  const brandsSrc = readFileSync("web/src/brands.js", "utf8");
+  const urls = brandsSrc.match(/https?:\/\/[^"'\s)]+/g) || [];
+  assert.ok(urls.length >= 1, "resolver endpoint template missing");
+  for (const u of urls) assert.ok(u.startsWith("https://financialmodelingprep.com/image-stock/"), `unexpected external URL in brands.js: ${u}`);
+  const w = boot(); await tick();
+  const GF = w.GF;
+  for (const tile of [GF.stockTile("BOSCH", "BOSCH"), GF.stockTile("TCS.NS", ""), GF.stockTile("ZZZZ", "Zed"), GF.bankTileFor("State Bank of India")]) {
+    const srcs = [...tile.matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
+    for (const src of srcs) assert.doesNotMatch(src, /^https?:\/\//, `remote tile src: ${src}`);
+  }
 });
