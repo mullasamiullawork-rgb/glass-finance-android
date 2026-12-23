@@ -184,7 +184,7 @@
         ${inv.realizedPL ? `<p class="small">Realised P/L so far: ${plSpan(inv.realizedPL, null)}</p>` : ""}
         ${divs ? `<p class="small">Dividends received: <b class="amt inc">+${num(divs)}</b></p>` : ""}
         <h2 class="h2">History</h2>
-        ${txs.length ? `<div class="list glass">${txs.map((t) => `<div class="item"><span class="meta"><span class="t">${t.kind === "buy" ? "Buy" : t.kind === "sell" ? "Sell" : "Dividend"} · ${t.qty ? t.qty + " @ " + num(t.price) : num(t.amount)}</span><span class="s">${D.short(t.date)}${t.note ? " · " + esc(t.note) : ""} · total ${num(t.amount)}</span></span></div>`).join("")}</div>` : `<div class="card glass"><p class="muted">No recorded buys/sells yet. The holding itself is your baseline.</p></div>`}`;
+        ${txs.length ? `<div class="list glass">${txs.map((t) => `<div class="item">${GF.stockTile(inv.symbol, inv.name)}<span class="meta"><span class="t">${t.kind === "buy" ? "Buy" : t.kind === "sell" ? "Sell" : "Dividend"} · ${t.qty ? t.qty + " @ " + num(t.price) : num(t.amount)}</span><span class="s">${D.short(t.date)}${t.note ? " · " + esc(t.note) : ""} · total ${num(t.amount)}</span></span></div>`).join("")}</div>` : `<div class="card glass"><p class="muted">No recorded buys/sells yet. The holding itself is your baseline.</p></div>`}`;
     },
     mount(root, p) {
       const inv = GF.store.get("investments", p);
@@ -261,11 +261,14 @@
     const s = { q: "", hits: [] };
     const draw = () => `<label class="field" style="margin-top:4px"><span>Search NSE / BSE symbol</span><input class="input" id="wl-q" value="${esc(s.q)}" placeholder="RELIANCE, TCS, HDFCBANK…" maxlength="30"></label>
       <div id="wl-hits" style="margin-top:4px">${s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left">${GF.stockTile(h.symbol, h.name || h.symbol)}<span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}${h.type ? " · " + esc(h.type) : ""}</span></span></button>`).join("") : `<p class="small muted">Type at least 2 letters, then tap a result. Without the Android app, enter a symbol manually below.</p>`}</div>
-      <div class="grid2" style="margin-top:8px"><label class="field"><span>Or symbol</span><input class="input" id="wl-sym" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips" id="wl-exch">${["NSE", "BSE"].map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${k === "NSE"}">${k}</button>`).join("")}</div></div>
+      <div id="wl-logo-prev" style="margin-top:8px"></div><div class="grid2" style="margin-top:8px"><label class="field"><span>Or symbol</span><input class="input" id="wl-sym" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips" id="wl-exch">${["NSE", "BSE"].map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${k === "NSE"}">${k}</button>`).join("")}</div></div>
       <label class="field"><span>Target price (₹, optional)</span><input class="input amt" id="wl-tp" inputmode="decimal"></label>
       <div class="errbox" id="wl-err" hidden></div><button class="btn primary block" id="wl-save">Add to watchlist</button>`;
     GF.closeAll(() => GF.sheet({ title: "Add to watchlist", body: draw(), mount(sh) {
       let exch = "NSE", deb = null;
+      const updWlPrev = () => { const p = $("#wl-logo-prev", sh), si = $("#wl-sym", sh), qq = $("#wl-q", sh); if (!p || !si) return; const v = si.value.trim(); p.innerHTML = v ? `<span class="row" style="gap:8px;align-items:center">${GF.stockTile(v, qq ? qq.value.trim() : "", "sm")}<span class="small muted">${esc(v.toUpperCase())}</span></span>` : ""; };
+      const wlSym0 = $("#wl-sym", sh); if (wlSym0) wlSym0.addEventListener("input", updWlPrev);
+      updWlPrev();
       $$("#wl-exch [data-v]", sh).forEach((b) => (b.onclick = () => { exch = b.dataset.v; $$("#wl-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
       const q = $("#wl-q", sh);
       q.oninput = () => { clearTimeout(deb); deb = setTimeout(async () => {
@@ -274,7 +277,7 @@
         s.hits = r.ok ? r.results : [];
         const host = $("#wl-hits", sh);
         host.innerHTML = s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left">${GF.stockTile(h.symbol, h.name || h.symbol)}<span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}</span></span></button>`).join("") : (r.ok ? `<p class="small muted">No matches.</p>` : `<p class="small muted">Search needs the Android app — use the manual symbol below.</p>`);
-        $$("#wl-hits [data-sym]", sh).forEach((b) => (b.onclick = () => { $("#wl-sym", sh).value = b.dataset.sym.replace(/\.(NS|BO)$/, ""); exch = b.dataset.ex; $$("#wl-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === exch)); }));
+        $$("#wl-hits [data-sym]", sh).forEach((b) => (b.onclick = () => { $("#wl-sym", sh).value = b.dataset.sym.replace(/\.(NS|BO)$/, ""); exch = b.dataset.ex; $$("#wl-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === exch)); updWlPrev(); }));
       }, 350); };
       $("#wl-save", sh).onclick = () => {
         const sym = $("#wl-sym", sh).value.trim().toUpperCase();

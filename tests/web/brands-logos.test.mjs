@@ -102,8 +102,33 @@ test("stock matcher: ticker case, .NS/.BO suffixes, BSE/NSE same-company rule, n
   assert.ok(tcs); assert.equal(tcs.ticker, "TCS");
   assert.equal(GF.stockMatch("TCS.BO", "").file, tcs.file);
   assert.equal(GF.stockMatch("TCS", "Tata Consultancy Services Limited").ticker, "TCS");
-  // reliance has no verifiable bundled logo in this build: null -> initials fallback, not a guess
-  assert.equal(GF.stockMatch("RELIANCE.NS", "Reliance Industries"), null);
+  // reliance now bundled: ticker, suffixed ticker, name and exchange-prefix forms all resolve identically
+  const rel = GF.stockMatch("RELIANCE", "");
+  assert.ok(rel); assert.equal(rel.file, "RELIANCE.png");
+  assert.equal(GF.stockMatch("RELIANCE.NS", "Reliance Industries").file, "RELIANCE.png");
+  assert.equal(GF.stockMatch("reliance.bo", "").file, "RELIANCE.png");
+  assert.equal(GF.stockMatch("", "Reliance Industries Limited").file, "RELIANCE.png");
+  assert.equal(GF.stockMatch("NSE:RELIANCE", "").file, "RELIANCE.png");
+  assert.equal(GF.stockMatch("BSE-RELIANCE", "").file, "RELIANCE.png");
+  // hyphen/space/ampersand ticker normalization resolves identically
+  assert.equal(GF.stockMatch("BAJAJ AUTO", "").file, "BAJAJ-AUTO.png");
+  assert.equal(GF.stockMatch("BAJAJ-AUTO", "").file, "BAJAJ-AUTO.png");
+  assert.equal(GF.stockMatch("M&M", "").file, "MANDM.png");
+  assert.equal(GF.stockMatch("MANDM.NS", "").file, "MANDM.png");
+  assert.equal(GF.stockMatch("MM", "").file, "MANDM.png");
+  assert.equal(GF.stockMatch("", "Mahindra & Mahindra").file, "MANDM.png");
+  // zumato-era ticker alias resolves to the same bundled file
+  assert.equal(GF.stockMatch("ZOMATO", "").file, "ETERNAL.png");
+  assert.equal(GF.stockMatch("ETERNAL.NS", "").file, "ETERNAL.png");
+  // newly bundled non-held tickers resolve by ticker alone
+  for (const t of ["POWERGRID", "NESTLEIND", "TATAPOWER", "TATACONSUM", "TRENT", "ABB", "JIOFIN", "DLF", "POLYCAB", "PAYTM", "COALINDIA", "HINDALCO", "GRASIM", "ULTRACEMCO", "BRITANNIA", "APOLLOHOSP", "HEROMOTOCO", "INDUSINDBK", "IDFCFIRST"]) {
+    assert.ok(GF.STOCK_BRANDS[t], `expected bundled stock ${t}`);
+    assert.equal(GF.stockMatch(t + ".NS", "").file, GF.STOCK_BRANDS[t].file, `${t}.NS`);
+  }
+  // still-unbundled tickers stay initials-only (no wrong-brand guess)
+  assert.equal(GF.stockMatch("KOTAKBANK.NS", "Kotak Mahindra Bank"), null);
+  assert.equal(GF.stockMatch("EICHERMOT", "Eicher Motors"), null);
+  assert.equal(GF.stockMatch("TVSMOTOR", "TVS Motor Company"), null);
   const bse1 = GF.stockMatch("BSE", "BSE Limited");
   const bse2 = GF.stockMatch("BSE.NS", "");
   assert.ok(bse1 && bse2); assert.equal(bse1.file, bse2.file);
@@ -139,10 +164,10 @@ test("manifest integrity: every mapped file exists on disk, no orphans, no exter
   assert.ok(banks.length >= 36, `bank coverage too small: ${banks.length}`);
   assert.equal(GF.BANK_BRANDS.apgb.file, "apgb.png");
   assert.ok(existsSync("web/assets/banks/apgb.png"), "AP Grameena Bank logo asset missing");
-  assert.ok(stocks.length >= 65, `stock coverage too small: ${stocks.length}`);
+  assert.ok(stocks.length >= 87, `stock coverage too small: ${stocks.length}`);
   // dropped wrong-brand/unverifiable logos must never be bundled
   for (const id of ["boi", "bom", "kotak", "ippb", "centralbank", "sib", "au", "dbs"]) assert.equal(GF.BANK_BRANDS[id], undefined, `dropped bank bundled: ${id}`);
-  for (const t of ["M&M", "MOTHERSON", "SHREECEM", "SOLARINDS", "TATACONSUM", "TATAPOWER", "TVSMOTOR", "ETERNAL", "TRENT", "ABB", "COALINDIA", "RELIANCE"]) assert.equal(GF.STOCK_BRANDS[t], undefined, `dropped stock bundled: ${t}`);
+  for (const t of ["MOTHERSON", "SHREECEM", "SOLARINDS", "TVSMOTOR", "KOTAKBANK", "EICHERMOT", "SHRIRAMFIN", "VEDL"]) assert.equal(GF.STOCK_BRANDS[t], undefined, `dropped stock bundled: ${t}`);
   for (const b of banks) assert.ok(existsSync(`web/assets/banks/${b.file}`), `missing bank asset ${b.file}`);
   for (const s of stocks) assert.ok(existsSync(`web/assets/stocks/${s.file}`), `missing stock asset ${s.file}`);
   const bankFiles = new Set(banks.map((b) => b.file));
@@ -179,7 +204,7 @@ test("single-layer regression: SBI and BSE tiles never stack initials behind the
   assert.match(apgb, /assets\/banks\/apgb\.png/);
   assert.doesNotMatch(apgb, /<span class="brandini"/);
   // fallback tiles stay initials-only with no img
-  for (const html of [GF.bankTileFor("Village Cooperative Bank"), GF.stockTile("RELIANCE.NS", "Reliance Industries"), GF.bankTileFor("IPPB")]) {
+  for (const html of [GF.bankTileFor("Village Cooperative Bank"), GF.stockTile("ZZZZNONE.NS", "Nowhere Holdings"), GF.bankTileFor("IPPB")]) {
     assert.match(html, /<span class="brandini"/);
     assert.doesNotMatch(html, /<img/);
   }
