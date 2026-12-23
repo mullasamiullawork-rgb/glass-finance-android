@@ -121,7 +121,7 @@ test("stock matcher: ticker case, .NS/.BO suffixes, BSE/NSE same-company rule, n
   assert.equal(GF.stockMatch("ZOMATO", "").file, "ETERNAL.png");
   assert.equal(GF.stockMatch("ETERNAL.NS", "").file, "ETERNAL.png");
   // newly bundled non-held tickers resolve by ticker alone
-  for (const t of ["POWERGRID", "NESTLEIND", "TATAPOWER", "TATACONSUM", "TRENT", "ABB", "JIOFIN", "DLF", "POLYCAB", "PAYTM", "COALINDIA", "HINDALCO", "GRASIM", "ULTRACEMCO", "BRITANNIA", "APOLLOHOSP", "HEROMOTOCO", "INDUSINDBK", "IDFCFIRST"]) {
+  for (const t of ["POWERGRID", "NESTLEIND", "TATAPOWER", "TATACONSUM", "TRENT", "ABB", "JIOFIN", "DLF", "POLYCAB", "PAYTM", "GROWW", "COALINDIA", "HINDALCO", "GRASIM", "ULTRACEMCO", "BRITANNIA", "APOLLOHOSP", "HEROMOTOCO", "INDUSINDBK", "IDFCFIRST"]) {
     assert.ok(GF.STOCK_BRANDS[t], `expected bundled stock ${t}`);
     assert.equal(GF.stockMatch(t + ".NS", "").file, GF.STOCK_BRANDS[t].file, `${t}.NS`);
   }
@@ -164,7 +164,7 @@ test("manifest integrity: every mapped file exists on disk, no orphans, no exter
   assert.ok(banks.length >= 36, `bank coverage too small: ${banks.length}`);
   assert.equal(GF.BANK_BRANDS.apgb.file, "apgb.png");
   assert.ok(existsSync("web/assets/banks/apgb.png"), "AP Grameena Bank logo asset missing");
-  assert.ok(stocks.length >= 88, `stock coverage too small: ${stocks.length}`);
+  assert.ok(stocks.length >= 89, `stock coverage too small: ${stocks.length}`);
   // dropped wrong-brand/unverifiable logos must never be bundled
   for (const id of ["boi", "bom", "kotak", "ippb", "centralbank", "sib", "au", "dbs"]) assert.equal(GF.BANK_BRANDS[id], undefined, `dropped bank bundled: ${id}`);
   for (const t of ["MOTHERSON", "SHREECEM", "SOLARINDS", "TVSMOTOR", "KOTAKBANK", "EICHERMOT", "SHRIRAMFIN", "VEDL"]) assert.equal(GF.STOCK_BRANDS[t], undefined, `dropped stock bundled: ${t}`);
@@ -346,4 +346,80 @@ test("auto logo: CSP allows only the vetted resolver host; tile img srcs are nev
     const srcs = [...tile.matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
     for (const src of srcs) assert.doesNotMatch(src, /^https?:\/\//, `remote tile src: ${src}`);
   }
+});
+
+test("Groww + JioFin: every ticker/name variant from the 23 Dec report resolves to the bundled logo", async () => {
+  const w = boot(); await tick();
+  const GF = w.GF;
+  // Groww (Billionbrains Garage Ventures, listed 12 Nov 2025, NSE: GROWW) is
+  // bundled from groww.in's official logo asset: the FMP resolver returns
+  // 404 for GROWW.NS and GROWW.BO (verified), so runtime fetch could never
+  // show its logo on any device.
+  assert.ok(GF.STOCK_BRANDS.GROWW, "GROWW must be bundled");
+  assert.ok(existsSync("web/assets/stocks/GROWW.png"), "GROWW.png asset missing");
+  for (const sym of ["GROWW", "GROWW.NS", "GROWW.BO", "groww", "NSE:GROWW"]) {
+    const m = GF.stockMatch(sym, "");
+    assert.ok(m, `expected Groww match for ${sym}`);
+    assert.equal(m.file, "GROWW.png", sym);
+  }
+  for (const name of ["Groww", "Groww (Billionbrains Garage Ventures)", "Billionbrains Garage Ventures", "Billionbrains Garage Ventures Limited"]) {
+    assert.equal(GF.stockMatch("", name).file, "GROWW.png", name);
+    assert.match(GF.stockTile("", name), /assets\/stocks\/GROWW\.png/, name);
+  }
+  assert.match(GF.stockTile("GROWW", "Groww"), /assets\/stocks\/GROWW\.png/);
+  assert.match(GF.stockTile("Groww", "Groww"), /assets\/stocks\/GROWW\.png/);
+  // Jio cluster: JFSL is bundled (JIOFIN.png); the "Jio Platforms" spellings
+  // from the report and platform-style tickers resolve to the same tile.
+  for (const sym of ["JIOFIN", "JIOFIN.NS", "JIOFIN.BO", "jiofin", "JIOPLATFORM", "JIOPLATFORMS"]) {
+    const m = GF.stockMatch(sym, "");
+    assert.ok(m, `expected JioFin match for ${sym}`);
+    assert.equal(m.file, "JIOFIN.png", sym);
+  }
+  for (const name of ["Jio Financial Services", "Jio Financial Services Limited", "Jio Financial", "Jio Platforms", "Jio Platforms Limited"]) {
+    assert.equal(GF.stockMatch("", name).file, "JIOFIN.png", name);
+    assert.match(GF.stockTile("", name), /assets\/stocks\/JIOFIN\.png/, name);
+  }
+  // a company name typed into the symbol field resolves by name too
+  assert.match(GF.stockTile("Jio Platforms Limited", ""), /assets\/stocks\/JIOFIN\.png/);
+  assert.match(GF.stockTile("Jio Financial Services Limited", "Jio Financial Services Limited"), /assets\/stocks\/JIOFIN\.png/);
+});
+
+test("auto logo: name-only add derives its ticker; transient failure retries after cooldown, definitive 404 does not", async () => {
+  const w = boot(); await tick();
+  const GF = w.GF;
+  const bytes = pngBytes(128, 65);
+  const calls = [];
+  let online = false;
+  w.fetch = async (url) => {
+    const u = String(url); calls.push(u);
+    if (u.includes("NOTFOUNDCO")) return mock404();
+    if (!online) throw new Error("offline");
+    return mockOk(bytes);
+  };
+  // name-only add (no stored symbol): the tile must carry the derived ticker
+  // so the ticker-keyed resolver can fire and paint it later.
+  const tile = GF.stockTile("", "Kotak Mahindra Bank");
+  assert.match(tile, /brandtile/);
+  assert.match(tile, /data-ft-ticker="KOTAKBANK"/);
+  assert.doesNotMatch(tile, /\x3cimg/);
+  await tick(80);
+  assert.ok(calls.some((u) => u.includes("image-stock/KOTAKBANK.NS.png")), "derived ticker must be fetched");
+  // transient failure: immediate re-resolve is cooled down (no extra calls)
+  const afterFirst = calls.length;
+  assert.equal(await GF._resolveAutoStockLogo("KOTAKBANK"), null);
+  assert.equal(calls.length, afterFirst, "cooldown must suppress the immediate retry");
+  // after the cooldown, back online, the same ticker resolves and caches
+  GF._stockLogoFailedAt.set("KOTAKBANK", Date.now() - 70000);
+  online = true;
+  const url = await GF._resolveAutoStockLogo("", "Kotak Mahindra Bank");
+  assert.match(url, /^data:image\/png;base64,/);
+  const cachedTile = GF.stockTile("", "Kotak Mahindra Bank");
+  assert.match(cachedTile, /data:image\/png;base64,/);
+  assert.match(cachedTile, /\x3cimg/);
+  // definitive 404 on both suffixes: tried exactly twice, then suppressed
+  const before404 = calls.filter((u) => u.includes("NOTFOUNDCO")).length;
+  assert.equal(await GF._resolveAutoStockLogo("NOTFOUNDCO"), null);
+  assert.equal(calls.filter((u) => u.includes("NOTFOUNDCO")).length, before404 + 2, "NS then BO");
+  assert.equal(await GF._resolveAutoStockLogo("NOTFOUNDCO"), null);
+  assert.equal(calls.filter((u) => u.includes("NOTFOUNDCO")).length, before404 + 2, "404 tickers must not refetch this session");
 });
