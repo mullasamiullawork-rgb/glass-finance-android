@@ -43,8 +43,8 @@ function stubRect(el, left, top, width, height) {
   el.getBoundingClientRect = () => ({ left, top, width, height, right: left + width, bottom: top + height });
 }
 
-test("v7.0.56 single-source version is 7.0.61 (code 30061 by derivation)", () => {
-  assert.equal(pkg.version, "7.0.61");
+test("v7.0.56 single-source version is 7.0.62 (code 30062 by derivation)", () => {
+  assert.equal(pkg.version, "7.0.62");
   const wf = readFileSync(".github/workflows/android-build.yml", "utf8");
   assert.match(wf, /7\.0\.56 -> code 30056, name 7\.0\.56-debug/);
 });
@@ -96,17 +96,17 @@ test("leading icons are added by action, once only, and cancel-like buttons stay
   const cancel = mk('<button class="btn">Cancel</button>');
   const already = mk(`<button class="btn">${w.GF.icon("plus")} Add money</button>`);
   for (const b of [save, del, csv, cancel, already]) w.GF.enhanceButtons(b);
-  assert.equal(save.querySelectorAll("svg").length, 1);
-  assert.equal(save.dataset.glassBtnIcon, "check");
+  assert.equal(save.querySelectorAll("svg").length, 0, "v7.0.62: Save is plain text, no tick icon");
+  assert.equal(save.dataset.glassBtnIcon, undefined);
   assert.equal(del.dataset.glassBtnIcon, "trash");
   assert.equal(csv.dataset.glassBtnIcon, "download");
   assert.equal(cancel.querySelectorAll("svg").length, 0);
   assert.equal(already.querySelectorAll("svg").length, 1);
   w.GF.enhanceButtons(save); w.GF.enhanceButtons(save);
-  assert.equal(save.querySelectorAll("svg").length, 1, "enhance is idempotent");
+  assert.equal(save.querySelectorAll("svg").length, 0, "enhance is idempotent and Save stays plain");
 });
 
-test("glassAction pending/success label swaps keep the leading icon", async () => {
+test("glassAction pending/success label swaps stay plain text on Save (no tick)", async () => {
   const w = boot(); await tick(120);
   const d = w.document;
   const holder = d.createElement("div");
@@ -117,10 +117,10 @@ test("glassAction pending/success label swaps keep the leading icon", async () =
   const api = w.GF.glassAction(btn);
   assert.ok(api);
   api.setLabel("Saving");
-  assert.ok(btn.querySelector(".ga-label svg"), "icon survives the pending label swap");
+  assert.ok(!btn.querySelector(".ga-label svg"), "no tick icon in the pending label");
   assert.match(btn.textContent, /Saving/);
   api.setLabel("Saved");
-  assert.ok(btn.querySelector(".ga-label svg"), "icon survives the success label swap");
+  assert.ok(!btn.querySelector(".ga-label svg"), "no tick icon in the success label");
 });
 
 test("press then drag past the edge pulls a .btn, release springs it back to rest", async () => {

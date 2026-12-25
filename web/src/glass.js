@@ -138,6 +138,13 @@
     if (!label || GLASS_BTN_SKIP.test(low)) return null;
     const id = btn.id || "";
     const act = (btn.getAttribute("data-act") || "").toLowerCase();
+    // v7.0.62: Save buttons are plain centred text only — no leading tick/check
+    // icon (Samiulla, 25 Dec Poco screenshot of Add transaction "✓ Save").
+    // This runs before the save-id mapping so every Save-labelled primary
+    // (Save, Save changes, Save anyway, Save budgets/corrections/key, and the
+    // edit-mode "Save" on asset/liability/investment/loan/recurring sheets)
+    // loses the tick, while Add-mode labels keep their existing mapping below.
+    if (low.startsWith("save")) return null;
     if (GLASS_BTN_SAVE_IDS.has(id)) return "check";
     if (id === "ga-save") return "plus";
     if (/(^|-)del($|-)|delete/.test(id) || /(delete|del)$/.test(act) || low === "delete" || low === "remove" || low.startsWith("delete ") || low.startsWith("remove ")) return "trash";
@@ -145,7 +152,7 @@
     if (id === "ex-copy" || low.startsWith("copy ")) return "copy";
     if (id === "imp-confirm" || id === "pb-file" || id === "wl-file" || act === "importpick" || act === "importstatement" || low.startsWith("import ") || low.startsWith("restore ") || low === "restore" || low.includes("choose csv")) return "upload";
     if (low.includes("transfer")) return "transfer";
-    if (low.startsWith("save") || low === "mark as paid" || low === "paid" || low.startsWith("record ") || low.startsWith("create goal")) return "check";
+    if (low === "mark as paid" || low === "paid" || low.startsWith("record ") || low.startsWith("create goal")) return "check";
     if (low.startsWith("+") || low.startsWith("add ") || low.startsWith("new ") || low === "add" || low === "add money" || low === "add contribution") return "plus";
     if (low.startsWith("edit") || act.endsWith("edit")) return "edit";
     if (low.includes("budget")) return "wallet";
