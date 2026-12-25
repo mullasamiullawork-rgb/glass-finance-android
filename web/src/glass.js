@@ -977,19 +977,25 @@
   } catch (e) {}
 
 
-  /* ---------- GlassTabs sliding lens + GlassCounter (v7.0.57) ---------- */
-  // Ported from upstream bilalgursen/liquid-glass glass-tabs.tsx + glass-lens.tsx:
-  // SPRINGS.slide {omega:14,zeta:0.75} travels the lens, SPRINGS.drag {omega:40,zeta:0.999}
-  // follows a finger, SPRINGS.press {omega:16,zeta:0.6} opens the glass, swell TRAVEL_W
-  // 0.12 / TRAVEL_H 0.35, HOLD 100ms before glass appears under a press on another option.
-  // The upstream React/WebGL2 label-refraction engine cannot run verbatim in this
-  // Capacitor WebView; the closest sound equivalent is this frosted DOM lens driven by
-  // the same springs and drag laws (never claimed as the WebGL2 effect).
-  const GT = { SLIDE: { omega: 14, zeta: 0.75 }, DRAG: { omega: 40, zeta: 0.999 }, PRESS: { omega: 16, zeta: 0.6 }, TRAVEL_W: 0.12, TRAVEL_H: 0.35, HOLD: 100, NARROW: "(max-width: 359px)" };
+  /* ---------- GlassTabs sliding lens + GlassCounter (v7.0.58) ---------- */
+  // Adapted faithfully from the exact React Native code Samiulla posted
+  // (message C3157-T384.M1) to this Capacitor DOM frontend:
+  // - Equal-width tabs: tabWidth = (containerWidth - 2*padding) / options.length, padding 4.
+  // - Lens translateX spring: stiffness 240, damping 26, mass 0.8 (omega/zeta form below).
+  // - Pan: activates after dx > 4px; on grant the lens scales to 1.05; on move the lens
+  //   follows the finger exactly (locationX - padding - tabWidth/2, clamped to
+  //   [0, tabWidth*(n-1)]) and selection changes at midpoints via round(x/tabWidth);
+  //   on release the lens springs back to the selected tab and scale returns to 1.
+  // - DigitDrum: digits 0-9 on a drum, lineHeight = fontSize*1.1, translateY over
+  //   [0,-9*lineHeight], spring stiffness 180, damping 22, mass 0.9, columns keyed from
+  //   the right. Formatting uses GF.fmt (Indian grouping, ₹) instead of the demo's
+  //   en-US number, so stored INR values stay exact.
+  const GT = { STIFFNESS: 240, DAMPING: 26, MASS: 0.8, DRUM_STIFFNESS: 180, DRUM_DAMPING: 22, DRUM_MASS: 0.9, PADDING: 4, PRESS_SCALE: 1.05, MOVE_PX: 4, NARROW: "(max-width: 359px)" };
+  const gtOmega = (k, m) => Math.sqrt(k / m), gtZeta = (c, k, m) => c / (2 * Math.sqrt(k * m));
   const gtStates = new WeakMap();
   const gtClamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  function gtStep(sp, target, pr, dt) {
-    const d = sp.x - target, omega = pr.omega, zeta = pr.zeta;
+  function gtStep(sp, target, omega, zeta, dt) {
+    const d = sp.x - target;
     if (zeta > 0.9995) {
       const b = sp.v + omega * d, e = Math.exp(-omega * dt);
       sp.x = target + (d + b * dt) * e;
@@ -1008,59 +1014,54 @@
     if (settled) { sp.x = target; sp.v = 0; }
     return !settled;
   }
+  const GT_OMEGA = gtOmega(GT.STIFFNESS, GT.MASS), GT_ZETA = gtZeta(GT.DAMPING, GT.STIFFNESS, GT.MASS);
+  const DRUM_OMEGA = gtOmega(GT.DRUM_STIFFNESS, GT.DRUM_MASS), DRUM_ZETA = gtZeta(GT.DRUM_DAMPING, GT.DRUM_STIFFNESS, GT.DRUM_MASS);
   const gtButtons = (root) => [...root.querySelectorAll(":scope > button")];
-  const gtBox = (b) => ({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
   const gtSelected = (root) => gtButtons(root).find((b) => b.getAttribute("aria-pressed") === "true") || null;
-  const gtNearest = (root, px) => {
-    let best = null, bd = Infinity;
-    gtButtons(root).forEach((b) => { const bx = gtBox(b), c = bx.x + bx.w / 2, d = Math.abs(c - px); if (d < bd) { bd = d; best = b; } });
-    return best;
-  };
   function gtState(root) {
     let s = gtStates.get(root);
-    if (!s) { s = { root, lens: null, sx: { x: 0, v: 0 }, sw: { x: 0, v: 0 }, press: { x: 0, v: 0 }, goal: null, placed: false, apart: false, dragging: false, drag: null, raf: 0, last: 0, suppressUntil: 0 }; gtStates.set(root, s); }
+    if (!s) { s = { root, lens: null, tx: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, goalX: 0, origin: 0, top: 0, tabW: 0, tabH: 0, placed: false, dragging: false, drag: null, raf: 0, last: 0, suppressUntil: 0 }; gtStates.set(root, s); }
     return s;
   }
   function gtRender(s) {
-    if (!s.lens || !s.goal) return;
-    const baseW = Math.max(0, s.sw.x), baseH = Math.max(0, s.goal.h);
-    const w = baseW * (1 + GT.TRAVEL_W * s.press.x), h = baseH * (1 + GT.TRAVEL_H * s.press.x);
-    const x = s.sx.x - (w - baseW) / 2, y = s.goal.y - (h - baseH) / 2;
-    s.lens.style.width = w.toFixed(2) + "px";
-    s.lens.style.height = h.toFixed(2) + "px";
-    s.lens.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-    s.lens.style.opacity = s.placed ? "1" : "0";
+    if (!s.lens || !s.placed || !s.tabW) return;
+    s.lens.style.width = s.tabW.toFixed(2) + "px";
+    s.lens.style.height = s.tabH.toFixed(2) + "px";
+    s.lens.style.transform = `translate3d(${(s.origin + s.tx.x).toFixed(2)}px,${s.top.toFixed(2)}px,0) scale(${s.scale.x.toFixed(4)})`;
+    s.lens.style.opacity = "1";
   }
   function gtFrame(s) {
     const now = performance.now();
     let dt = s.last ? (now - s.last) / 1000 : 0.016;
     s.last = now; dt = gtClamp(dt, 0.001, 0.05);
-    const pr = s.dragging ? GT.DRAG : GT.SLIDE;
     let moving = false;
-    if (s.goal) moving = gtStep(s.sx, s.goal.x, pr, dt) || gtStep(s.sw, s.goal.w, pr, dt) || moving;
-    let pressTarget = (s.apart || s.dragging) ? 1 : 0;
-    if (!pressTarget && s.goal && Math.abs(s.sx.x - s.goal.x) > 6) pressTarget = 0.7;
-    moving = gtStep(s.press, pressTarget, GT.PRESS, dt) || moving;
+    if (!s.dragging) moving = gtStep(s.tx, s.goalX, GT_OMEGA, GT_ZETA, dt) || moving;
+    moving = gtStep(s.scale, s.dragging ? GT.PRESS_SCALE : 1, 10, 0.5, dt) || moving;
     gtRender(s);
-    if (moving || s.apart || s.dragging) { s.root.classList.add("gtabs-moving"); s.raf = requestAnimationFrame(() => gtFrame(s)); }
+    if (moving || s.dragging) { s.root.classList.add("gtabs-moving"); s.raf = requestAnimationFrame(() => gtFrame(s)); }
     else { s.raf = 0; s.last = 0; s.root.classList.remove("gtabs-moving"); }
   }
   function gtKick(s) { if (!s.raf) { s.last = 0; s.raf = requestAnimationFrame(() => gtFrame(s)); } }
   function gtSync(root, instant) {
-    const s = gtState(root), btn = gtSelected(root);
-    if (!btn) { s.placed = false; if (s.lens) s.lens.style.opacity = "0"; return; }
-    const box = gtBox(btn);
-    if (!box.w) return;
+    const s = gtState(root), btns = gtButtons(root), btn = gtSelected(root);
+    if (!btn || !btns.length) { s.placed = false; if (s.lens) s.lens.style.opacity = "0"; return; }
+    if (!btn.offsetWidth) return;
+    s.origin = btns[0].offsetLeft;
+    s.top = btn.offsetTop;
+    s.tabW = btns[0].offsetWidth;
+    s.tabH = btn.offsetHeight;
+    const idx = btns.indexOf(btn);
+    s.goalX = idx * s.tabW;
     if (instant || !s.placed || reducedMotion()) {
       if (s.raf) { cancelAnimationFrame(s.raf); s.raf = 0; }
-      s.goal = box; s.sx.x = box.x; s.sw.x = box.w; s.sx.v = s.sw.v = 0; s.press.x = s.press.v = 0; s.apart = false; s.dragging = false; s.placed = true;
+      s.tx.x = s.goalX; s.tx.v = 0; s.scale.x = s.dragging ? s.scale.x : 1; s.scale.v = 0; s.placed = true;
       root.classList.remove("gtabs-moving"); gtRender(s);
       return;
     }
-    s.goal = box; gtKick(s);
+    s.placed = true; gtKick(s);
   }
   const gtNarrow = (typeof window !== "undefined" && window.matchMedia) ? window.matchMedia(GT.NARROW) : { matches: false, addEventListener: () => {} };
-  function gtApplySize(root) { root.dataset.size = gtNarrow.matches ? "sm" : "md"; }
+  function gtApplySize(root) { root.dataset.size = gtNarrow.matches ? "sm" : "lg"; }
   function gtBind(root, s) {
     const pxOf = (e) => { const r = root.getBoundingClientRect(); return e.clientX - r.left + root.scrollLeft; };
     const cleanup = () => {
@@ -1071,46 +1072,41 @@
     };
     const onMove = (e) => {
       const d = s.drag; if (!d || e.pointerId !== d.id) return;
-      const dx = e.clientX - d.x0;
-      if (!d.apart && Math.abs(dx) > 6) { d.apart = true; s.apart = true; }
-      if (!d.apart) return;
-      d.dragged = Math.abs(dx) > 6;
-      s.dragging = true;
       const btns = gtButtons(root); if (!btns.length) return;
-      const centers = btns.map((b) => { const bx = gtBox(b); return bx.x + bx.w / 2; });
-      const near = gtNearest(root, pxOf(e)) || btns[0], nb = gtBox(near);
-      const cx = gtClamp(pxOf(e), centers[0], centers[centers.length - 1]);
-      s.goal = { x: cx - nb.w / 2, y: nb.y, w: nb.w, h: nb.h };
+      const w = (btns[0].offsetWidth) || s.tabW; if (!w) return;
+      if (!s.dragging && Math.abs(e.clientX - d.x0) <= GT.MOVE_PX) return;
+      s.dragging = true; d.dragged = true;
+      s.origin = btns[0].offsetLeft; s.top = btns[0].offsetTop; s.tabW = w; s.tabH = btns[0].offsetHeight;
+      const x = pxOf(e) - s.origin - w / 2;
+      const clampedX = gtClamp(x, 0, w * (btns.length - 1));
+      s.tx.x = clampedX; s.tx.v = 0; s.placed = true;
+      const hoveredIdx = gtClamp(Math.round(clampedX / w), 0, btns.length - 1);
+      const hovered = btns[hoveredIdx];
       gtKick(s);
+      const curr = gtSelected(root);
+      if (hovered && hovered !== curr && !hovered.disabled) hovered.click();
     };
     const onUp = (e) => {
       const d = s.drag; if (!d || e.pointerId !== d.id) return;
-      const wasDragged = d.dragged, pressBtn = d.btn;
-      cleanup(); s.drag = null; s.apart = false; s.dragging = false;
-      if (wasDragged) {
-        const near = gtNearest(root, pxOf(e));
-        if (near && near !== pressBtn) { near.click(); s.suppressUntil = Date.now() + 300; }
-      }
+      const wasDragged = d.dragged;
+      cleanup(); s.drag = null; s.dragging = false;
+      if (wasDragged) s.suppressUntil = Date.now() + 300;
       gtSync(root, false);
     };
     const onCancel = (e) => {
       const d = s.drag; if (!d || e.pointerId !== d.id) return;
-      cleanup(); s.drag = null; s.apart = false; s.dragging = false; gtSync(root, false);
+      cleanup(); s.drag = null; s.dragging = false; gtSync(root, false);
     };
     root.addEventListener("pointerdown", (e) => {
       if (reducedMotion() || s.drag) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const btn = e.target && e.target.closest ? e.target.closest("button") : null;
       if (!btn || !root.contains(btn) || btn.disabled) return;
-      const d = { id: e.pointerId, btn, x0: e.clientX, apart: false, dragged: false, timer: 0 };
+      const d = { id: e.pointerId, x0: e.clientX, dragged: false, timer: 0 };
       s.drag = d;
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onCancel);
-      d.timer = setTimeout(() => {
-        if (s.drag !== d) return;
-        d.apart = true; s.apart = true; s.goal = gtBox(d.btn); gtKick(s);
-      }, GT.HOLD);
     });
     root.addEventListener("click", (e) => {
       if (s.suppressUntil && Date.now() < s.suppressUntil) { e.stopPropagation(); e.preventDefault(); s.suppressUntil = 0; }
@@ -1132,9 +1128,8 @@
       requestAnimationFrame(() => gtSync(root, !s.placed));
     });
   }
-  /* GlassCounter: upstream REEL laws (stepDur 130ms, stagger 90ms, ease [0.35,-0.02,0.43,1]),
-     direction follows the value change; ends on the exact formatted value. Real data only. */
-  const REEL = { stepDur: 130, stagger: 90, ease: "cubic-bezier(0.35,-0.02,0.43,1)" };
+  /* GlassCounter (posted code): DigitDrum columns keyed from the right; each digit
+     springs 0-9 over lineHeight = fontSize*1.1em. Real stored INR values only. */
   const gcPrev = new Map();
   const gcFormat = (kind, v) => { const f = GF.fmt ? GF.fmt(v) : String(v); return kind === "inc" ? "+" + f : kind === "exp" ? "\u2212" + f : f; };
   function animateCounters(scope) {
@@ -1151,30 +1146,31 @@
       const fromS = gcFormat(kind, prev);
       const len = Math.max(fromS.length, target.length);
       const a = fromS.padStart(len, " "), b = target.padStart(len, " ");
-      const dir = val > prev ? 1 : -1;
       el.setAttribute("aria-label", target);
       el.replaceChildren();
-      let col = 0, maxMs = 0;
+      const cols = [];
       for (let i = 0; i < len; i++) {
-        const ca = a[i], cb = b[i];
+        const cb = b[i];
         if (!/\d/.test(cb)) { const sp = document.createElement("span"); sp.textContent = cb; el.appendChild(sp); continue; }
-        const pd = /\d/.test(ca) ? +ca : 0, td = +cb;
-        let steps = ((td - pd) * dir % 10 + 10) % 10;
+        const ca = a[i], pd = /\d/.test(ca) ? +ca : 0;
         const c = document.createElement("span"); c.className = "gcol";
         const strip = document.createElement("span"); strip.className = "gstrip";
-        for (let k = 0; k <= steps; k++) { const dg = document.createElement("span"); dg.textContent = String(((pd + dir * k) % 10 + 10) % 10); strip.appendChild(dg); }
+        for (let dgt = 0; dgt <= 9; dgt++) { const dg = document.createElement("span"); dg.textContent = String(dgt); strip.appendChild(dg); }
         c.appendChild(strip); el.appendChild(c);
-        const dur = Math.max(1, steps) * REEL.stepDur, delay = col * REEL.stagger;
-        strip.dataset.dur = String(dur); strip.dataset.delay = String(delay);
-        col++; maxMs = Math.max(maxMs, dur + delay);
+        cols.push({ strip, sp: { x: pd, v: 0 }, to: +cb });
       }
-      void el.offsetHeight;
-      el.querySelectorAll(".gstrip").forEach((strip) => {
-        const steps = strip.children.length - 1;
-        strip.style.transition = `transform ${strip.dataset.dur}ms ${REEL.ease} ${strip.dataset.delay}ms`;
-        strip.style.transform = `translateY(${(-steps * 1.2).toFixed(2)}em)`;
-      });
-      setTimeout(() => { if (el.isConnected) el.textContent = target; }, maxMs + 60);
+      const stepAll = (ts) => {
+        if (!el.isConnected) return;
+        const dt = 0.016;
+        let moving = false;
+        cols.forEach((c2) => {
+          moving = gtStep(c2.sp, c2.to, DRUM_OMEGA, DRUM_ZETA, dt) || moving;
+          c2.strip.style.transform = `translateY(${(-c2.sp.x * 1.1).toFixed(3)}em)`;
+        });
+        if (moving) requestAnimationFrame(stepAll);
+        else if (el.isConnected) el.textContent = target;
+      };
+      requestAnimationFrame(stepAll);
     });
   }
   try {

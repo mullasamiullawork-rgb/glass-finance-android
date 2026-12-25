@@ -6,28 +6,26 @@ const css = readFileSync("web/src/styles.css", "utf8");
 const an = readFileSync("web/src/screens-analytics.js", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 
-test("v7.0.57 GlassTabs springs and drag laws ported from upstream", () => {
-  assert.equal(pkg.version, "7.0.57");
-  assert.match(glass, /SLIDE: \{ omega: 14, zeta: 0\.75 \}/);
-  assert.match(glass, /DRAG: \{ omega: 40, zeta: 0\.999 \}/);
-  assert.match(glass, /PRESS: \{ omega: 16, zeta: 0\.6 \}/);
-  assert.match(glass, /TRAVEL_W: 0\.12, TRAVEL_H: 0\.35, HOLD: 100/);
-  assert.match(glass, /NARROW: "\(max-width: 359px\)"/);
+test("posted-code GlassTabs constants: lens 240/26/0.8, drum 180/22/0.9, scale 1.05", () => {
+  assert.equal(pkg.version, "7.0.58");
+  assert.match(glass, /STIFFNESS: 240, DAMPING: 26, MASS: 0\.8/);
+  assert.match(glass, /DRUM_STIFFNESS: 180, DRUM_DAMPING: 22, DRUM_MASS: 0\.9/);
+  assert.match(glass, /PRESS_SCALE: 1\.05, MOVE_PX: 4/);
+  assert.match(glass, /Math\.round\(clampedX \/ w\)/);
   assert.match(glass, /function enhanceTabs\(scope\)/);
-  assert.match(glass, /gtab-lens/);
-  assert.match(glass, /attributeFilter: \["aria-pressed"\]/);
+  assert.match(glass, /NARROW: "\(max-width: 359px\)"/);
 });
 
-test("v7.0.57 lens CSS is neutral frosted white, responsive and idle-safe", () => {
-  assert.match(css, /\.gtab-lens\{position:absolute/);
-  assert.match(css, /\.seg\.gtabs\[data-size=sm\]>button\{font-size:11\.5px/);
-  assert.match(css, /prefers-reduced-transparency:reduce\)\{\.gtab-lens\{background:#ffffff/);
-  assert.doesNotMatch(css.split("v7.0.57 GlassTabs")[1] || "", /#3291FF|purple|violet|indigo/i);
+test("posted-code lens/track colours, equal-width tabs, small size", () => {
+  assert.match(css, /\.seg\.gtabs>button\{[^}]*flex:1 1 0;min-width:0/);
+  assert.match(css, /rgba\(255,255,255,0\.92\)/);
+  assert.match(css, /rgba\(82,82,82,0\.85\)/);
+  assert.match(css, /\.seg\.gtabs\[data-size=sm\]>button\{font-size:12px;padding:8px 4px/);
+  assert.doesNotMatch(css.split("v7.0.58 GlassTabs")[1] || "", /#3291FF|purple|violet|indigo/i);
 });
 
-test("v7.0.57 GlassCounter rolls real analytics totals only", () => {
-  assert.match(glass, /stepDur: 130, stagger: 90/);
-  assert.match(glass, /cubic-bezier\(0\.35,-0\.02,0\.43,1\)/);
+test("GlassCounter uses real analytics INR values, ends exact", () => {
+  assert.match(glass, /translateY\(\$\{\(-c2\.sp\.x \* 1\.1\)/);
   assert.match(an, /data-gv="\$\{cur\.income\}" data-gk="an-income" data-gfmt="inc"/);
   assert.match(an, /data-gv="\$\{cur\.expense\}" data-gk="an-expense" data-gfmt="exp"/);
   assert.match(an, /data-gv="\$\{cur\.savings\}" data-gk="an-savings"/);

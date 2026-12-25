@@ -11,7 +11,7 @@ const v4 = css.slice(css.indexOf("v7.0.54: complete liquid glass v4"));
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 
 test("v4 single-source version follows package.json (7.0.57) and the workflow guard stays above 7.0.53", () => {
-  assert.equal(pkg.version, "7.0.57");
+  assert.equal(pkg.version, "7.0.58");
   const wf = readFileSync(".github/workflows/android-build.yml", "utf8");
   assert.match(wf, /7\.0\.56 -> code 30056/);
   assert.match(wf, /\[ "\$VC" -gt 30053 \]/);

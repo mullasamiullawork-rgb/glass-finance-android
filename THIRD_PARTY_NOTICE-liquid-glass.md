@@ -307,3 +307,5 @@ ease [0.35,-0.02,0.43,1]). The upstream React/WebGL2 refraction engine cannot ru
 verbatim inside the Capacitor WebView, so v7.0.57 uses the closest DOM equivalent:
 a frosted lens driven by the same springs/drag laws and a DOM digit-reel counter.
 No upstream source files are copied into this repository.
+
+Addendum (v7.0.58): SaaS—superseded the v7.0.57 lens constants with the exact React Native code Samiulla posted (C3157-T384.M1): equal-width tabs, lens spring stiffness 240/damping 26/mass 0.8, drag follows finger with midpoint selection, press-drag scale 1.05, DigitDrum spring 180/22/0.9. Adapted to Capacitor DOM; INR formatting via GF.fmt (Indian grouping) instead of the demo en-US locale.
