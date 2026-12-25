@@ -1,28 +1,50 @@
-/* Finance Tracker v5 — LIVE MARKET DATA (NSE/BSE).
-   Provider: Yahoo Finance (free, no API key required) via the native Android
-   MarketData plugin — the WebView never calls Yahoo directly (CSP + CORS would
-   block it) and no API key ever appears in frontend code.
-   Honest limits (shown in the UI): Yahoo free quotes are typically delayed
-   ~15 min vs the exchange, not true real-time tick data. NSE/BSE trade
+/* Finance Tracker — LIVE MARKET DATA (NSE/BSE).
+   Provider chain (native Android MarketData plugin; the WebView never calls a
+   provider directly — CSP + CORS would block it):
+   1. EODHD (documented API), only when the user has saved their own key on
+      this phone (Settings → Live prices). No key is bundled in the app, and
+      the user's key is kept out of GF.store.data so backups never contain it.
+   2. Yahoo Finance (free, keyless), trying query2 then query1, as the
+      automatic fallback — including when no EODHD key is saved or the free
+      EODHD quota is exhausted.
+   Honest limits (shown in the UI): both sources are delayed (~15 min for
+   Yahoo, 15–20 min for EODHD stocks), never real-time ticks. NSE/BSE trade
    Mon–Fri 09:15–15:30 IST; outside hours the chart ends at the last close.
    If a fetch fails, the last cached price is kept and labelled "Cached".
-   A future keyed provider can be plugged in behind GF.mkt.fetchMany without
-   changing any screen.
 */
 (function () {
   const GF = window.GF;
   const D = GF.D, C = GF.calc, P = GF.toPaise, esc = GF.esc;
 
   /* ---------- symbols ---------- */
-  // NSE → .NS, BSE → .BO. Strip existing suffixes, spaces and "&" → Yahoo spelling.
-  GF.yahSym = (symbol, exchange) => {
+  // NSE → .NS, BSE → .BO. The base symbol is preserved exactly as the exchange
+  // spells it — including "&" (M&M) and "-" (BAJAJ-AUTO) — because Yahoo/EODHD
+  // list M&M, not MANDM. Legacy holdings saved by the old "&"→"AND" conversion
+  // (MANDM, or the full company name typed as the symbol) are mapped to M&M for
+  // fetching only; the stored symbol/name on the holding is never rewritten.
+  GF.mktBase = (symbol, name) => {
     let s = String(symbol || "").trim().toUpperCase().replace(/\s+/g, "");
-    if (!s) return "";
-    s = s.replace(/\.(NS|BO|NSI|BSE)$/i, "");
-    s = s.replace(/&/g, "AND");
-    const ex = String(exchange || "NSE").toUpperCase();
-    return s + (ex === "BSE" ? ".BO" : ".NS");
+    s = s.replace(/\.(NS|BO|NSI|BSE|NSE)$/i, "").replace(/-(NS|BO)$/i, "");
+    const nm = String(name || "").toUpperCase().replace(/\s+/g, "");
+    if (s === "MANDM" || s === "MAHINDRA&MAHINDRA" || s === "MAHINDRAANDMAHINDRA" ||
+        ((s === "MM" || s === "MAHINDRA" || !s) && nm.includes("MAHINDRA"))) return "M&M";
+    return s;
   };
+  GF.yahSym = (symbol, exchange, name) => {
+    const b = GF.mktBase(symbol, name);
+    if (!b) return "";
+    return b + (String(exchange || "NSE").toUpperCase() === "BSE" ? ".BO" : ".NS");
+  };
+  /* Optional documented provider: the user's own EODHD key, entered in
+     Settings and kept ONLY in this on-device localStorage slot — never in
+     GF.store.data, so it is not exported in backups. No key is bundled in the
+     app; without one, prices come from Yahoo exactly as before. */
+  const EODHD_KEY_SLOT = "ft.eodhdKey.v1";
+  GF.mktEodhdKey = () => { try { return String(localStorage.getItem(EODHD_KEY_SLOT) || "").trim(); } catch (e) { return ""; } };
+  GF.mktSetEodhdKey = (v) => { try { const t = String(v || "").trim(); if (t) localStorage.setItem(EODHD_KEY_SLOT, t); else localStorage.removeItem(EODHD_KEY_SLOT); return t; } catch (e) { return ""; } };
+  GF.mktBadgeText = (eff) => eff && eff.source === "delayed"
+    ? (eff.provider === "eodhd" ? "Delayed · EODHD" : "Delayed · Yahoo")
+    : ({ cached: "Cached price", manual: "Manual price", override: "Manual override", invested: "No price yet" }[eff && eff.source] || "");
   GF.isLiveCat = (inv) => inv && (inv.category === "stock" || inv.category === "etf");
 
   /* ---------- Yahoo chart JSON → quote ---------- */
@@ -60,7 +82,19 @@
 
   /* ---------- cache (lives in meta, survives backups) ---------- */
   GF.mktCache = () => { const d = GF.store.data; d.meta.priceCache = d.meta.priceCache || {}; return d.meta.priceCache; };
-  GF.mktGet = (sym) => GF.mktCache()[sym] || null;
+  GF.mktGet = (sym) => {
+    const c = GF.mktCache();
+    if (!sym) return null;
+    if (c[sym]) return c[sym];
+    // Legacy fallback: quotes cached under the old MANDM spelling still serve
+    // an M&M holding (and vice versa) until a refresh stores the current form.
+    const m = /^(.+)\.(NS|BO)$/.exec(sym);
+    if (m) {
+      if (m[1] === "M&M" && c["MANDM." + m[2]]) return c["MANDM." + m[2]];
+      if (m[1] === "MANDM" && c["M&M." + m[2]]) return c["M&M." + m[2]];
+    }
+    return null;
+  };
   /* Symbol aliases: Yahoo sometimes lists a stock only on one exchange
      (e.g. BSE Ltd answers as BSE.NS while BSE.BO returns 404). The native layer
      retries on the other exchange and reports resolvedSymbol; we remember it
@@ -68,7 +102,7 @@
   GF.mktAliases = () => { const d = GF.store.data; d.meta.symbolAlias = d.meta.symbolAlias || {}; return d.meta.symbolAlias; };
   GF.mktKeyFor = (obj) => {
     if (!obj || !obj.symbol) return null;
-    const base = GF.yahSym(obj.symbol, obj.exchange);
+    const base = GF.yahSym(obj.symbol, obj.exchange, obj.name);
     return GF.mktAliases()[base] || base;
   };
   GF.mktAttempts = () => { const d = GF.store.data; d.meta.priceAttempts = d.meta.priceAttempts || {}; return d.meta.priceAttempts; };
@@ -77,6 +111,7 @@
       price: q.price, prevClose: q.prevClose, dayChange: q.dayChange, dayChangePct: q.dayChangePct,
       marketTime: q.marketTime, exchange: q.exchange, name: q.name,
       resolvedSymbol: q.resolvedSymbol || q.symbol || null,
+      source: q.source || "yahoo",
       fetchedAt: Date.now(), status: "delayed",
     };
     GF.store.data.meta.lastPriceSync = Date.now();
@@ -99,7 +134,7 @@
     const c = sym ? GF.mktGet(sym) : null;
     if (c && c.price) {
       const fresh = Date.now() - (c.fetchedAt || 0) < FRESH_MS;
-      return { perShare: c.price, total: Math.round(qty * c.price), source: fresh ? (c.status === "cached" ? "cached" : "delayed") : "cached", ts: c.fetchedAt, cache: c };
+      return { perShare: c.price, total: Math.round(qty * c.price), source: fresh ? (c.status === "cached" ? "cached" : "delayed") : "cached", ts: c.fetchedAt, provider: c.source || "yahoo", cache: c };
     }
     if (inv.currentValue != null && inv.currentValue !== 0) return { perShare: qty ? Math.round(inv.currentValue / qty) : null, total: inv.currentValue, source: "manual", ts: null };
     if (inv.currentPrice != null && inv.qty != null) return { perShare: inv.currentPrice, total: Math.round(inv.qty * inv.currentPrice), source: "manual", ts: null };
@@ -283,7 +318,8 @@
     GF.mkt.inflight = (async () => {
       let ok = 0, err = 0;
       try {
-        const r = await MD().fetchMany({ symbols: syms, range: "5d", interval: "15m" });
+        const eodhdToken = GF.mktEodhdKey();
+        const r = await MD().fetchMany({ symbols: syms, range: "5d", interval: "15m", ...(eodhdToken ? { eodhdToken } : {}) });
         const res = r.results || {};
         syms.forEach((s) => {
           const q = res[s];
@@ -314,7 +350,8 @@
     if (att && att !== last) bits.push("last try " + fmtT(att));
     if (failed) bits.push(failed + " not updated - cached price kept");
     else if (missing) bits.push(missing + " waiting for a first price");
-    return `<p class="tiny muted" style="margin:6px 0 0">Prices: Yahoo Finance (NSE/BSE), typically delayed ~15 min vs the exchange · ${esc(ses.label)} · ${bits.join(" · ")}${syms.length ? " · " + syms.length + " symbol" + (syms.length === 1 ? "" : "s") : ""}. Tap Refresh any time; failed symbols keep their last price and are labelled.</p>`;
+    const srcText = GF.mktEodhdKey() ? "Prices: EODHD first (your key, saved on this phone) with Yahoo fallback (NSE/BSE), typically delayed ~15 min vs the exchange" : "Prices: Yahoo Finance (NSE/BSE), typically delayed ~15 min vs the exchange";
+    return `<p class="tiny muted" style="margin:6px 0 0">${srcText} · ${esc(ses.label)} · ${bits.join(" · ")}${syms.length ? " · " + syms.length + " symbol" + (syms.length === 1 ? "" : "s") : ""}. Tap Refresh any time; failed symbols keep their last price and are labelled.</p>`;
   };
   GF.mktPlHtml = (un, pct) => `<span class="${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${GF.fmt(Math.abs(un), { force: true })}${pct == null ? "" : " (" + GF.pct(pct) + ")"}</span>`;
   /* Patch refreshed prices into the visible screen node-by-node. No re-render,
@@ -338,13 +375,13 @@
     { const el = root.querySelector("#pf-chart"); if (el && GF.pfSparkline) el.innerHTML = GF.pfSparkline((d.meta && d.meta.portfolioSnapshots) || []); }
     { const el = root.querySelector("#pf-alloc"); if (el && GF.pfAllocHtml) el.innerHTML = GF.pfAllocHtml(st); }
     { const el = root.querySelector("#pf-mtf"); if (el && GF.pfMtfHtml) el.innerHTML = GF.pfMtfHtml(st); }
-    { const el = root.querySelector("#pf-badge"); if (el) { const live = (d.investments || []).some((i) => { const s2 = GF.effPrice(i).source; return s2 === "delayed" || s2 === "cached"; }); el.textContent = live ? "Delayed \u00b7 Yahoo" : ""; el.style.display = live ? "" : "none"; } }
+    { const el = root.querySelector("#pf-badge"); if (el) { const effs = (d.investments || []).map((x) => GF.effPrice(x)); const live = effs.some((e) => e.source === "delayed" || e.source === "cached"); const provs = new Set(effs.filter((e) => e.source === "delayed").map((e) => e.provider || "yahoo")); el.textContent = live ? ("Delayed · " + (provs.size > 1 ? "prices" : provs.has("eodhd") ? "EODHD" : "Yahoo")) : ""; el.style.display = live ? "" : "none"; } }
     (d.investments || []).forEach((inv) => {
       const hc = GF.holdingCalc(inv, st.current || 1);
       setAll("cur", inv.id, GF.fmt(hc.current, { force: true }));
       setAllHtml("pl", inv.id, GF.mktPlHtml(hc.un, hc.pct));
       setAll("today", inv.id, hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + GF.fmt(Math.abs(hc.todayChange), { force: true }) : "");
-      setAll("badge", inv.id, ({ delayed: "Delayed · Yahoo", cached: "Cached price", manual: "Manual price", override: "Manual override", invested: "No price yet" })[hc.eff.source] || "");
+      setAll("badge", inv.id, GF.mktBadgeText(hc.eff));
       const rowEl = root.querySelector(`a[data-sort-value][href="#/holding/${inv.id}"]`);
       if (rowEl) { rowEl.dataset.sortValue = hc.current; rowEl.dataset.sortPl = hc.un; rowEl.dataset.sortToday = hc.todayChange || 0; }
       setAll("upd", inv.id, hc.eff.ts && (hc.eff.source === "delayed" || hc.eff.source === "cached") ? " · upd " + GF.mktUpdatedAgo(hc.eff.ts) : "");
@@ -368,7 +405,7 @@
         setText("#hold-cur-val", GF.fmt(hc.current));
         setText("#hold-price-now", hc.eff.perShare != null ? GF.fmt(hc.eff.perShare, { force: true }) : "—");
         setHtml("#hold-pl", GF.mktPlHtml(hc.un, hc.pct));
-        setText("#hold-badge", ({ delayed: "Delayed · Yahoo", cached: "Cached price", manual: "Manual price", override: "Manual override", invested: "No price yet" })[hc.eff.source] || "");
+        setText("#hold-badge", GF.mktBadgeText(hc.eff));
         setText("#hold-today", hc.todayChange != null ? "Today: " + (hc.todayChange >= 0 ? "+" : "−") + GF.fmt(Math.abs(hc.todayChange), { force: true }) + (hc.todayPct != null ? " (" + (hc.todayPct >= 0 ? "+" : "") + Number(hc.todayPct).toFixed(2) + "%)" : "") : "");
         setText("#hold-alloc", GF.pct(hc.alloc) + " of portfolio");
         { const el = root.querySelector("#hold-mtf"); if (el && GF.pfHoldMtfHtml) el.innerHTML = GF.pfHoldMtfHtml(inv, hc, d); }

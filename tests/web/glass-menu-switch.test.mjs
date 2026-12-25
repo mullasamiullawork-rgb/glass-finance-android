@@ -99,7 +99,10 @@ test("v6.5 integrations use real actions and real settings only", () => {
   assert.match(notice, /glass-menu\.tsx/);
   assert.match(notice, /controls\/Switch\.tsx/);
   assert.match(notice, /v6\.5/);
-  assert.match(workflow, /GF_VERSION_NAME="7\.0\.\$\{\{ github\.run_number \}\}-debug"/);
+  // v7.0.53: versionCode/versionName derive from package.json (single source of truth), not the CI run number.
+  assert.match(workflow, /PKG_VERSION=\$\(node -p "require\('\.\.\/package\.json'\)\.version"\)/);
+  assert.match(workflow, /GF_VERSION_CODE=\$\(\(30000 \+ PATCH\)\)/);
+  assert.match(workflow, /GF_VERSION_NAME="\$\{PKG_VERSION\}-debug"/);
 });
 
 async function bootApp() {

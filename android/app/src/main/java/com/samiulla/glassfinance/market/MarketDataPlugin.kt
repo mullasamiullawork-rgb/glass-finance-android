@@ -27,6 +27,13 @@ import java.util.concurrent.Executors
  *    BSE.NS works). On a 404 / empty response we retry the other suffix and
  *    report the symbol that actually answered as resolvedSymbol, which the
  *    web layer remembers so later fetches go straight there.
+ *  - Charts try query2 first, then query1 (the same Yahoo service on a second
+ *    host) when the first host fails, so one blocked host does not stop prices;
+ *    search uses the same two-host order.
+ *  - fetchMany optionally tries EODHD (documented API) first per symbol when
+ *    the user has saved their own EODHD key on the phone — passed per call,
+ *    never bundled in the app. Any EODHD failure, including free-plan quota,
+ *    falls back to Yahoo for that symbol. Charts and search stay on Yahoo.
  *  - Requests are paced (single-thread executor + minimum spacing) and a 429
  *    gets one backed-off retry, because Yahoo rate-limits bursts hard.
  * Errors are returned as {ok:false, error:"…"} per symbol; the web layer keeps
@@ -173,30 +180,66 @@ class MarketDataPlugin : Plugin() {
             .put("marketTime", q.marketTime ?: JSONObject.NULL)
             .put("exchange", q.exchange ?: JSONObject.NULL)
             .put("name", q.name ?: JSONObject.NULL)
+            .put("source", q.source)
             .put("points", pts)
     }
 
-    private fun chartUrl(symbol: String, range: String, interval: String) =
-        "https://query2.finance.yahoo.com/v8/finance/chart/" +
+    private val yahooHosts = listOf("query2.finance.yahoo.com", "query1.finance.yahoo.com")
+
+    private fun chartUrl(symbol: String, range: String, interval: String, host: String = "query2.finance.yahoo.com") =
+        "https://$host/v8/finance/chart/" +
             URLEncoder.encode(symbol, "UTF-8") + "?range=$range&interval=$interval"
 
-    /** Try the requested symbol, then the other Indian exchange suffix on 404/empty. */
+    /** Try the requested symbol, then the other Indian exchange suffix on
+     *  404/empty, on query2 first and query1 second. The symbol (including
+     *  "&", e.g. M&M.NS) is URL-encoded per request, which Yahoo expects. */
     private fun fetchQuote(symbol: String, range: String, interval: String): Quote {
         var lastErr = "no data for $symbol"
+        var rateLimited = false
         for (cand in YahooSymbols.candidates(symbol)) {
-            try {
-                val q = MarketParser.parseChart(fetchJson(chartUrl(cand, range, interval)))
-                if (q != null) return if (q.symbol != null) q else q.copy(symbol = cand)
-                lastErr = "no data for $cand — check the symbol"
-            } catch (e: HttpStatusException) {
-                lastErr = e.message ?: "network error"
-                if (e.code == 429) break // the other suffix would be rate-limited too
-                if (e.code != 404) throw e
-            } catch (e: IOException) {
-                lastErr = e.message ?: "network error"
+            if (rateLimited) break
+            for (host in yahooHosts) {
+                try {
+                    val q = MarketParser.parseChart(fetchJson(chartUrl(cand, range, interval, host)))
+                    if (q != null) return if (q.symbol != null) q else q.copy(symbol = cand)
+                    lastErr = "no data for $cand — check the symbol"
+                } catch (e: HttpStatusException) {
+                    lastErr = e.message ?: "network error"
+                    if (e.code == 429) { rateLimited = true; break }
+                } catch (e: IOException) {
+                    lastErr = e.message ?: "network error"
+                }
             }
         }
         throw IOException(lastErr)
+    }
+
+    /** EODHD delayed quote for a Yahoo-style symbol, or null. The user's own
+     *  token (saved on-device, passed per call) goes in an Authorization
+     *  header so it never appears in a URL. Any failure — quota, entitlement,
+     *  network — returns null and the caller falls back to Yahoo. */
+    private fun fetchEodhdQuote(symbol: String, token: String): Quote? {
+        for (tick in EodhdSymbols.tickers(symbol)) {
+            try {
+                val conn = (URL("https://eodhd.com/api/real-time/" + URLEncoder.encode(tick, "UTF-8") + "?fmt=json")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 10_000
+                    readTimeout = 15_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", ua)
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
+                val q = try {
+                    if (conn.responseCode in 200..299) {
+                        MarketParser.parseEodhd(JSONObject(conn.inputStream.bufferedReader().use { it.readText() }), symbol)
+                    } else null
+                } finally { conn.disconnect() }
+                if (q != null) return q
+            } catch (_: Exception) { /* try the other exchange, then Yahoo */ }
+        }
+        return null
     }
 
     @PluginMethod
@@ -217,12 +260,14 @@ class MarketDataPlugin : Plugin() {
         val arr = call.getArray("symbols") ?: JSArray()
         val range = call.getString("range") ?: "5d"
         val interval = call.getString("interval") ?: "15m"
+        val eodhdToken = call.getString("eodhdToken")?.trim().orEmpty()
         val results = JSObject()
         for (i in 0 until arr.length()) {
             val sym = arr.optString(i).trim()
             if (sym.isEmpty()) continue
             try {
-                results.put(sym, quoteToJs(fetchQuote(sym, range, interval)))
+                val eod = if (eodhdToken.isNotEmpty()) fetchEodhdQuote(sym, eodhdToken) else null
+                results.put(sym, quoteToJs(eod ?: fetchQuote(sym, range, interval)))
             } catch (e: IOException) {
                 results.put(sym, errResult(e.message ?: "network error"))
             }
@@ -236,9 +281,19 @@ class MarketDataPlugin : Plugin() {
         val q = (call.getString("query") ?: "").trim()
         if (q.isEmpty()) { call.resolve(JSObject().put("results", JSArray())); return@bg }
         try {
-            val url = "https://query2.finance.yahoo.com/v1/finance/search?q=" +
-                URLEncoder.encode(q, "UTF-8") + "&quotesCount=10&newsCount=0"
-            val hits = MarketParser.parseSearch(fetchJson(url))
+            var hits: List<MarketParser.SearchHit> = emptyList()
+            var answered = false
+            var lastErr: IOException? = null
+            for (host in yahooHosts) {
+                try {
+                    val url = "https://$host/v1/finance/search?q=" +
+                        URLEncoder.encode(q, "UTF-8") + "&quotesCount=10&newsCount=0"
+                    hits = MarketParser.parseSearch(fetchJson(url))
+                    answered = true
+                    if (hits.isNotEmpty()) break
+                } catch (e: IOException) { lastErr = e }
+            }
+            if (!answered) throw lastErr ?: IOException("search unavailable")
             val arr = JSArray()
             hits.forEach { h ->
                 arr.put(JSObject().put("symbol", h.symbol).put("name", h.name)

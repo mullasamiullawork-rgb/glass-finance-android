@@ -80,12 +80,15 @@ jobs:
           path: android/app/schemas/
           if-no-files-found: warn
 
-      # versionCode must only go up (v2 builds used 1..20). 30000 + run number keeps every v3+ build above them.
+      # versionCode/versionName come from package.json (single source of truth): 7.0.53 -> code 30053, name 7.0.53-debug. Bump package.json for every release; never edit these numbers by hand.
       - name: Build debug APK
         working-directory: android
         run: |
-          export GF_VERSION_CODE=$((30000 + ${{ github.run_number }}))
-          export GF_VERSION_NAME="7.0.${{ github.run_number }}-debug"
+          PKG_VERSION=$(node -p "require('../package.json').version")
+          PATCH=$(printf '%s' "$PKG_VERSION" | sed -n 's/^[0-9]*\.[0-9]*\.\([0-9]*\).*/\1/p')
+          export GF_VERSION_CODE=$((30000 + PATCH))
+          export GF_VERSION_NAME="${PKG_VERSION}-debug"
+          echo "PKG_VERSION=$PKG_VERSION" >> "$GITHUB_ENV"
           echo "versionCode=$GF_VERSION_CODE versionName=$GF_VERSION_NAME"
           ./gradlew --no-daemon assembleDebug
 
@@ -109,7 +112,10 @@ jobs:
           printf '%s\n' "$BADGING" | grep -F "application-label:'Finance Tracker'" || { echo "::error::APK application label is not Finance Tracker"; exit 1; }
           VC=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
           echo "versionCode=$VC"
-          [ "$VC" -gt 30043 ] || { echo "::error::versionCode $VC must be newer than v7.3 (30043)"; exit 1; }
+          [ "$VC" -gt 30052 ] || { echo "::error::versionCode $VC must be newer than 7.0.52 (30052)"; exit 1; }
+          VN=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          echo "versionName=$VN"
+          [ "$VN" = "${PKG_VERSION}-debug" ] || { echo "::error::APK versionName $VN does not match package.json version ${PKG_VERSION}-debug"; exit 1; }
 
       - name: Upload test reports
         if: always()
@@ -137,5 +143,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk FinanceTracker-debug.apk
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Finance Tracker 7.4 (debug build #${{ github.run_number }})" \
-            --notes "Finance Tracker v7.4 (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data — package, signing key and stored data are unchanged. Live share prices now track reliably: the native layer uses Yahoo's cookie/crumb session with paced retries, falls back to the other exchange when a symbol (like BSE.BO) has no listing there and remembers the symbol that answered, and day change now uses yesterday's close. Refresh runs per symbol (every 3 minutes while the market is open, 30 minutes when closed, retry 3 minutes after a failure) and on app open/resume, and prices patch into the page in place instead of re-rendering, so screens no longer blink. Prices stay honestly labelled as typically delayed ~15 minutes; a failed refresh keeps the last cached price. New helpers: company/symbol search when adding a holding, holdings sort by P/L, value or today's change, last-updated age on each holding, and watchlist targets that show the amount to go or a target-hit state with the day percentage. The v7.3 glass look, fast keypad, main-nav lens, search bar, switches and slide-to-confirm are preserved. Liquid Glass is faithfully adapted to the Android WebView in CSS/JavaScript, not run verbatim." \
+            --title "Finance Tracker $PKG_VERSION (debug build #${{ github.run_number }})" \
+            --notes "Finance Tracker $PKG_VERSION (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data — package, signing key and stored data are unchanged. Fixes in this release: live prices are more resilient (Yahoo now tries a second host automatically, and you can optionally add your own free EODHD key in Settings, Live prices, so documented EODHD prices are tried first with Yahoo as fallback; the key stays only on your phone and no key is built into the app); stocks like M&M now fetch the correct price and logo, including older holdings saved as MANDM; Settings and What's new now show the real version; and the liquid-glass bottom navigation and cards get a brighter edge light and springier movement in the same neutral frosted-white look. Prices remain honestly labelled delayed (~15 min). Debug-signed, not Play-ready." \

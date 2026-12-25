@@ -44,7 +44,9 @@ test("package id and data format stay unchanged for the UI refresh", () => {
   assert.equal(cap.appId, "com.samiulla.glassfinance");
   assert.equal(cap.appName, "Finance Tracker");
   const store = readFileSync("web/src/store.js", "utf8");
-  assert.match(store, /GF\.VERSION = "6\.11"/);
+  // v7.0.53: the version is single-sourced from package.json via the build injection — never hardcoded here.
+  assert.match(store, /GF\.VERSION = window\.GF_BUILD_VERSION/);
+  assert.doesNotMatch(store, /GF\.VERSION = "/);
 });
 
 test("GlassButton keeps its Android tap sizes and adapted spring press/release", () => {

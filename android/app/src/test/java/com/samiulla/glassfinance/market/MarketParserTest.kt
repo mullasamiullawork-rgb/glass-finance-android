@@ -80,4 +80,37 @@ class MarketParserTest {
         assertEquals(listOf("TCS.NS", "TCS.BO"), YahooSymbols.candidates("TCS"))
         assertEquals(emptyList<String>(), YahooSymbols.candidates("  "))
     }
+
+    @Test fun eodhdParsesDelayedQuote() {
+        val json = JSONObject("""{"code":"M&M.NSE","timestamp":1767513000,"close":3120.45,"previousClose":3105.10,"change":15.35}""")
+        val q = MarketParser.parseEodhd(json, "M&M.NS")
+        assertNotNull(q)
+        assertEquals(312045L, q!!.price)
+        assertEquals(310510L, q.prevClose)
+        assertEquals("M&M.NS", q.symbol)
+        assertEquals("eodhd", q.source)
+        assertEquals("NSE", q.exchange)
+        assertEquals(1767513000L, q.marketTime)
+        assertEquals(1, q.points.size)
+        assertEquals(312045L, q.points[0].c)
+    }
+
+    @Test fun eodhdRejectsMissingClose() {
+        assertNull(MarketParser.parseEodhd(JSONObject("""{"code":"X.NSE"}"""), "X.NS"))
+        assertNull(MarketParser.parseEodhd(JSONObject("""{"code":"X.NSE","close":0}"""), "X.NS"))
+    }
+
+    @Test fun eodhdTickersMapExchangesAndPreserveBase() {
+        assertEquals(listOf("M&M.NSE", "M&M.BSE"), EodhdSymbols.tickers("M&M.NS"))
+        assertEquals(listOf("M&M.BSE", "M&M.NSE"), EodhdSymbols.tickers("m&m.bo"))
+        assertEquals(listOf("BAJAJ-AUTO.NSE", "BAJAJ-AUTO.BSE"), EodhdSymbols.tickers("BAJAJ-AUTO.NS"))
+        assertEquals(listOf("RELIANCE.NSE", "RELIANCE.BSE"), EodhdSymbols.tickers("RELIANCE"))
+        assertEquals(emptyList<String>(), EodhdSymbols.tickers("  "))
+    }
+
+    @Test fun yahooCandidatesPreserveAmpersand() {
+        assertEquals(listOf("M&M.NS", "M&M.BO"), YahooSymbols.candidates("M&M.NS"))
+        assertEquals(listOf("M&M.BO", "M&M.NS"), YahooSymbols.candidates("M&M.BO"))
+    }
+
 }

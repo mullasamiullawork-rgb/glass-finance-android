@@ -159,6 +159,10 @@
 
   /* 4. What's new. */
   P.WHATS_NEW = [
+    ["📈", "Stronger live prices", "Prices now try a second Yahoo host automatically when the first one fails. In Settings → Live prices you can also add your own free EODHD key so documented EODHD prices are tried first, with Yahoo as backup — the key stays only on your phone, and prices stay labelled delayed."],
+    ["&", "M&M and other & stocks fixed", "Symbols like M&M now fetch the correct price and logo. Older holdings saved as MANDM keep working too, without changing how they are stored."],
+    ["🏷️", "Version label fixed", "Settings now shows the real app version — the same number on every new build, so you can always tell which release you are on."],
+    ["✨", "Richer liquid glass", "The bottom navigation lens and glass cards get a brighter edge light and a springier movement, in the same neutral frosted-white look."],
     ["🔒", "Your data now carries over to every new version", "Updates install over the old app and keep everything. The app is always signed with the same key now."],
     ["💾", "Automatic backups", "A backup is made after every change and each time you open the app: hourly and daily copies inside the app, plus one file a day in Documents/FinanceTracker."],
     ["♻️", "Easy restore", "If the app ever starts empty, it offers to bring back your latest backup. Settings → Backups & updates lets you restore any backup or a file."],

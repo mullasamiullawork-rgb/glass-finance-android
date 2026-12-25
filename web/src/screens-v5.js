@@ -92,18 +92,20 @@
       const invs = [...(d.investments || [])].sort((a, b) => sortVal(b) - sortVal(a));
       const dayChange = st.todayChange ? st.todayChange : invs.reduce((s, i) => { const hc = GF.holdingCalc(i, total); return s + (hc.todayChange || 0); }, 0);
       const hasLive = invs.some((i) => GF.effPrice(i).source === "delayed" || GF.effPrice(i).source === "cached");
+      const liveProviders = new Set(invs.filter((i) => GF.effPrice(i).source === "delayed").map((i) => GF.effPrice(i).provider || "yahoo"));
+      const liveBadge = "Delayed · " + (liveProviders.size > 1 ? "prices" : liveProviders.has("eodhd") ? "EODHD" : "Yahoo");
       const catRows = Object.entries(CATS).map(([k, l]) => ({ k, l, v: st.byCat[k] || 0 })).filter((x) => x.v > 0);
       const maxCat = Math.max(1, ...catRows.map((x) => x.v));
       const row = (i) => {
         const hc = GF.holdingCalc(i, total);
-        const badge = SRC_BADGE[hc.eff.source] || "";
+        const badge = GF.mktBadgeText ? GF.mktBadgeText(hc.eff) : (SRC_BADGE[hc.eff.source] || "");
         const upd = hc.eff.ts && (hc.eff.source === "delayed" || hc.eff.source === "cached") ? " · upd " + GF.mktUpdatedAgo(hc.eff.ts) : "";
         const sub = `${CATS[i.category] || "Other"} · ${i.qty ?? "—"} units · avg ${i.avgPrice != null ? num(i.avgPrice) : "—"}${i.symbol ? " · " + esc(i.symbol) + " " + (i.exchange || "NSE") : ""}${GF.isMTF(i) ? " · MTF · Groww" : ""}`;
         return `<a class="item" href="#/holding/${i.id}" data-sort-value="${hc.current}" data-sort-pl="${hc.un}" data-sort-today="${hc.todayChange || 0}" style="text-decoration:none;color:inherit;flex-wrap:wrap;row-gap:8px">${GF.stockTile(i.symbol, i.name)}<span class="meta"><span class="t">${esc(i.name)}${i.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${esc(sub)}<br><span class="badge" data-mkt-badge="${i.id}">${badge}</span> · <span data-mkt-alloc="${i.id}">${GF.pct(hc.alloc)}</span> of portfolio<span data-mkt-today="${i.id}">${hc.todayChange != null ? " · today " + (hc.todayChange >= 0 ? "+" : "−") + num(Math.abs(hc.todayChange)) : ""}</span><span data-mkt-upd="${i.id}">${upd}</span></span></span>
           <span style="text-align:right"><b class="amt" data-mkt-cur="${i.id}">${num(hc.current)}</b><br><span class="small" data-mkt-pl="${i.id}">${plSpan(hc.un, hc.pct)}</span></span></a>`;
       };
       return `${GF.topbar("Investments", { back: true, right: `<button class="iconbtn glass" data-act="mktRefresh" aria-label="Refresh prices">${GF.icon("chart")}</button><button class="iconbtn glass" data-act="invEdit" aria-label="Add investment">${GF.icon("plus")}</button>` })}
-        <section class="hero glass"><div class="lbl">Portfolio value <span class="badge" id="pf-badge"${hasLive ? "" : ' style="display:none"'}>${hasLive ? "Delayed · Yahoo" : ""}</span></div>
+        <section class="hero glass"><div class="lbl">Portfolio value <span class="badge" id="pf-badge"${hasLive ? "" : ' style="display:none"'}>${hasLive ? liveBadge : ""}</span></div>
           <div class="big amt" id="pf-total">${money(st.current)}</div>
           <div class="kpis">
             <div class="kpi"><span>Invested</span><b class="amt" id="pf-invested">${money(st.invested)}</b></div>
@@ -165,7 +167,7 @@
         ? priceChart(GF.chartCache.points) : `<div class="skel" style="height:170px"></div>`;
       const periods = ["1D", "1W", "1M", "3M", "6M", "1Y", "ALL"];
       return `${GF.topbar(esc(inv.name), { back: true, right: `<button class="iconbtn glass" data-act="invEdit" data-id="${inv.id}" aria-label="Edit">${GF.icon("edit")}</button>` })}
-        <section class="hero glass">${inv.symbol || inv.name ? `<div style="margin-bottom:8px">${GF.stockTile(inv.symbol, inv.name, "lg")}</div>` : ""}<div class="lbl">Current value · <span class="badge" id="hold-badge">${SRC_BADGE[hc.eff.source]}</span></div>
+        <section class="hero glass">${inv.symbol || inv.name ? `<div style="margin-bottom:8px">${GF.stockTile(inv.symbol, inv.name, "lg")}</div>` : ""}<div class="lbl">Current value · <span class="badge" id="hold-badge">${GF.mktBadgeText ? GF.mktBadgeText(hc.eff) : SRC_BADGE[hc.eff.source]}</span></div>
           <div class="big amt" id="hold-cur-val">${money(hc.current)}</div>
           <div class="between small"><span id="hold-pl">${plSpan(hc.un, hc.pct)}</span><span class="muted" id="hold-alloc">${GF.pct(hc.alloc)} of portfolio</span></div>
           <div class="kpis" style="margin-top:8px">

@@ -11,6 +11,7 @@ data class Quote(
     val name: String?,
     val points: List<Point>,
     val symbol: String? = null,
+    val source: String = "yahoo",
 ) {
     data class Point(val t: Long, val c: Long)
 }
@@ -94,5 +95,48 @@ object MarketParser {
             )
         }
         return out
+    }
+
+    /** Parse one EODHD real-time (delayed) quote object. `close` is the latest
+     *  delayed price; `previousClose` is yesterday's close. The requested
+     *  Yahoo-style symbol is kept as the resolved symbol so the web cache keys
+     *  stay in one form per holding. */
+    fun parseEodhd(json: JSONObject, requestedSymbol: String): Quote? {
+        if (!json.has("close")) return null
+        val close = json.optDouble("close")
+        if (!(close > 0)) return null
+        val price = Math.round(close * 100)
+        val prev = if (json.has("previousClose") && json.optDouble("previousClose") > 0) Math.round(json.optDouble("previousClose") * 100) else null
+        val ts = if (json.has("timestamp")) json.optLong("timestamp") else 0L
+        val points = if (ts > 0) listOf(Quote.Point(ts, price)) else emptyList()
+        val up = requestedSymbol.trim().uppercase()
+        val ex = if (up.endsWith(".BO") || up.endsWith(".BSE")) "BSE" else "NSE"
+        return Quote(
+            price = price,
+            prevClose = prev,
+            marketTime = if (ts > 0) ts else null,
+            exchange = ex,
+            name = json.optString("name").ifEmpty { null },
+            points = points,
+            symbol = up,
+            source = "eodhd",
+        )
+    }
+
+}
+
+/** Yahoo-style symbol -> EODHD tickers (pure, unit-testable). EODHD spells the
+ *  Indian exchanges ".NSE"/".BSE"; the other exchange is tried second, mirroring
+ *  the Yahoo suffix fallback. Base symbols (including "&" and "-") are preserved
+ *  and URL-encoded by the caller. */
+object EodhdSymbols {
+    fun tickers(yahooSymbol: String): List<String> {
+        val s = yahooSymbol.trim().uppercase()
+        if (s.isEmpty()) return emptyList()
+        val base = s.replace(Regex("\\.(NS|BO|NSI|NSE|BSE)$"), "")
+        if (base.isEmpty()) return emptyList()
+        val primary = if (s.endsWith(".BO") || s.endsWith(".BSE")) "BSE" else "NSE"
+        val other = if (primary == "NSE") "BSE" else "NSE"
+        return listOf("$base.$primary", "$base.$other")
     }
 }

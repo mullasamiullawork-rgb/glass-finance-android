@@ -4,7 +4,7 @@
   GF.hooks = GF.hooks || { afterSave: [], beforeRender: [], screens: {}, moreItems: [] };
   const KEY = "glassfinance.v1"; // localStorage key. Never renamed: older versions stored the ledger here.
   const SCHEMA = 5; // stored-data format. Only goes up; GF.migrations[n] upgrades n-1 → n without dropping anything.
-  GF.VERSION = "6.11";
+  GF.VERSION = window.GF_BUILD_VERSION || "dev"; // Single source of truth: the package.json version, injected into the built www/index.html by scripts/build-web.mjs. Never hardcode a release version here — Settings and What's new read GF.VERSION.
   const COLLECTIONS = ["accounts", "categories", "transactions", "budgets", "goals", "recurring", "bills", "assets", "liabilities", "investments", "loans", "invTx", "watchlist"];
   GF.COLLECTIONS = COLLECTIONS;
 
