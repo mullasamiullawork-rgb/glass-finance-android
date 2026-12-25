@@ -2,7 +2,7 @@
 (function () {
   const GF = window.GF, D = GF.D, C = GF.calc, esc = GF.esc, $ = GF.$, $$ = GF.$$;
   const ICONS = ["💵", "🏦", "🐷", "📱", "💳", "👛", "🪙", "🏧", "💼", "🎓"];
-  const COLORS = ["#10b981", "#2563eb", "#8b5cf6", "#0ea5e9", "#f43f5e", "#f59e0b", "#ec4899", "#64748b"];
+  const COLORS = ["#10b981", "#2563eb", "#64748b", "#0ea5e9", "#f43f5e", "#f59e0b", "#f43f5e", "#64748b"];
 
   /* ---------- Accounts ---------- */
   const accItem = (a, bal) => `<a class="item" href="#/account/${a.id}" style="text-decoration:none;color:inherit">${GF.accTile(a)}<span class="meta"><span class="t">${esc(a.name)}${a.isSample ? '<span class="demo">Demo</span>' : ""}</span><span class="s">${(GF.ACCOUNT_TYPES[a.type] || "").replace(/^\S+ /, "")}${a.bankName || GF.bankForAccount(a) ? " · " + esc(GF.bankNameForAccount(a)) : ""}${a.archived ? " · Archived" : ""}</span></span><span class="r amt ${bal < 0 ? "exp" : ""}">${GF.fmt(bal)}</span><span class="chev">${GF.icon("chev")}</span></a>`;

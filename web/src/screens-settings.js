@@ -12,7 +12,9 @@
       const s = GF.store.data.settings;
       return `${GF.topbar("Settings", { back: true })}
       <h2 class="h2">Profile</h2><div class="card glass"><label class="field" style="margin:0"><span>Your name</span><input class="input" id="st-name" value="${esc(s.name)}" maxlength="30" autocomplete="given-name"></label></div>
-      <h2 class="h2">Appearance</h2><div class="card glass"><div class="seg" role="group" aria-label="Theme">${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => `<button type="button" data-act="setTheme" data-v="${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div></div>
+      <h2 class="h2">Appearance</h2><div class="card glass"><div class="seg" role="group" aria-label="Theme">${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => `<button type="button" data-act="setTheme" data-v="${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div>
+        <p class="tiny muted" style="margin:12px 0 6px" id="st-fx-desc">Visual effects. Auto keeps the background still behind the glass so scrolling stays smooth; Smooth uses lighter blur; Glass lets the background drift briefly after you change screens; Reduced turns blur and motion off.</p>
+        <div class="seg" role="group" aria-label="Visual effects" aria-describedby="st-fx-desc">${[["auto", "Auto"], ["smooth", "Smooth"], ["glass", "Glass"], ["reduced", "Reduced"]].map(([k, l]) => `<button type="button" data-act="setEffects" data-v="${k}" aria-pressed="${(s.effects || "auto") === k}">${l}</button>`).join("")}</div></div>
       <h2 class="h2">Preferences</h2><div class="list glass">
         ${row("Haptics", "Small vibrations on taps, where supported", toggle("st-hap", s.haptics, "Haptics", "st-hap-desc"), undefined, "st-hap-desc")}
         ${row("Hide balances by default", "Show ₹•••• until you tap the eye", toggle("st-hide", s.hideBalances, "Hide balances by default", "st-hide-desc"), undefined, "st-hide-desc")}
@@ -49,6 +51,8 @@
       });
     },
   });
+  GF.acts.setEffects = (el) => { GF.store.setSettings({ effects: el.dataset.v }, true); GF.applyEffects && GF.applyEffects();
+    document.querySelectorAll('[data-act="setEffects"]').forEach((b) => b.setAttribute("aria-pressed", String(b === el))); GF.toast("Visual effects: " + el.textContent); };
   GF.acts.setTheme = (el) => { GF.store.setSettings({ theme: el.dataset.v }, true); GF.applyTheme();
     document.querySelectorAll('[data-act="setTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b === el)));
   };
@@ -92,7 +96,7 @@
         const name = $("#cn-name", el).value.trim();
         if (!name) return GF.toast("Enter a name");
         if (d.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) return GF.toast("That category already exists");
-        const colors = ["#ff8a5b", "#3b82f6", "#ec4899", "#8b5cf6", "#0ea5e9", "#f59e0b", "#10b981", "#6366f1"];
+        const colors = ["#ff8a5b", "#3b82f6", "#f43f5e", "#64748b", "#0ea5e9", "#f59e0b", "#10b981", "#2563eb"];
         GF.store.upsert("categories", { name, icon: $("#cn-icon", el).value.trim() || "🏷️", kind, color: colors[d.categories.length % colors.length] });
         draw(el); GF.toast("Category added");
       };

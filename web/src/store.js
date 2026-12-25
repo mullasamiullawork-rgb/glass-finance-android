@@ -13,12 +13,12 @@
   GF.DEFAULT_CATEGORIES = [
     ["food", "Food", "🍔", "expense", "#ff8a5b"],
     ["transport", "Transportation", "🚌", "expense", "#3b82f6"],
-    ["shopping", "Shopping", "🛍️", "expense", "#ec4899"],
-    ["entertainment", "Entertainment", "🎬", "expense", "#8b5cf6"],
+    ["shopping", "Shopping", "🛍️", "expense", "#f43f5e"],
+    ["entertainment", "Entertainment", "🎬", "expense", "#64748b"],
     ["education", "Education", "📚", "expense", "#0ea5e9"],
     ["bills", "Bills & Utilities", "💡", "expense", "#f59e0b"],
     ["health", "Health", "💊", "expense", "#10b981"],
-    ["subscriptions", "Subscriptions", "📺", "expense", "#6366f1"],
+    ["subscriptions", "Subscriptions", "📺", "expense", "#2563eb"],
     ["allowance", "Allowance", "💰", "income", "#16a34a"],
     ["freelance", "Freelance", "💻", "income", "#14b8a6"],
     ["gifts", "Gifts", "🎁", "income", "#f43f5e"],
@@ -59,7 +59,7 @@
     { id: "cat_business", name: "Business", icon: "🏪", kind: "income", color: "#0d9488" },
     { id: "cat_interest", name: "Interest", icon: "🏦", kind: "income", color: "#0891b2" },
     { id: "cat_received", name: "Money received", icon: "📥", kind: "income", color: "#059669" },
-    { id: "cat_refunds", name: "Refunds", icon: "↩️", kind: "income", color: "#7c3aed" },
+    { id: "cat_refunds", name: "Refunds", icon: "↩️", kind: "income", color: "#475569" },
   ];
   /** True when the ledger holds anything the user made (not just the demo data). */
   const USER_COLLECTIONS = ["accounts", "transactions", "budgets", "goals", "recurring", "bills", "assets", "liabilities", "investments", "loans", "invTx", "watchlist"];

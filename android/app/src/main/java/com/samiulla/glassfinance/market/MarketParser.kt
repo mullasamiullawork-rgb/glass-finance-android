@@ -135,8 +135,35 @@ object EodhdSymbols {
         if (s.isEmpty()) return emptyList()
         val base = s.replace(Regex("\\.(NS|BO|NSI|NSE|BSE)$"), "")
         if (base.isEmpty()) return emptyList()
+        if (base.all { it.isDigit() }) return listOf("$base.BSE") // BSE scrip code: BSE only
         val primary = if (s.endsWith(".BO") || s.endsWith(".BSE")) "BSE" else "NSE"
         val other = if (primary == "NSE") "BSE" else "NSE"
         return listOf("$base.$primary", "$base.$other")
+    }
+}
+
+/** Exchange-suffix fallbacks, pure and unit-testable. */
+object YahooSymbols {
+    /** Legacy spellings from the old "&"->"AND" / "-"-stripping conversion -> the exchange's real ticker. */
+    val ALIASES = mapOf("MANDM" to "M&M", "MANDMFIN" to "M&MFIN", "JANDKBANK" to "J&KBANK", "BAJAJAUTO" to "BAJAJ-AUTO")
+
+    /** "&" and "-" are kept (M&M, BAJAJ-AUTO); the caller URL-encodes them (M%26M.NS). A 6-digit BSE scrip
+     *  code only exists on BSE, so it is never retried on NSE (500520.NS can only fail and waste a paced call). */
+    fun candidates(symbol: String): List<String> {
+        val s = symbol.trim().uppercase().replace(Regex("\\s+"), "")
+        if (s.isEmpty()) return emptyList()
+        val suffix = when {
+            s.endsWith(".BO") -> ".BO"
+            s.endsWith(".NS") -> ".NS"
+            else -> ""
+        }
+        val raw = if (suffix.isEmpty()) s else s.dropLast(3)
+        if (raw.isEmpty()) return emptyList()
+        val base = ALIASES[raw] ?: raw
+        if (base.all { it.isDigit() }) return listOf("$base.BO")
+        return when (suffix) {
+            ".BO" -> listOf("$base.BO", "$base.NS")
+            else -> listOf("$base.NS", "$base.BO")
+        }
     }
 }

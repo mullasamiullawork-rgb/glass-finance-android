@@ -149,7 +149,21 @@
   };
   GF.bar = (pct, state = "ok") => `<div class="bar ${state}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>`;
   GF.stateText = (b) => (b.state === "over" ? `Over by ${GF.fmt(-b.remaining)}` : b.state === "warning" ? "Approaching limit" : `${GF.fmt(b.remaining)} left`);
-  GF.catIcon = (cat, dir) => `<span class="cat" style="background:${cat.color}26">${cat.icon}${dir ? `<span class="dir ${dir}" aria-hidden="true">${dir === "inc" ? "↑" : dir === "exp" ? "↓" : "⇄"}</span>` : ""}</span>`;
+  /* v8.0 no-purple rule: colours saved by older versions (category/account/goal colours in the user's data)
+     are never rewritten; those hues are mapped to neutral slate at render time instead. */
+  GF.uiColor = (c) => {
+    const m = /^#([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(c || "").trim());
+    if (!m) return c || "#64748b";
+    let h = m[1]; if (h.length === 3) h = h.replace(/./g, (x) => x + x);
+    const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    if (mx === mn) return "#" + h;
+    const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    const hue = 60 * (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    if (hue >= 238 && hue <= 335 && s >= 0.18 && l > 0.08 && l < 0.97) return l < 0.35 ? "#334155" : l < 0.6 ? "#64748b" : "#94a3b8";
+    return "#" + h;
+  };
+  GF.catIcon = (cat, dir) => `<span class="cat" style="background:${GF.uiColor(cat.color)}26">${cat.icon}${dir ? `<span class="dir ${dir}" aria-hidden="true">${dir === "inc" ? "↑" : dir === "exp" ? "↓" : "⇄"}</span>` : ""}</span>`;
   const SIGN = { income: ["inc", "+"], expense: ["exp", "−"], transfer: ["trf", "⇄ "] };
   GF.signOf = (t, accountId) => {
     if (t.type === "transfer" && accountId) return t.accountId === accountId ? ["exp", "−", "Transfer out"] : ["inc", "+", "Transfer in"];

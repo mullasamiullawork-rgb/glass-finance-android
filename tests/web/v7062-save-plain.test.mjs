@@ -11,7 +11,7 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const persist = readFileSync("web/src/persist.js", "utf8");
 
 test("v7.0.62 single-source version follows package.json (code 30062 by derivation)", () => {
-  assert.equal(pkg.version, "7.0.62");
+  assert.match(pkg.version, /^8\.\d+\.\d+$/, "v8.0: package.json is the single version source (8.x)");
 });
 
 test("Save-labelled buttons return no leading icon before the check mapping", () => {

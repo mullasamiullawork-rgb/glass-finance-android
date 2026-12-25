@@ -12,7 +12,7 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const gc = css.slice(css.indexOf("v7.0.61: GlassCard clear glass throughout"));
 
 test("v7.0.61 single-source version follows package.json", () => {
-  assert.equal(pkg.version, "7.0.62");
+  assert.match(pkg.version, /^8\.\d+\.\d+$/, "v8.0: package.json is the single version source (8.x)");
   const persist = readFileSync("web/src/persist.js", "utf8");
   assert.match(persist, /Cards are now clear glass/);
 });

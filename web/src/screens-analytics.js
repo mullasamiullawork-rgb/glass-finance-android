@@ -35,9 +35,9 @@
     if (rest) parts.push({ c: { name: "Everything else", color: "#94a3b8", icon: "…" }, amount: rest });
     const R = 54, CIRC = 2 * Math.PI * R;
     let off = 0, arcs = "";
-    parts.forEach((p) => { const len = (p.amount / total) * CIRC; arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c.color}" stroke-width="22" stroke-dasharray="${Math.max(0, len - 1.5)} ${CIRC}" stroke-dashoffset="${-off}"><title>${esc(p.c.name)} ${GF.fmt(p.amount)}</title></circle>`; off += len; });
+    parts.forEach((p) => { const len = (p.amount / total) * CIRC; arcs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${GF.uiColor(p.c.color)}" stroke-width="22" stroke-dasharray="${Math.max(0, len - 1.5)} ${CIRC}" stroke-dashoffset="${-off}"><title>${esc(p.c.name)} ${GF.fmt(p.amount)}</title></circle>`; off += len; });
     return `<div class="donutwrap"><svg viewBox="0 0 140 140" role="img" aria-label="Spending by category">${arcs}</svg>
-      <ul style="list-style:none;margin:0;padding:0;flex:1;font-size:13px">${parts.map((p) => `<li class="between" style="padding:3px 0"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${p.c.color};margin-right:6px"></i>${p.c.icon} ${esc(p.c.name)}</span><b class="amt">${GF.pct((p.amount / total) * 100)}</b></li>`).join("")}</ul></div>`;
+      <ul style="list-style:none;margin:0;padding:0;flex:1;font-size:13px">${parts.map((p) => `<li class="between" style="padding:3px 0"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GF.uiColor(p.c.color)};margin-right:6px"></i>${p.c.icon} ${esc(p.c.name)}</span><b class="amt">${GF.pct((p.amount / total) * 100)}</b></li>`).join("")}</ul></div>`;
   }
 
   const delta = (cur, prev, goodUp) => {
@@ -61,7 +61,7 @@
       <section class="card glass"><h3 style="margin:0 0 10px;font-size:16px">Income vs expense</h3>${barChart(r)}</section>
       <section class="card glass"><h3 style="margin:0 0 10px;font-size:16px">Where the money went</h3>${donut(rows, cur.expense)}</section>
       <h2 class="h2">Highest categories</h2>
-      ${rows.length ? `<div class="list glass">${rows.slice(0, 8).map((x) => { const c = GF.cat(x.categoryId); return `<div class="item" style="flex-wrap:wrap;row-gap:6px">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span><span class="s">${GF.pct((x.amount / cur.expense) * 100)} of spending · ${delta(x.amount, prevMap[x.categoryId], false).replace('class="d', 'class="d tiny')}</span></span><b class="amt">${GF.fmt(x.amount)}</b><span style="flex-basis:100%"><div class="bar"><i style="width:${(x.amount / maxCat) * 100}%;background:${c.color}"></i></div></span></div>`; }).join("")}</div>` : `<div class="card glass muted">No expenses in this period.</div>`}
+      ${rows.length ? `<div class="list glass">${rows.slice(0, 8).map((x) => { const c = GF.cat(x.categoryId); return `<div class="item" style="flex-wrap:wrap;row-gap:6px">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span><span class="s">${GF.pct((x.amount / cur.expense) * 100)} of spending · ${delta(x.amount, prevMap[x.categoryId], false).replace('class="d', 'class="d tiny')}</span></span><b class="amt">${GF.fmt(x.amount)}</b><span style="flex-basis:100%"><div class="bar"><i style="width:${(x.amount / maxCat) * 100}%;background:${GF.uiColor(c.color)}"></i></div></span></div>`; }).join("")}</div>` : `<div class="card glass muted">No expenses in this period.</div>`}
       <h2 class="h2">Compared with previous period</h2>
       <section class="card glass"><p class="small muted" style="margin:0 0 10px">${D.short(r.prevFrom)} – ${D.short(r.prevTo)} ${r.prevTo.slice(0, 4)}</p>
         <div class="cmp"><span class="small muted">Metric</span><span class="small muted">Before → now</span><span class="small muted">Change</span>

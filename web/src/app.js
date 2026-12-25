@@ -15,6 +15,7 @@
     GF.store.load();
     GF.hidden = !!GF.store.data.settings.hideBalances;
     GF.applyTheme();
+    GF.applyEffects && GF.applyEffects();
     document.getElementById("tabbar").innerHTML = TABS.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" role="tab" aria-selected="false" tabindex="-1"><span class="tab-inner">${GF.icon(ic)}<span>${l}</span></span></a>`).join("");
     // v7.0.55: bottom tab bar upgraded to the upstream GlassTabBar motion.
     // Ported faithfully from bilalgursen/liquid-glass (glass-tab-bar.tsx and
@@ -27,6 +28,7 @@
     // the neutral frosted-white palette. In-app segmented controls remain
     // independent, static selections.
     GF.hooks.afterRender = GF.hooks.afterRender || [];
+    GF.hooks.afterRender.push(() => { GF.fxNudge && GF.fxNudge(); });
     (function navigationLens() {
       const bar = document.getElementById("tabbar");
       bar.setAttribute("role", "tablist");
@@ -316,7 +318,7 @@
         const idx = chosenIdx();
         if (idx < 0) { pill.style.opacity = "0"; lens.style.opacity = "0"; return; }
         // Reduced motion: the pill simply moves to the chosen tab, as upstream.
-        if (reduced.matches) { size = measure(); motion.layout(size); motion.rest(idx); stop(); return; }
+        if (reduced.matches || document.documentElement.dataset.motion === "reduce") { size = measure(); motion.layout(size); motion.rest(idx); stop(); return; }
         if (motion.held) return;
         if (idx !== motion.selected) { motion.select(idx); run(); }
         else if (!now && !raf) { size = measure(); motion.layout(size); motion.rest(motion.selected); placeLens(); }
@@ -355,7 +357,7 @@
         // The tab is focused as the finger lifts, before the browser knows it was
         // a finger: the ring is for the keyboard (cleared on the next keydown).
         bar.dataset.glassPointed = "";
-        if (e.button !== 0 || finger !== -1 || reduced.matches) return;
+        if (e.button !== 0 || finger !== -1 || reduced.matches || document.documentElement.dataset.motion === "reduce") return;
         if (!now) { size = measure(); motion.layout(size); motion.rest(Math.max(0, chosenIdx())); }
         if (!size.w) return;
         restPos = restAt();

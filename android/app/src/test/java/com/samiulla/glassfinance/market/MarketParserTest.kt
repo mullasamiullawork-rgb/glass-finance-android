@@ -113,4 +113,18 @@ class MarketParserTest {
         assertEquals(listOf("M&M.BO", "M&M.NS"), YahooSymbols.candidates("M&M.BO"))
     }
 
+    @Test fun yahooCandidatesMapLegacyAliasesAndKeepHyphen() {
+        assertEquals(listOf("M&M.NS", "M&M.BO"), YahooSymbols.candidates("MANDM.NS"))
+        assertEquals(listOf("J&KBANK.NS", "J&KBANK.BO"), YahooSymbols.candidates("JANDKBANK.NS"))
+        assertEquals(listOf("BAJAJ-AUTO.BO", "BAJAJ-AUTO.NS"), YahooSymbols.candidates("BAJAJAUTO.BO"))
+        assertEquals(listOf("BAJAJ-AUTO.NS", "BAJAJ-AUTO.BO"), YahooSymbols.candidates("bajaj-auto"))
+    }
+
+    @Test fun bseScripCodeIsNeverRetriedOnNse() {
+        assertEquals(listOf("500520.BO"), YahooSymbols.candidates("500520.BO"))
+        assertEquals(listOf("500520.BO"), YahooSymbols.candidates("500520.NS"))
+        assertEquals(listOf("500520.BO"), YahooSymbols.candidates("500520"))
+        assertEquals(listOf("500520.BSE"), EodhdSymbols.tickers("500520.BO"))
+    }
+
 }

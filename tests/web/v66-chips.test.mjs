@@ -23,7 +23,7 @@ test("v6.6 chips: clear-glass material from glass-button.tsx fallback (light whi
 });
 
 test("v6.6 chips: selected state is tinted accent glass, white text, inset ring — no layout shift", () => {
-  assert.match(css, /\.chip\[aria-pressed=true\]\{background-color:rgba\(79,92,240,\.88\);background-image:linear-gradient\(135deg,rgba\(79,92,240,\.88\),rgba\(139,92,246,\.88\)\)/);
+  assert.match(css, /\.chip\[aria-pressed=true\]\{background-color:rgba\(37,99,235,\.88\);background-image:linear-gradient\(135deg,rgba\(37,99,235,\.88\),rgba\(100,116,139,\.88\)\)/);
   assert.match(css, /inset 0 0 0 1px rgba\(255,255,255,\.35\)/);
   assert.doesNotMatch(css, /v6\.6:[\s\S]*?\.chip\[aria-pressed=true\]\{[^}]*!important/); // inline colour chips keep their colour
 });
@@ -56,7 +56,7 @@ test("v6.6 scroll safety: chips.scroll scrolls inside its container with press h
 test("v6.6 reduced motion/transparency fallbacks", () => {
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.chip:active,\.chip:hover,\.catgrid button:active,\.catgrid button:hover,\.seg button:active\{transform:none\}/);
   assert.match(css, /@media \(prefers-reduced-transparency:reduce\)\{[\s\S]*?\.chip,\.catgrid button\{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var\(--glass-2\)/);
-  assert.match(css, /\.chip\[aria-pressed=true\]\{background-color:rgba\(79,92,240,\.96\)/);
+  assert.match(css, /\.chip\[aria-pressed=true\]\{background-color:rgba\(37,99,235,\.96\)/);
 });
 
 test("v6.6 every selector chip button is type=button (never submits), aria-pressed wiring kept", () => {

@@ -307,16 +307,3 @@ class MarketDataPlugin : Plugin() {
 }
 
 private fun Double.ceilToInt() = Math.ceil(this).toInt()
-
-/** Exchange-suffix fallbacks, pure and unit-testable. */
-object YahooSymbols {
-    fun candidates(symbol: String): List<String> {
-        val s = symbol.trim().uppercase()
-        if (s.isEmpty()) return emptyList()
-        return when {
-            s.endsWith(".BO") -> listOf(s, s.dropLast(3) + ".NS")
-            s.endsWith(".NS") -> listOf(s, s.dropLast(3) + ".BO")
-            else -> listOf("$s.NS", "$s.BO")
-        }
-    }
-}

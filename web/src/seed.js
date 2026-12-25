@@ -14,7 +14,7 @@
     data.accounts = [
       acc("cash", "Cash", "cash", "💵", "#10b981", 2500),
       acc("sbi", "SBI Bank", "bank", "🏦", "#2563eb", 18000),
-      acc("sav", "Savings", "savings", "🐷", "#8b5cf6", 40000),
+      acc("sav", "Savings", "savings", "🐷", "#64748b", 40000),
       acc("paytm", "Paytm UPI", "wallet", "📱", "#0ea5e9", 1200),
       acc("hdfc", "HDFC Credit Card", "credit", "💳", "#f43f5e", 0),
     ];
@@ -74,8 +74,8 @@
     }
     const contrib = (amounts) => amounts.map(([a, ago], i) => ({ id: "gc" + i + "_" + a + ago, amount: P(a), date: D.addDays(today, -ago), accountId: "acc_sav" }));
     data.goals = [
-      { id: "goal_laptop", name: "New Laptop", icon: "💻", color: "#4f5cf0", target: P(80000), deadline: D.addMonths(cm, 5) + "-28", contributions: contrib([[20000, 160], [5000, 120], [5000, 70], [5000, 20]]), ...S },
-      { id: "goal_iphone", name: "iPhone fund", icon: "📱", color: "#ec4899", target: P(60000), deadline: D.addMonths(cm, 10) + "-01", contributions: contrib([[8000, 90], [4000, 30]]), ...S },
+      { id: "goal_laptop", name: "New Laptop", icon: "💻", color: "#3b82f6", target: P(80000), deadline: D.addMonths(cm, 5) + "-28", contributions: contrib([[20000, 160], [5000, 120], [5000, 70], [5000, 20]]), ...S },
+      { id: "goal_iphone", name: "iPhone fund", icon: "📱", color: "#f43f5e", target: P(60000), deadline: D.addMonths(cm, 10) + "-01", contributions: contrib([[8000, 90], [4000, 30]]), ...S },
       { id: "goal_emerg", name: "Emergency fund", icon: "🛟", color: "#10b981", target: P(25000), deadline: null, contributions: contrib([[6000, 150], [3000, 45]]), ...S },
     ];
     const bill = (id, name, amt, offset, cat, accId, extra = {}) => ({ id: "bill_" + id, name, amount: P(amt), dueDate: D.addDays(today, offset), categoryId: cat, accountId: accId, repeat: "monthly", paid: false, ...extra, ...S });

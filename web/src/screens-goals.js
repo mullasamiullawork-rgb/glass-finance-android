@@ -2,7 +2,7 @@
 (function () {
   const GF = window.GF, D = GF.D, C = GF.calc, esc = GF.esc, $ = GF.$, $$ = GF.$$;
   const ICONS = ["🎯", "💻", "📱", "🛟", "✈️", "🎮", "🚲", "🎓", "🏠", "🎁"];
-  const COLORS = ["#4f5cf0", "#ec4899", "#10b981", "#f59e0b", "#0ea5e9", "#8b5cf6"];
+  const COLORS = ["#3b82f6", "#f43f5e", "#10b981", "#f59e0b", "#0ea5e9", "#64748b"];
   const amtOk = (v) => { v = String(v).trim().replace(/,/g, ""); const n = parseFloat(v); return v && !isNaN(n) && n > 0 ? GF.toPaise(v) : 0; };
   const savingsAcc = () => GF.store.data.accounts.find((a) => a.type === "savings" && !a.archived);
 

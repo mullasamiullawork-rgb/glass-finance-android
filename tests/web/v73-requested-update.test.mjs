@@ -143,7 +143,7 @@ test("v7.3 display name changes without changing install identity", () => {
   assert.match(strings, /<string name="title_activity_main">Finance Tracker<\/string>/);
   assert.match(html, /<title>Finance Tracker<\/title>/);
   assert.match(gradle, /applicationId "com\.samiulla\.glassfinance"/);
-  assert.match(workflow, /\[ "\$VC" -gt 30053 \]/); // v7.0.53 guard: must stay above the previous build (30053)
+  assert.match(workflow, /\[ "\$VC" -gt 30062 \]/); // v8.0 guard: must stay above the last 7.0.x build (30062)
   assert.match(workflow, /application-label:'Finance Tracker'/);
   assert.match(workflow, /package: name='com\.samiulla\.glassfinance'/);
   assert.match(workflow, /--title "Finance Tracker \$PKG_VERSION \(debug build #/); // release title follows the package.json version

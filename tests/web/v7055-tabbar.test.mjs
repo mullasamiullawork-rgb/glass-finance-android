@@ -48,9 +48,9 @@ function pointer(w, type, x, y = 632, id = 7) {
 }
 
 test("v7.0.55 single-source version follows package.json (7.0.62, code 30062 by derivation)", () => {
-  assert.equal(pkg.version, "7.0.62");
+  assert.match(pkg.version, /^8\.\d+\.\d+$/, "v8.0: package.json is the single version source (8.x)");
   const wf = readFileSync(".github/workflows/android-build.yml", "utf8");
-  assert.match(wf, /7\.0\.56 -> code 30056, name 7\.0\.56-debug/);
+  assert.match(wf, /8\.0\.0 -> 80000, 8\.0\.3 -> 80003, 8\.1\.0 -> 80100\), name 8\.0\.0-debug/);
 });
 
 test("upstream TAB_BAR periods and constants are ported as they stand", () => {

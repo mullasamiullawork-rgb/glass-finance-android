@@ -159,7 +159,7 @@
     const b = GF.bankForAccount(a);
     if (b) return GF._brandTile("assets/banks/" + b.file, b.name, initialsOf(b.name), size);
     if (a.bankName && String(a.bankName).trim()) return GF._brandTile("", a.bankName, initialsOf(a.bankName), size);
-    return `<span class="cat" style="background:${a.color}26">${a.icon}</span>`;
+    return `<span class="cat" style="background:${GF.uiColor ? GF.uiColor(a.color) : a.color}26">${a.icon}</span>`;
   };
   GF.accChipHTML = (a) => {
     if (!a) return "";

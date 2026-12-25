@@ -28,12 +28,21 @@
     const nm = String(name || "").toUpperCase().replace(/\s+/g, "");
     if (s === "MANDM" || s === "MAHINDRA&MAHINDRA" || s === "MAHINDRAANDMAHINDRA" ||
         ((s === "MM" || s === "MAHINDRA" || !s) && nm.includes("MAHINDRA"))) return "M&M";
+    if (GF.SYMBOL_ALIASES[s]) return GF.SYMBOL_ALIASES[s];
+    // A 6-digit BSE scrip code (500520) is not a Yahoo/EODHD ticker: map it to its BSE trading symbol (M&M)
+    // from the bundled Upstox BSE instrument master. Unknown codes stay numeric and are tried on BSE only.
+    if (/^\d{6}$/.test(s) && GF.BSE_CODES && GF.BSE_CODES[s]) return GF.BSE_CODES[s];
     return s;
   };
+  // Legacy spellings produced by the old "&"→"AND" / "-"-stripping conversion → the exchange's real ticker.
+  GF.SYMBOL_ALIASES = { MANDM: "M&M", MANDMFIN: "M&MFIN", JANDKBANK: "J&KBANK", BAJAJAUTO: "BAJAJ-AUTO" };
+  GF.isBseCode = (symbol) => /^\d{6}$/.test(String(symbol || "").trim().replace(/\.(BO|BSE|NS|NSE)$/i, ""));
   GF.yahSym = (symbol, exchange, name) => {
     const b = GF.mktBase(symbol, name);
     if (!b) return "";
-    return b + (String(exchange || "NSE").toUpperCase() === "BSE" ? ".BO" : ".NS");
+    // A scrip code is BSE's own number: it always prices on BSE (.BO), whatever exchange the holding says.
+    const bse = String(exchange || "NSE").toUpperCase() === "BSE" || GF.isBseCode(symbol);
+    return b + (bse ? ".BO" : ".NS");
   };
   /* Optional documented provider: the user's own EODHD key, entered in
      Settings and kept ONLY in this on-device localStorage slot — never in
