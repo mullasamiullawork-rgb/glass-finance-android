@@ -178,3 +178,79 @@ Honest fallbacks (nothing below is the verbatim upstream component):
   navigation only.
 - If WebGL2 or backdrop filters are unavailable, or reduced transparency is on,
   surfaces fall back to solid neutral fills and stay fully readable.
+
+
+## Addendum — 7.0.55 bottom tab bar (GlassTabBar / GlassTabBarPanel)
+
+The main bottom navigation now follows the upstream `glass-tab-bar.tsx` /
+`glass-tab-bar-motion.ts` of **liquid-glass** by Bilal Abdullah Gürşen
+(MIT, https://github.com/bilalgursen/liquid-glass), adapted for the five
+existing Finance Tracker tabs (Home, Transactions, Budget, Analytics, More)
+with their existing icons and hash routing. The motion laws are ported as
+they stand: the TAB_BAR periods (settle .4/.85, follow .2/.85, size .25/1,
+rise .25/1, fade .4/1), lift 16px, magnify .16, hang .22s, near 8px, pull 32px;
+the `weigh()` swell/pull law (scale 1+(16-12t)/long, thresholds 2000 /
+6000+18000t, hold and release periods), the `createFlex()` speed deformation
+(sampling every 0.4/120s, 0.3 smoothing, room 10+90t, tanh `soft()` tails),
+`press/move/release` (chosen tab keeps its shared edges, pointer past an end
+chooses the end tab), the past-the-end pull (inside counts a quarter, past the
+edge all of it), and the `engine.ts` `stepSpring` solver (omega/zeta form with
+its settled thresholds). The motion's upstream notice is preserved here:
+
+MIT License — Copyright (c) 2026 Glass HQ; Copyright (c) 2026 unzoid;
+Copyright (c) 2026 ktiays (UiUi); Copyright (c) 2025-2026 ktiays (IPR);
+Copyright (c) 2024-Present ktiays (Respring). Permission is hereby granted,
+free of charge, to any person obtaining a copy of this software and associated
+documentation files, to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following
+conditions: the above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR
+A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Adaptations, disclosed honestly (nothing here is claimed identical):
+
+- The upstream bar is a React component rendered by a WebGL2 engine: the lens
+  bends a frame-accurate snapshot of the page and a snapshot of the tab labels
+  through the `tabLens` shader, and the bar's own glass stretches on canvas
+  (`stretchGlass`). That engine cannot run verbatim inside this app's
+  Capacitor WebView, so the lifted lens is the closest sound equivalent: a
+  frosted DOM lens (CSS backdrop-filter blur/saturate over the page, lit from
+  above with a fine top line and soft shadow — upstream's frosted lens face)
+  that fades in over the resting pill exactly as upstream's `up / COVERS`
+  handover, label magnification by scaling the tab content (1 + .16 * up *
+  size, proximity-weighted), and the bar swell/pull/stretch written as CSS
+  translate/scale on the host. Where backdrop filtering is unavailable the
+  lens still draws as a translucent frosted gradient. This is an adaptation
+  of the original effect, not the original shader.
+- Resting geometry keeps the upstream pill law: the pill reaches PILL_OVER
+  (4px) past its tab at each side and sits 4px in from the bar's top and
+  bottom (height - 8); lifted, it grows by TAB_BAR.lift and thins/lengthens
+  with drag speed through the same flex law. Bar sizing stays this app's
+  fluid `min(448px, 100% - 24px)` with 6px padding (5px on small screens)
+  instead of upstream's fixed 62px height and 86px-per-tab ask, so all five
+  tabs always fit phone widths with the system safe area respected.
+- Colour: upstream's chosen-tab accent (`--tab-bar-accent`, #0055b3 light /
+  #7ac0ff dark) and #3291FF focus ring are NOT used; by the app owner's rule
+  the selection is neutral frosted white in both themes with neutral focus
+  rings, and no purple/violet/indigo/blue selection colour appears anywhere.
+- Fallbacks follow upstream: with reduced motion the pill simply moves to the
+  chosen tab (no lift, no drag physics, no idle rendering — the frame loop
+  runs only while a spring is moving and stops when everything settles);
+  keyboard keeps one tab stop with arrows/Home/End; a cancelled drag returns
+  to the previous selection; the synthetic click after a release is
+  suppressed for 500ms so a drag chooses exactly once; vertical scrolling
+  still works (`touch-pan-y`), so a vertical pull cancels the press.
+- The demo page's 13x7 distance-faded background grid is omitted: it is
+  decoration of the upstream demo page, not part of the GlassTabBar
+  component, and forcing it behind finance screens would clutter data
+  screens and cost rendering on the owner's phone for no functional gain.
+- The existing Add/Quick Add entry point is untouched and stays separate
+  from the tab bar, as before; no other component was changed for this
+  release. No upstream source files are copied into this repository.

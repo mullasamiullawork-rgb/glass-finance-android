@@ -10,10 +10,10 @@ const css = readFileSync("web/src/styles.css", "utf8");
 const v4 = css.slice(css.indexOf("v7.0.54: complete liquid glass v4"));
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 
-test("v4 single-source version is 7.0.54 and the workflow guard stays above 7.0.53", () => {
-  assert.equal(pkg.version, "7.0.54");
+test("v4 single-source version follows package.json (7.0.55) and the workflow guard stays above 7.0.53", () => {
+  assert.equal(pkg.version, "7.0.55");
   const wf = readFileSync(".github/workflows/android-build.yml", "utf8");
-  assert.match(wf, /7\.0\.54 -> code 30054/);
+  assert.match(wf, /7\.0\.55 -> code 30055/);
   assert.match(wf, /\[ "\$VC" -gt 30053 \]/);
 });
 

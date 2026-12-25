@@ -80,7 +80,7 @@ jobs:
           path: android/app/schemas/
           if-no-files-found: warn
 
-      # versionCode/versionName come from package.json (single source of truth): 7.0.54 -> code 30054, name 7.0.54-debug. Bump package.json for every release; never edit these numbers by hand.
+      # versionCode/versionName come from package.json (single source of truth): 7.0.55 -> code 30055, name 7.0.55-debug. Bump package.json for every release; never edit these numbers by hand.
       - name: Build debug APK
         working-directory: android
         run: |
@@ -144,4 +144,4 @@ jobs:
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
             --title "Finance Tracker $PKG_VERSION (debug build #${{ github.run_number }})" \
-            --notes "Finance Tracker $PKG_VERSION (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data — package, signing key and stored data are unchanged. This release is the complete liquid-glass v4 redesign across the whole app: every card, list, button, chip, segmented control, sheet, menu, input, switch, toast, banner and chart surface now shares one neutral frosted-white glass material system (28px cards, frosted closing sheet and menus, glass toast) in both light and dark themes, with the springy lens kept in the main bottom navigation only and clear static glass selection in in-app tabs. All finance features, calculations, backups and data formats are unchanged, and live prices keep working as before (optional own-key EODHD first in Settings, Live prices, with delayed Yahoo as fallback; no key is built into the app). Prices remain honestly labelled delayed (~15 min). Debug-signed, not Play-ready." \
+            --notes "Finance Tracker $PKG_VERSION (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data — package, signing key and stored data are unchanged. This release is the complete liquid-glass v4 redesign across the whole app: every card, list, button, chip, segmented control, sheet, menu, input, switch, toast, banner and chart surface now shares one neutral frosted-white glass material system (28px cards, frosted closing sheet and menus, glass toast) in both light and dark themes, and the bottom navigation itself upgraded to the faithful GlassTabBar motion — the selection lifts into a travelling glass lens under a press, follows a drag longer and thinner with speed, and the bar swells and stretches past its ends before springing back — plus clear static glass selection in in-app tabs. All finance features, calculations, backups and data formats are unchanged, and live prices keep working as before (optional own-key EODHD first in Settings, Live prices, with delayed Yahoo as fallback; no key is built into the app). Prices remain honestly labelled delayed (~15 min). Debug-signed, not Play-ready." \

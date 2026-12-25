@@ -159,6 +159,7 @@
 
   /* 4. What's new. */
   P.WHATS_NEW = [
+    ["✨", "Bottom tabs upgraded", "Press a bottom tab and the selection lifts into a glass lens; drag across tabs and it follows, stretching with your speed, while the bar swells under your finger and stretches past its ends before springing back. Same five screens, same data — nothing else changes."],
     ["✨", "Complete liquid-glass redesign", "Every screen now uses the same neutral frosted-white glass look — cards, lists, buttons, menus, sheets, inputs and charts — in light and dark themes. The springy lens still moves only in the bottom navigation, so tabs stay fast and clear."],
     ["🧾", "Glass sheets and toasts", "Add, edit and confirm sheets now sit on a frosted glass pane, and brief messages like Saved appear as small glass toasts instead of solid pills. Nothing about saving changes: tap Save once, exactly as before."],
     ["📈", "Stronger live prices", "Prices now try a second Yahoo host automatically when the first one fails. In Settings → Live prices you can also add your own free EODHD key so documented EODHD prices are tried first, with Yahoo as backup — the key stays only on your phone, and prices stay labelled delayed."],

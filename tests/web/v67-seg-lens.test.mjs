@@ -30,7 +30,9 @@ test("v7.3 retains one main-nav lens and no in-app segmented-control lens", () =
   assert.match(app, /lens\.className = "nav-glass-lens"/);
   assert.match(css, /\.tabbar \.nav-glass-lens\{/);
   assert.doesNotMatch(bills + analytics, /nav-glass-lens|seg-lens-pill|data-glass-traveling/);
-  assert.doesNotMatch(app, /function segLens\(|function glassTabsLens\(|requestAnimationFrame\(frame\)/);
+  // v7.0.55: the main bottom nav now legitimately runs its own spring frame
+  // loop (upstream GlassTabBar motion); in-app segmented controls still must not.
+  assert.doesNotMatch(app, /function segLens\(|function glassTabsLens\(/);
   assert.doesNotMatch(template, /id="gf-glass-refraction"/);
   assert.match(template, /id="gf-glass-button-refraction"/, "button refraction remains independent");
 });

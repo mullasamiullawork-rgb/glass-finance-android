@@ -140,7 +140,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring .c b{font-size:22px}
 /* tab bar + fab */
-.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sab));width:min(448px,calc(100% - 24px));border-radius:999px;display:flex;padding:6px;z-index:40}
+.tabbar{position:fixed;left:0;right:0;margin-left:auto;margin-right:auto;bottom:calc(12px + var(--sab));width:min(448px,calc(100% - 24px));border-radius:999px;display:flex;padding:6px;z-index:40}
 .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:999px;color:var(--text2);text-decoration:none;font-size:12px;font-weight:600}
 .tabbar a[aria-current=page]{color:var(--accent);background:var(--glass-3)}
 .tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -1670,3 +1670,26 @@ input[type=range]:focus-visible{outline:2px solid var(--lg-focus);outline-offset
   }
   .tabbar .nav-glass-lens{transition:none!important}
 }
+
+/* ===== v7.0.55: bottom tab bar — upstream GlassTabBar motion, WebView adaptation =====
+   The springs run in JS (app.js navigationLens, ported TAB_BAR laws), so the
+   pill and lens carry no CSS transition here. CSS keeps the material: the
+   resting pill under the frosted bar, and the lifted frosted lens (lit from
+   above, fine top line, soft shadow) that takes over as the pill fades.
+   Centering no longer uses a transform (the base rule above now centers with
+   margins), so the motion can write translate/scale on the bar itself for
+   the press swell and the past-the-end pull. */
+.tabbar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tabbar a:active{transform:none}
+.tabbar .tab-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transform-origin:center center}
+.tabbar .nav-rest-pill{position:absolute;left:0;top:0;z-index:0;display:block;pointer-events:none;border-radius:999px;box-sizing:border-box;opacity:0;background:rgba(20,22,26,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+:root[data-theme=dark] .tabbar .nav-rest-pill{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.tabbar .nav-glass-lens{transition:none}
+.tabbar .nav-glass-lens:before{content:"";position:absolute;left:10%;right:10%;top:1px;height:1px;border-radius:999px;background:rgba(255,255,255,.85)}
+:root[data-theme=dark] .tabbar .nav-glass-lens:before{background:rgba(255,255,255,.35)}
+.tabbar[data-glass-pointed] a:focus-visible{outline:none}
+@media(prefers-reduced-transparency:reduce){
+  .tabbar .nav-rest-pill{background:#e7e9e7;box-shadow:none}
+  :root[data-theme=dark] .tabbar .nav-rest-pill{background:#2e3134}
+}
+@media(prefers-reduced-motion:reduce){.tabbar .tab-inner{transition:none!important}}

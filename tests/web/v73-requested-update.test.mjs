@@ -82,13 +82,25 @@ test("v7.3 creates one spring lens for main navigation only; sub-tabs stay stati
   nav.getBoundingClientRect = () => ({ left: 10, top: 600, width: 340, height: 64, right: 350, bottom: 664 });
   const links = [...nav.querySelectorAll("a[data-tab]")];
   links.forEach((link, i) => { link.getBoundingClientRect = () => ({ left: 10 + i * 68, top: 606, width: 68, height: 52, right: 78 + i * 68, bottom: 658 }); });
+  const pill = nav.querySelector(":scope > .nav-rest-pill");
+  assert.ok(pill, "one resting pill is owned by the main bottom navigation");
+  assert.equal(nav.querySelectorAll(".nav-rest-pill").length, 1);
   w.GF.render();
-  assert.equal(lens.style.transform, "translate3d(3.00px,9.00px,0)", "Home lens is positioned under the selected tab");
+  // v7.0.55 GlassTabBar motion: at rest the pill sits under the selected tab,
+  // reaching 4px past each side of it and 4px in from the bar's top/bottom.
+  assert.equal(pill.style.left, "-4px", "Home pill starts 4px before the Home tab");
+  assert.equal(pill.style.width, "76px", "Home pill covers the tab plus 4px overhang each side");
+  assert.equal(pill.style.top, "4px", "Home pill is inset 4px from the bar top");
+  assert.equal(pill.style.opacity, "1", "resting pill is fully shown");
+  assert.equal(lens.style.opacity, "0", "lifted lens stays hidden at rest");
   assert.equal(links[0].getAttribute("aria-selected"), "true");
-  links[3].click(); await tick(35);
+  links[3].click();
+  for (let i = 0; i < 120 && pill.style.left !== "200px"; i++) await tick(50);
   assert.equal(links[3].getAttribute("aria-current"), "page");
   assert.equal(links[3].getAttribute("aria-selected"), "true");
-  assert.equal(lens.style.transform, "translate3d(207.00px,9.00px,0)", "the same lens glides to Analytics");
+  assert.equal(pill.style.left, "200px", "the same pill glides to Analytics and settles there");
+  assert.equal(pill.style.opacity, "1", "settled pill is fully shown again");
+  assert.equal(lens.style.opacity, "0", "lifted lens hands back to the pill once settled");
   assert.equal(nav.querySelectorAll(".nav-glass-lens").length, 1, "navigation never duplicates its lens");
 
   w.GF.store.data.bills = [{ id: "b1", name: "Test bill", amount: 1000, dueDate: w.GF.D.today(), paid: false, repeat: "none", categoryId: "cat_bills" }];
