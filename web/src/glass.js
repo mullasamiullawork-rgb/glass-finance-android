@@ -964,7 +964,7 @@
   GF.glassMenuConsts = GM;
 
 
-  function enhance(root) { try { enhanceButtons(root || document); } catch (e) {} mountDateReels(root || document); try { syncSwitches(); } catch (e) {} }
+  function enhance(root) { try { enhanceButtons(root || document); } catch (e) {} mountDateReels(root || document); try { syncSwitches(); } catch (e) {} try { enhanceTabs(root || document); } catch (e) {} try { animateCounters(root || document); } catch (e) {} }
   try {
     enhance(document);
     if (document.body && typeof MutationObserver !== "undefined") {
@@ -976,9 +976,230 @@
     }
   } catch (e) {}
 
+
+  /* ---------- GlassTabs sliding lens + GlassCounter (v7.0.57) ---------- */
+  // Ported from upstream bilalgursen/liquid-glass glass-tabs.tsx + glass-lens.tsx:
+  // SPRINGS.slide {omega:14,zeta:0.75} travels the lens, SPRINGS.drag {omega:40,zeta:0.999}
+  // follows a finger, SPRINGS.press {omega:16,zeta:0.6} opens the glass, swell TRAVEL_W
+  // 0.12 / TRAVEL_H 0.35, HOLD 100ms before glass appears under a press on another option.
+  // The upstream React/WebGL2 label-refraction engine cannot run verbatim in this
+  // Capacitor WebView; the closest sound equivalent is this frosted DOM lens driven by
+  // the same springs and drag laws (never claimed as the WebGL2 effect).
+  const GT = { SLIDE: { omega: 14, zeta: 0.75 }, DRAG: { omega: 40, zeta: 0.999 }, PRESS: { omega: 16, zeta: 0.6 }, TRAVEL_W: 0.12, TRAVEL_H: 0.35, HOLD: 100, NARROW: "(max-width: 359px)" };
+  const gtStates = new WeakMap();
+  const gtClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function gtStep(sp, target, pr, dt) {
+    const d = sp.x - target, omega = pr.omega, zeta = pr.zeta;
+    if (zeta > 0.9995) {
+      const b = sp.v + omega * d, e = Math.exp(-omega * dt);
+      sp.x = target + (d + b * dt) * e;
+      sp.v = (sp.v - omega * b * dt) * e;
+    } else {
+      const wd = omega * Math.sqrt(Math.max(0, 1 - zeta * zeta));
+      const b = (sp.v + zeta * omega * d) / wd;
+      const e = Math.exp(-zeta * omega * dt);
+      const cs = Math.cos(wd * dt), sn = Math.sin(wd * dt);
+      const x = d * cs + b * sn;
+      sp.x = target + x * e;
+      sp.v = e * wd * (b * cs - d * sn) - zeta * omega * x * e;
+    }
+    const scale = Math.max(1, Math.abs(target));
+    const settled = Math.abs(sp.x - target) < 5e-4 * scale && Math.abs(sp.v) < 0.005 * scale;
+    if (settled) { sp.x = target; sp.v = 0; }
+    return !settled;
+  }
+  const gtButtons = (root) => [...root.querySelectorAll(":scope > button")];
+  const gtBox = (b) => ({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
+  const gtSelected = (root) => gtButtons(root).find((b) => b.getAttribute("aria-pressed") === "true") || null;
+  const gtNearest = (root, px) => {
+    let best = null, bd = Infinity;
+    gtButtons(root).forEach((b) => { const bx = gtBox(b), c = bx.x + bx.w / 2, d = Math.abs(c - px); if (d < bd) { bd = d; best = b; } });
+    return best;
+  };
+  function gtState(root) {
+    let s = gtStates.get(root);
+    if (!s) { s = { root, lens: null, sx: { x: 0, v: 0 }, sw: { x: 0, v: 0 }, press: { x: 0, v: 0 }, goal: null, placed: false, apart: false, dragging: false, drag: null, raf: 0, last: 0, suppressUntil: 0 }; gtStates.set(root, s); }
+    return s;
+  }
+  function gtRender(s) {
+    if (!s.lens || !s.goal) return;
+    const baseW = Math.max(0, s.sw.x), baseH = Math.max(0, s.goal.h);
+    const w = baseW * (1 + GT.TRAVEL_W * s.press.x), h = baseH * (1 + GT.TRAVEL_H * s.press.x);
+    const x = s.sx.x - (w - baseW) / 2, y = s.goal.y - (h - baseH) / 2;
+    s.lens.style.width = w.toFixed(2) + "px";
+    s.lens.style.height = h.toFixed(2) + "px";
+    s.lens.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
+    s.lens.style.opacity = s.placed ? "1" : "0";
+  }
+  function gtFrame(s) {
+    const now = performance.now();
+    let dt = s.last ? (now - s.last) / 1000 : 0.016;
+    s.last = now; dt = gtClamp(dt, 0.001, 0.05);
+    const pr = s.dragging ? GT.DRAG : GT.SLIDE;
+    let moving = false;
+    if (s.goal) moving = gtStep(s.sx, s.goal.x, pr, dt) || gtStep(s.sw, s.goal.w, pr, dt) || moving;
+    let pressTarget = (s.apart || s.dragging) ? 1 : 0;
+    if (!pressTarget && s.goal && Math.abs(s.sx.x - s.goal.x) > 6) pressTarget = 0.7;
+    moving = gtStep(s.press, pressTarget, GT.PRESS, dt) || moving;
+    gtRender(s);
+    if (moving || s.apart || s.dragging) { s.root.classList.add("gtabs-moving"); s.raf = requestAnimationFrame(() => gtFrame(s)); }
+    else { s.raf = 0; s.last = 0; s.root.classList.remove("gtabs-moving"); }
+  }
+  function gtKick(s) { if (!s.raf) { s.last = 0; s.raf = requestAnimationFrame(() => gtFrame(s)); } }
+  function gtSync(root, instant) {
+    const s = gtState(root), btn = gtSelected(root);
+    if (!btn) { s.placed = false; if (s.lens) s.lens.style.opacity = "0"; return; }
+    const box = gtBox(btn);
+    if (!box.w) return;
+    if (instant || !s.placed || reducedMotion()) {
+      if (s.raf) { cancelAnimationFrame(s.raf); s.raf = 0; }
+      s.goal = box; s.sx.x = box.x; s.sw.x = box.w; s.sx.v = s.sw.v = 0; s.press.x = s.press.v = 0; s.apart = false; s.dragging = false; s.placed = true;
+      root.classList.remove("gtabs-moving"); gtRender(s);
+      return;
+    }
+    s.goal = box; gtKick(s);
+  }
+  const gtNarrow = (typeof window !== "undefined" && window.matchMedia) ? window.matchMedia(GT.NARROW) : { matches: false, addEventListener: () => {} };
+  function gtApplySize(root) { root.dataset.size = gtNarrow.matches ? "sm" : "md"; }
+  function gtBind(root, s) {
+    const pxOf = (e) => { const r = root.getBoundingClientRect(); return e.clientX - r.left + root.scrollLeft; };
+    const cleanup = () => {
+      if (s.drag && s.drag.timer) clearTimeout(s.drag.timer);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+    };
+    const onMove = (e) => {
+      const d = s.drag; if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x0;
+      if (!d.apart && Math.abs(dx) > 6) { d.apart = true; s.apart = true; }
+      if (!d.apart) return;
+      d.dragged = Math.abs(dx) > 6;
+      s.dragging = true;
+      const btns = gtButtons(root); if (!btns.length) return;
+      const centers = btns.map((b) => { const bx = gtBox(b); return bx.x + bx.w / 2; });
+      const near = gtNearest(root, pxOf(e)) || btns[0], nb = gtBox(near);
+      const cx = gtClamp(pxOf(e), centers[0], centers[centers.length - 1]);
+      s.goal = { x: cx - nb.w / 2, y: nb.y, w: nb.w, h: nb.h };
+      gtKick(s);
+    };
+    const onUp = (e) => {
+      const d = s.drag; if (!d || e.pointerId !== d.id) return;
+      const wasDragged = d.dragged, pressBtn = d.btn;
+      cleanup(); s.drag = null; s.apart = false; s.dragging = false;
+      if (wasDragged) {
+        const near = gtNearest(root, pxOf(e));
+        if (near && near !== pressBtn) { near.click(); s.suppressUntil = Date.now() + 300; }
+      }
+      gtSync(root, false);
+    };
+    const onCancel = (e) => {
+      const d = s.drag; if (!d || e.pointerId !== d.id) return;
+      cleanup(); s.drag = null; s.apart = false; s.dragging = false; gtSync(root, false);
+    };
+    root.addEventListener("pointerdown", (e) => {
+      if (reducedMotion() || s.drag) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (!btn || !root.contains(btn) || btn.disabled) return;
+      const d = { id: e.pointerId, btn, x0: e.clientX, apart: false, dragged: false, timer: 0 };
+      s.drag = d;
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+      d.timer = setTimeout(() => {
+        if (s.drag !== d) return;
+        d.apart = true; s.apart = true; s.goal = gtBox(d.btn); gtKick(s);
+      }, GT.HOLD);
+    });
+    root.addEventListener("click", (e) => {
+      if (s.suppressUntil && Date.now() < s.suppressUntil) { e.stopPropagation(); e.preventDefault(); s.suppressUntil = 0; }
+    }, true);
+  }
+  function enhanceTabs(scope) {
+    if (!scope || !scope.querySelectorAll) return;
+    const roots = [];
+    if (scope.classList && scope.classList.contains("seg")) roots.push(scope);
+    scope.querySelectorAll(".seg").forEach((el) => roots.push(el));
+    roots.forEach((root) => {
+      if (!gtButtons(root).length) return;
+      root.classList.add("gtabs");
+      let lens = root.querySelector(":scope > .gtab-lens");
+      if (!lens) { lens = document.createElement("span"); lens.className = "gtab-lens"; lens.setAttribute("aria-hidden", "true"); root.insertBefore(lens, root.firstChild); }
+      const s = gtState(root); s.lens = lens;
+      gtApplySize(root);
+      if (!root._gtBound) { root._gtBound = true; gtBind(root, s); }
+      requestAnimationFrame(() => gtSync(root, !s.placed));
+    });
+  }
+  /* GlassCounter: upstream REEL laws (stepDur 130ms, stagger 90ms, ease [0.35,-0.02,0.43,1]),
+     direction follows the value change; ends on the exact formatted value. Real data only. */
+  const REEL = { stepDur: 130, stagger: 90, ease: "cubic-bezier(0.35,-0.02,0.43,1)" };
+  const gcPrev = new Map();
+  const gcFormat = (kind, v) => { const f = GF.fmt ? GF.fmt(v) : String(v); return kind === "inc" ? "+" + f : kind === "exp" ? "\u2212" + f : f; };
+  function animateCounters(scope) {
+    if (!scope || !scope.querySelectorAll) return;
+    const els = [];
+    if (scope.matches && scope.matches("[data-gv]")) els.push(scope);
+    scope.querySelectorAll("[data-gv]").forEach((el) => els.push(el));
+    els.forEach((el) => {
+      const key = el.getAttribute("data-gk") || "", val = Number(el.getAttribute("data-gv")), kind = el.getAttribute("data-gfmt") || "";
+      if (!isFinite(val)) return;
+      const target = gcFormat(kind, val);
+      const prev = gcPrev.get(key); gcPrev.set(key, val);
+      if (prev == null || prev === val || reducedMotion()) { if (el.textContent !== target) el.textContent = target; return; }
+      const fromS = gcFormat(kind, prev);
+      const len = Math.max(fromS.length, target.length);
+      const a = fromS.padStart(len, " "), b = target.padStart(len, " ");
+      const dir = val > prev ? 1 : -1;
+      el.setAttribute("aria-label", target);
+      el.replaceChildren();
+      let col = 0, maxMs = 0;
+      for (let i = 0; i < len; i++) {
+        const ca = a[i], cb = b[i];
+        if (!/\d/.test(cb)) { const sp = document.createElement("span"); sp.textContent = cb; el.appendChild(sp); continue; }
+        const pd = /\d/.test(ca) ? +ca : 0, td = +cb;
+        let steps = ((td - pd) * dir % 10 + 10) % 10;
+        const c = document.createElement("span"); c.className = "gcol";
+        const strip = document.createElement("span"); strip.className = "gstrip";
+        for (let k = 0; k <= steps; k++) { const dg = document.createElement("span"); dg.textContent = String(((pd + dir * k) % 10 + 10) % 10); strip.appendChild(dg); }
+        c.appendChild(strip); el.appendChild(c);
+        const dur = Math.max(1, steps) * REEL.stepDur, delay = col * REEL.stagger;
+        strip.dataset.dur = String(dur); strip.dataset.delay = String(delay);
+        col++; maxMs = Math.max(maxMs, dur + delay);
+      }
+      void el.offsetHeight;
+      el.querySelectorAll(".gstrip").forEach((strip) => {
+        const steps = strip.children.length - 1;
+        strip.style.transition = `transform ${strip.dataset.dur}ms ${REEL.ease} ${strip.dataset.delay}ms`;
+        strip.style.transform = `translateY(${(-steps * 1.2).toFixed(2)}em)`;
+      });
+      setTimeout(() => { if (el.isConnected) el.textContent = target; }, maxMs + 60);
+    });
+  }
+  try {
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", () => document.querySelectorAll(".seg.gtabs").forEach((r) => { gtApplySize(r); gtSync(r, true); }));
+      if (gtNarrow.addEventListener) gtNarrow.addEventListener("change", () => document.querySelectorAll(".seg.gtabs").forEach((r) => { gtApplySize(r); gtSync(r, true); }));
+      if (typeof MutationObserver !== "undefined" && document.body) {
+        new MutationObserver((muts) => {
+          for (const m of muts) {
+            if (m.type !== "attributes") continue;
+            const t = m.target, root = t && t.closest ? t.closest(".seg") : null;
+            if (root && root.classList.contains("gtabs")) gtSync(root, false);
+          }
+        }).observe(document.body, { attributes: true, attributeFilter: ["aria-pressed"], subtree: true });
+      }
+    }
+  } catch (e) {}
+
   GF.glassAction = glassAction;
   GF.enhanceButtons = enhanceButtons;
   GF.glassBtnIconName = glassBtnIconName;
+  GF.enhanceTabs = enhanceTabs;
+  GF.animateCounters = animateCounters;
+  GF.glassTabsConsts = GT;
+  GF.reelConsts = REEL;
   GF.openDateReel = openDateReel;
   GF.mountDateReels = mountDateReels;
   GF.dateReel = {

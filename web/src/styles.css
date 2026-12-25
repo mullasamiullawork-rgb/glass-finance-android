@@ -1749,3 +1749,14 @@ input[type=range]:focus-visible{outline:2px solid var(--lg-focus);outline-offset
 @media (prefers-reduced-motion:reduce){
   .btn:hover{transform:none!important}
 }
+
+/* v7.0.57 GlassTabs: upstream sliding lens (DOM equivalent in Capacitor WebView).
+   The lens is the resting pill; selected buttons stay transparent so nothing doubles. */
+.seg{position:relative;touch-action:pan-y}
+.gtab-lens{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;z-index:0;opacity:0;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(244,245,247,.94));border:1px solid rgba(28,30,36,.28);box-shadow:0 0 0 1px rgba(28,30,36,.20),0 6px 14px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.95);will-change:transform,width,height}
+:root[data-theme=dark] .gtab-lens{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.20));border-color:rgba(255,255,255,.5);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 6px 14px rgba(0,0,0,.4),inset 0 1px 1px rgba(255,255,255,.4)}
+.seg.gtabs>button{position:relative;z-index:1;background:transparent!important;background-image:none!important;box-shadow:none!important}
+.seg.gtabs[data-size=sm]>button{font-size:11.5px;padding-left:4px;padding-right:4px;letter-spacing:-.02em}
+.gcol{display:inline-block;height:1.2em;overflow:hidden;vertical-align:top}
+.gstrip{display:flex;flex-direction:column;line-height:1.2em;will-change:transform}
+@media (prefers-reduced-transparency:reduce){.gtab-lens{background:#ffffff;border-color:rgba(28,30,36,.35)}:root[data-theme=dark] .gtab-lens{background:#4a4d55;border-color:rgba(255,255,255,.4)}}

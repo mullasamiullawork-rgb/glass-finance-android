@@ -298,3 +298,12 @@ Adaptations, disclosed honestly (nothing here is claimed identical):
   reduced transparency drops the blur to a solid fill, and the frame loop
   runs only while a spring is moving, stopping when everything settles.
   The demo page's 13x7 distance-faded background grid is omitted, as before.
+
+Addendum (v7.0.57): GlassTabs / GlassLens / GlassCounter motion laws ported from
+bilalgursen/liquid-glass (glass-tabs.tsx, glass-lens.tsx, glass-counter.tsx and the
+SPRINGS in engine.ts: slide omega 14/zeta 0.75, drag omega 40/zeta 0.999, press
+omega 16/zeta 0.6; swell 0.12/0.35; HOLD 100ms; REEL stepDur 130ms, stagger 90ms,
+ease [0.35,-0.02,0.43,1]). The upstream React/WebGL2 refraction engine cannot run
+verbatim inside the Capacitor WebView, so v7.0.57 uses the closest DOM equivalent:
+a frosted lens driven by the same springs/drag laws and a DOM digit-reel counter.
+No upstream source files are copied into this repository.
