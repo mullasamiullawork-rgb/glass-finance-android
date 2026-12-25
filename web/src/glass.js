@@ -603,6 +603,22 @@
     let closing = false, closeTimer = null, openTimer = null, placed = false, cleaned = false;
 
     const enabledRows = (level) => level.rows.filter((r) => !r.item.disabled);
+    function menuMargins() {
+      /* v7.0.60: viewport margins are 8px plus the real system safe-area insets
+         (--sat/--sab/--sal/--sar), measured on a hidden probe so a menu can never
+         settle under the status bar or flush past a screen edge. */
+      let saw = { top: 0, bottom: 0, left: 0, right: 0 };
+      try {
+        const probe = document.createElement("span");
+        probe.setAttribute("aria-hidden", "true");
+        probe.style.cssText = "position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;padding-top:var(--sat);padding-bottom:var(--sab);padding-left:var(--sal);padding-right:var(--sar)";
+        document.body.appendChild(probe);
+        const cs = window.getComputedStyle(probe);
+        saw = { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0, right: parseFloat(cs.paddingRight) || 0 };
+        probe.remove();
+      } catch (e) {}
+      return { top: 8 + saw.top, bottom: 8 + saw.bottom, left: 8 + saw.left, right: 8 + saw.right };
+    }
     function highlight(row) {
       [mainLevel, sub && sub.level].forEach((lv) => { if (lv) lv.rows.forEach((r) => { r.el.classList.remove("gm-highlight"); r.el.removeAttribute("data-highlighted"); }); });
       if (row) { row.el.classList.add("gm-highlight"); row.el.setAttribute("data-highlighted", "true"); }
@@ -632,14 +648,17 @@
       if (focusParent) focusRow(s.row, { suppressSub: true });
     }
     function positionSubmenu(row, sroot, level) {
-      const w = sroot.offsetWidth || 200, h = sroot.offsetHeight || (level.rows.length * 44 + 12);
+      const mg = menuMargins();
       const vw = window.innerWidth || 412, vh = window.innerHeight || 915;
+      const availH = Math.max(120, vh - mg.top - mg.bottom);
+      let w = sroot.offsetWidth || 200, h = sroot.offsetHeight || (level.rows.length * 44 + 12);
+      if (h > availH) { sroot.style.maxHeight = availH + "px"; h = availH; }
       const rr = row.el.getBoundingClientRect();
       let left = rr.right + GM.SUB_SIDE_OFFSET, side = "right";
-      if (left + w > vw - 8) { left = rr.left - w - GM.SUB_SIDE_OFFSET; side = "left"; }
+      if (left + w > vw - mg.right) { left = rr.left - w - GM.SUB_SIDE_OFFSET; side = "left"; }
       let top = rr.top + GM.SUB_ALIGN_OFFSET;
-      left = clamp(left, 8, Math.max(8, vw - w - 8));
-      top = clamp(top, 8, Math.max(8, vh - h - 8));
+      left = clamp(left, mg.left, Math.max(mg.left, vw - mg.right - w));
+      top = clamp(top, mg.top, Math.max(mg.top, vh - mg.bottom - h));
       sroot.style.left = left + "px"; sroot.style.top = top + "px";
       sroot.dataset.side = side;
     }
@@ -743,26 +762,45 @@
     }
     function place() {
       const tr = trigger.getBoundingClientRect();
-      const w = root.offsetWidth || GM.MIN_WIDTH;
-      const h = root.offsetHeight || (mainLevel.rows.length * 44 + 12);
+      const mg = menuMargins();
       const vw = window.innerWidth || document.documentElement.clientWidth || 412;
       const vh = window.innerHeight || document.documentElement.clientHeight || 915;
-      const sideOff = overCenter ? 0 : (typeof opts.sideOffset === "number" ? opts.sideOffset : GM.SIDE_OFFSET);
-      let above = opts.side === "top";
+      root.style.maxWidth = "";
+      root.style.maxHeight = "";
+      const availW = Math.max(120, vw - mg.left - mg.right);
+      const availH = Math.max(120, vh - mg.top - mg.bottom);
+      let w = root.offsetWidth || GM.MIN_WIDTH;
+      let h = root.offsetHeight || (mainLevel.rows.length * 44 + 12);
+      if (w > availW) { root.style.maxWidth = availW + "px"; w = availW; }
+      if (h > availH) { root.style.maxHeight = availH + "px"; h = availH; }
+      /* v7.0.60 placement fix: over="center" now centres the menu on the trigger
+         horizontally only. Vertically the menu anchors beside the trigger with an
+         8px gap (below by default, above when side:"top" asks for it, flipping to
+         whichever side fits) and is clamped inside 8px + safe-inset margins on
+         every side, so a tall menu under a top-bar trigger can never be pushed up
+         under the status bar or flush into a corner. The FLIP vars below still
+         point back at the trigger centre, so it unfolds from / folds into the
+         trigger exactly as before. */
+      const sideOff = overCenter ? 8 : (typeof opts.sideOffset === "number" ? opts.sideOffset : GM.SIDE_OFFSET);
+      const preferAbove = opts.side === "top";
+      let above = preferAbove;
+      const belowTop = tr.bottom + sideOff;
+      const aboveTop = tr.top - sideOff - h;
       let top;
-      if (overCenter) {
-        // Upstream over="center": sideOffset 0 and the menu centred on the control on both axes; the clamp below keeps it on screen.
-        top = tr.top + tr.height / 2 - h / 2;
-        above = false;
+      if (preferAbove) {
+        if (aboveTop >= mg.top) { top = aboveTop; above = true; }
+        else if (belowTop + h <= vh - mg.bottom) { top = belowTop; above = false; }
+        else { top = clamp(aboveTop, mg.top, Math.max(mg.top, vh - mg.bottom - h)); above = true; }
+      } else {
+        if (belowTop + h <= vh - mg.bottom) { top = belowTop; above = false; }
+        else if (aboveTop >= mg.top) { top = aboveTop; above = true; }
+        else { top = clamp(belowTop, mg.top, Math.max(mg.top, vh - mg.bottom - h)); above = false; }
       }
-      else if (above) { top = tr.top - sideOff - h; if (top < 8) { above = false; top = tr.bottom + sideOff; } }
-      else { top = tr.bottom + sideOff; if (top + h > vh - 8 && tr.top - sideOff - h >= 8) { above = true; top = tr.top - sideOff - h; } }
       const align = overCenter ? "center" : (opts.align || "start");
       let left = align === "end" ? tr.right - w : align === "center" ? tr.left + (tr.width - w) / 2 : tr.left;
-      left = clamp(left, 8, Math.max(8, vw - w - 8));
-      top = clamp(top, 8, Math.max(8, vh - h - 8));
+      left = clamp(left, mg.left, Math.max(mg.left, vw - mg.right - w));
+      top = clamp(top, mg.top, Math.max(mg.top, vh - mg.bottom - h));
       root.style.left = left + "px"; root.style.top = top + "px";
-      if (h > vh - 16) root.style.maxHeight = (vh - 16) + "px";
       root.dataset.side = above ? "above" : "below"; root.dataset.align = align;
       if (!placed && !reducedMotion()) {
         const tw = tr.width || 44, th = tr.height || 44;

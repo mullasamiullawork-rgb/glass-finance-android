@@ -316,3 +316,22 @@ blue. A per-menu tap lock prevents accidental double activation, destructive
 items keep their existing confirmation, and Android back dismisses an open menu
 before anything underneath it. This build is based on the 7.0.56 codebase (the
 7.0.57/7.0.58 tabs changes were reverted at the app owner's request).
+
+
+## v7.0.60 GlassDropdownMenu placement/material fix
+
+On-device feedback on 7.0.59 showed the Accounts Manage menu settled as a
+solid-looking white card flush in the top-right corner, overlapping the
+status bar, because `over="center"` centred the tall menu on both axes of a
+top-bar trigger and clamped it to a plain 8px viewport edge, and because the
+card tint (85% white) read solid over the near-white page. In this build
+`over="center"` centres horizontally only; vertically the menu anchors 8px
+below its trigger (above when `side:"top"` is requested, flipping to whichever
+side fits) and clamps inside 8px plus the real safe-area insets on every side,
+scrolling when it cannot fit. The menu surface is now menu-specific
+translucent frosted glass (44% white, `saturate(190%) blur(22px)`, sheen
+gradient, rim + top highlight, soft shadow; matching translucent dark glass),
+the focused row is a light sheen rather than a grey fill, and width fits the
+longest label. The unfold/fold FLIP still targets the trigger centre, timings
+stay `tempo="quick"` (250ms/200ms), and every handler, the delete
+confirmation, the rapid-tap lock and menu-first Android back are unchanged.

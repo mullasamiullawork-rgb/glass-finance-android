@@ -47,8 +47,8 @@ function pointer(w, type, x, y = 632, id = 7) {
   return e;
 }
 
-test("v7.0.55 single-source version follows package.json (7.0.59, code 30059 by derivation)", () => {
-  assert.equal(pkg.version, "7.0.59");
+test("v7.0.55 single-source version follows package.json (7.0.60, code 30060 by derivation)", () => {
+  assert.equal(pkg.version, "7.0.60");
   const wf = readFileSync(".github/workflows/android-build.yml", "utf8");
   assert.match(wf, /7\.0\.56 -> code 30056, name 7\.0\.56-debug/);
 });

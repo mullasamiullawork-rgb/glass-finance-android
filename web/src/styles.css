@@ -1753,3 +1753,61 @@ input[type=range]:focus-visible{outline:2px solid var(--lg-focus);outline-offset
 @media (prefers-reduced-motion:reduce){
   .btn:hover{transform:none!important}
 }
+
+/* ===== v7.0.60: GlassDropdownMenu visible frosted material (fix for the
+   solid-white Manage menu reported on-device in 7.0.59). This final layer
+   wins over the v7 card material above for menus only: a clearly translucent
+   frosted-white surface (44% white, saturate 190% blur 22px) with a sheen
+   gradient, a defined rim plus top highlight and a soft deep shadow, so the
+   page behind softly shows through instead of reading as a pasted white
+   card. The focused/highlighted row is a light translucent sheen, never the
+   old grey pill. Width fits the longest label (capped), rows keep 44px tap
+   targets, labels/separators are compact. Neutral frosted palette only; dark
+   gets the matching translucent dark glass. Reduced transparency still
+   drops menus to the solid fill, re-asserted at the end of this layer. */
+.glass-menu{
+  width:max-content;
+  min-width:180px;
+  max-width:min(300px,calc(100vw - 24px - var(--sal) - var(--sar)));
+  padding:6px;
+  border-radius:26px;
+  color:var(--text);
+  background-color:rgba(255,255,255,.44);
+  background-image:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.06) 45%,rgba(255,255,255,.18));
+  -webkit-backdrop-filter:saturate(190%) blur(22px);
+  backdrop-filter:saturate(190%) blur(22px);
+  border:1px solid rgba(255,255,255,.85);
+  outline:1px solid rgba(20,24,32,.16);
+  outline-offset:-1px;
+  box-shadow:0 22px 48px rgba(24,28,38,.22),0 4px 14px rgba(24,28,38,.10),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),inset 1px 0 0 rgba(255,255,255,.30);
+}
+:root[data-theme=dark] .glass-menu{
+  background-color:rgba(32,34,40,.52);
+  background-image:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 45%,rgba(255,255,255,.08));
+  -webkit-backdrop-filter:saturate(180%) blur(22px);
+  backdrop-filter:saturate(180%) blur(22px);
+  border-color:rgba(255,255,255,.30);
+  outline-color:rgba(255,255,255,.14);
+  box-shadow:0 18px 44px rgba(0,0,0,.52),0 4px 14px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.08);
+}
+.gm-row{min-height:44px;padding:0 12px;border-radius:16px;font-size:15px;gap:10px}
+.gm-row:focus,.gm-row.gm-highlight,.gm-row[data-highlighted=true]{
+  background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.16));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+  outline:none;
+}
+:root[data-theme=dark] .gm-row:focus,:root[data-theme=dark] .gm-row.gm-highlight,:root[data-theme=dark] .gm-row[data-highlighted=true]{
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+.gm-row:active{background:rgba(255,255,255,.68)}
+:root[data-theme=dark] .gm-row:active{background:rgba(255,255,255,.20)}
+.gm-row:focus-visible{outline:2px solid var(--lg-focus);outline-offset:-2px}
+.gm-label{padding:6px 12px 3px;font-size:11.5px;letter-spacing:.02em;font-weight:600;color:var(--text2);opacity:.85}
+.gm-sep{margin:3px 12px;background:rgba(20,24,32,.10)}
+:root[data-theme=dark] .gm-sep{background:rgba(255,255,255,.14)}
+@media (prefers-reduced-transparency:reduce){
+  .glass-menu{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:var(--glass-card-solid);background-image:none;border-color:var(--line2);outline:none;box-shadow:var(--shadow-lg)}
+  :root[data-theme=dark] .glass-menu{background-color:var(--glass-card-solid)}
+  .gm-row:focus,.gm-row.gm-highlight,.gm-row[data-highlighted=true]{background:color-mix(in srgb,currentColor 10%,transparent);box-shadow:none}
+}
