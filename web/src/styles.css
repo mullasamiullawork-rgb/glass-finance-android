@@ -1811,3 +1811,123 @@ input[type=range]:focus-visible{outline:2px solid var(--lg-focus);outline-offset
   :root[data-theme=dark] .glass-menu{background-color:var(--glass-card-solid)}
   .gm-row:focus,.gm-row.gm-highlight,.gm-row[data-highlighted=true]{background:color-mix(in srgb,currentColor 10%,transparent);box-shadow:none}
 }
+
+/* ===== v7.0.61: GlassCard clear glass throughout — upstream glass-card.tsx / glass-surface.tsx (MIT) =====
+   The two upstream clear variants are different faces and are kept separate here:
+   - surface="clear" is the bare clear face (faceOf for bare clear in glass-surface.tsx:
+     frost 0, lift 0, gain 1, curve 0, saturation 1, a colour split at the rim only,
+     bezel 36% of the shorter side capped 20px, pull 1.3; CLEAR light shine .165 /
+     sheen .099 / hairline .34, dark shine .22 / sheen .0825 / hairline .34). No frost
+     and no tone of its own: what is behind stays sharp and visible, bent and lit
+     only at the rim. Used for the premium overview cards: .hero.glass totals
+     (balance, portfolio, net worth, due now, savings) and the home .acard.glass
+     account cards, at 32px corners like the upstream clear examples.
+   - tintAmount="clear" is the frosted face at amount 0 (AMOUNT.clear in
+     glass-card.tsx; faceOf 'more' = -0.5 for frosted: frost 10px x 0.6 = 6px,
+     saturation x1.44, lift/gain/curve eased so more of what is behind shows
+     through, sharper). It is not the bare face: a light 6px frost still sits
+     over the backdrop. Used for secondary .card.glass cards, grouped .list.glass
+     / .daygroup lists, tiles, empty states and chart boxes, at the upstream
+     28px card corner and the glass-card.tsx shadow (0 16.5px 36px .08,
+     0 26.4px 55.9px .08).
+   WebView adaptation, disclosed: the WebGL2 engine bends only the rim band,
+   while CSS backdrop-filter is uniform across the surface. The bare-clear
+   cards therefore use a near-zero tint with a sharp middle (2px saturation
+   frost only, so the soft page background stays visible through the card)
+   plus inset rim bands for the edge light; the tintAmount-clear cards use
+   the 6px frost. Nothing renders per frame while idle, and glass nested
+   inside a card or sheet stays flat with no second backdrop filter, so
+   scrolling never stacks blurs. Neutral palette only in both themes, and
+   reduced transparency drops every card back to the solid fill. Menus,
+   sheets, buttons and tabs keep their own materials from earlier releases. */
+:root{
+  --gc-clear-bg:rgba(255,255,255,.15);
+  --gc-clear-sheen:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,.05) 44%,rgba(255,255,255,.12) 82%,rgba(34,36,39,.03));
+  --gc-clear-line:rgba(255,255,255,.72);
+  --gc-clear-outline:rgba(34,36,39,.16);
+  --gc-tintclear-bg:rgba(255,255,255,.34);
+  --gc-tintclear-sheen:linear-gradient(155deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 48%,rgba(34,36,39,.025));
+  --gc-tintclear-line:rgba(255,255,255,.60);
+  --gc-tintclear-outline:rgba(34,36,39,.09);
+  --gc-shadow:0 16.5px 36px rgba(24,26,29,.08),0 26.4px 55.9px rgba(24,26,29,.08);
+}
+:root[data-theme=dark]{
+  --gc-clear-bg:rgba(255,255,255,.07);
+  --gc-clear-sheen:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 44%,rgba(255,255,255,.08) 82%,rgba(0,0,0,.12));
+  --gc-clear-line:rgba(255,255,255,.38);
+  --gc-clear-outline:rgba(255,255,255,.12);
+  --gc-tintclear-bg:rgba(40,42,46,.46);
+  --gc-tintclear-sheen:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.035) 48%,rgba(0,0,0,.10));
+  --gc-tintclear-line:rgba(255,255,255,.27);
+  --gc-tintclear-outline:rgba(255,255,255,.10);
+  --gc-shadow:0 16.5px 36px rgba(0,0,0,.42),0 26.4px 55.9px rgba(0,0,0,.34);
+}
+/* surface="clear" (bare): premium overview cards, background visible through. */
+.hero.glass,.acard.glass{
+  border-radius:32px;
+  background-color:var(--gc-clear-bg);
+  background-image:var(--gc-clear-sheen);
+  -webkit-backdrop-filter:saturate(185%) blur(2px);
+  backdrop-filter:saturate(185%) blur(2px);
+  border:1px solid var(--gc-clear-line);
+  outline:1px solid var(--gc-clear-outline);
+  outline-offset:-1px;
+  box-shadow:var(--gc-shadow),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(34,36,39,.05),inset 1px 0 0 rgba(255,255,255,.32),inset -1px 0 0 rgba(255,255,255,.14),inset 0 0 22px rgba(255,255,255,.10);
+}
+:root[data-theme=dark] .hero.glass,:root[data-theme=dark] .acard.glass{
+  box-shadow:var(--gc-shadow),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.22),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.08),inset 0 0 22px rgba(255,255,255,.05);
+}
+:root[data-theme=dark] .hero.glass,:root[data-theme=dark] .acard.glass{
+  background-color:var(--gc-clear-bg);
+  background-image:var(--gc-clear-sheen);
+  border-color:var(--gc-clear-line);
+  outline-color:var(--gc-clear-outline);
+}
+/* tintAmount="clear" (frosted at amount 0): secondary cards and grouped lists. */
+.card.glass,.list.glass,.daygroup,.empty.glass,.tile.glass,.qa.glass,.chartbox.card.glass{
+  border-radius:28px;
+  background-color:var(--gc-tintclear-bg);
+  background-image:var(--gc-tintclear-sheen);
+  -webkit-backdrop-filter:saturate(165%) blur(6px);
+  backdrop-filter:saturate(165%) blur(6px);
+  border:1px solid var(--gc-tintclear-line);
+  outline:1px solid var(--gc-tintclear-outline);
+  outline-offset:-1px;
+  box-shadow:var(--gc-shadow),inset 0 1px 0 rgba(255,255,255,.70),inset 0 -1px 0 rgba(34,36,39,.04),inset 1px 0 0 rgba(255,255,255,.22);
+}
+:root[data-theme=dark] .card.glass,:root[data-theme=dark] .list.glass,:root[data-theme=dark] .daygroup,:root[data-theme=dark] .empty.glass,:root[data-theme=dark] .tile.glass,:root[data-theme=dark] .qa.glass,:root[data-theme=dark] .chartbox.card.glass{
+  box-shadow:var(--gc-shadow),inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(0,0,0,.20),inset 1px 0 0 rgba(255,255,255,.10);
+}
+:root[data-theme=dark] .card.glass,:root[data-theme=dark] .list.glass,:root[data-theme=dark] .daygroup,:root[data-theme=dark] .empty.glass,:root[data-theme=dark] .tile.glass,:root[data-theme=dark] .qa.glass,:root[data-theme=dark] .chartbox.card.glass{
+  background-color:var(--gc-tintclear-bg);
+  background-image:var(--gc-tintclear-sheen);
+  border-color:var(--gc-tintclear-line);
+  outline-color:var(--gc-tintclear-outline);
+}
+/* Nested panes inside a card or sheet stay flat: no stacked backdrop blurs. */
+.card.glass .card.glass,.card.glass .list.glass,.card.glass .daygroup,.hero.glass .card.glass,.hero.glass .list.glass,.sheet .card.glass,.sheet .list.glass,.sheet .daygroup{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  background-color:rgba(255,255,255,.34);
+  background-image:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+}
+:root[data-theme=dark] .card.glass .card.glass,:root[data-theme=dark] .card.glass .list.glass,:root[data-theme=dark] .card.glass .daygroup,:root[data-theme=dark] .hero.glass .card.glass,:root[data-theme=dark] .hero.glass .list.glass,:root[data-theme=dark] .sheet .card.glass,:root[data-theme=dark] .sheet .list.glass,:root[data-theme=dark] .sheet .daygroup{
+  background-color:rgba(255,255,255,.07);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+:root[data-theme=dark] .card.glass .card.glass,:root[data-theme=dark] .card.glass .list.glass,:root[data-theme=dark] .card.glass .daygroup,:root[data-theme=dark] .hero.glass .card.glass,:root[data-theme=dark] .hero.glass .list.glass,:root[data-theme=dark] .sheet .card.glass,:root[data-theme=dark] .sheet .list.glass,:root[data-theme=dark] .sheet .daygroup{
+  background-color:rgba(255,255,255,.07);
+}
+/* Tiles inside the clear hero stay flat so the hero glass shows through them. */
+.hero .kpi{
+  background:rgba(255,255,255,.38);
+  border:1px solid rgba(255,255,255,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65);
+}
+:root[data-theme=dark] .hero .kpi{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}
+@media (prefers-reduced-transparency:reduce){
+  .hero.glass,.acard.glass,.card.glass,.list.glass,.daygroup,.empty.glass,.tile.glass,.qa.glass,.chartbox.card.glass,.card.glass .card.glass,.card.glass .list.glass,.hero.glass .card.glass,.sheet .card.glass,.sheet .list.glass{
+    -webkit-backdrop-filter:none;backdrop-filter:none;background-image:none;background-color:var(--glass-card-solid);
+  }
+}

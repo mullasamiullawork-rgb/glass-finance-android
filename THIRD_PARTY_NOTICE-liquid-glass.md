@@ -335,3 +335,26 @@ the focused row is a light sheen rather than a grey fill, and width fits the
 longest label. The unfold/fold FLIP still targets the trigger centre, timings
 stay `tempo="quick"` (250ms/200ms), and every handler, the delete
 confirmation, the rapid-tap lock and menu-first Android back are unchanged.
+
+
+## v7.0.61 GlassCard clear glass throughout
+
+The card upgrade follows the upstream `glass-card.tsx` together with
+`glass-surface.tsx` and `glass-layer.tsx`. The two clear variants in the
+upstream examples are different faces and are not used interchangeably:
+`surface="clear"` is the bare clear face (no frost and no tone of its own;
+the background stays sharp behind it, bent and lit only at the rim, with a
+colour split at the rim), while `tintAmount="clear"` is the frosted face at
+amount 0 (a light 6px frost, eased lift/gain/curve and higher saturation, so
+more of what is behind shows through). In this app the bare-clear face is
+used for the premium overview cards (total balance, portfolio, net worth and
+account summary cards, at 32px corners) and the amount-0 frosted face for
+secondary cards, grouped lists, tiles, empty states and chart boxes (28px
+corners, the upstream card shadow). The upstream React/WebGL2 engine, which
+bends only the rim band behind each card, cannot run verbatim inside this
+Capacitor WebView, so the closest DOM equivalent is used: a near-zero tint
+with a sharp middle and inset rim-light bands for the bare face, and the
+6px frost for the amount-0 face. Nothing renders per frame while idle, and
+glass nested inside a card or sheet is flat with no second backdrop filter.
+Reduced transparency drops cards to a solid fill. Cards keep their existing
+data, handlers and calculations, in the neutral palette in both themes.
