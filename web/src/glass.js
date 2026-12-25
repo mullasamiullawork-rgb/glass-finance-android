@@ -139,7 +139,7 @@
     const id = btn.id || "";
     const act = (btn.getAttribute("data-act") || "").toLowerCase();
     // v7.0.62: Save buttons are plain centred text only — no leading tick/check
-    // icon (Samiulla, 25 Dec Poco screenshot of Add transaction "✓ Save").
+    // icon (Samiulla, 25 Dec Poco photo of Add transaction "✓ Save").
     // This runs before the save-id mapping so every Save-labelled primary
     // (Save, Save changes, Save anyway, Save budgets/corrections/key, and the
     // edit-mode "Save" on asset/liability/investment/loan/recurring sheets)
