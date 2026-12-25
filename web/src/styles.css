@@ -1388,3 +1388,285 @@ input.dr-input{cursor:pointer;padding-right:38px;
   box-shadow:0 6px 16px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.22),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.08);
 }
 @media(prefers-reduced-motion:reduce){.tabbar .nav-glass-lens{transition:none!important}}
+
+/* ===== v7.0.54: complete liquid glass v4 design system (whole app) =====
+   One neutral frosted-white material system for every screen, adapted for the
+   Android WebView from the official onemorethink documentation and the
+   bilalgursen liquid-glass components (MIT, see THIRD_PARTY_NOTICE).
+   Upstream optical constants are reused where they fit a phone: card tint
+   .85 light / .62 dark (#282828), card frost blur 3px at 150% saturation,
+   field tint .74 at 3.5px, pane (dialog / toast / menu) tint .6 at 10.25px,
+   28px card corner and the two-layer soft shadow. The upstream React/WebGL2
+   refraction engine cannot run verbatim inside this Capacitor WebView, so
+   bend and rim light are recreated as static inset bands lit from the top
+   left; the platform backdrop filter repaints the frost natively on scroll
+   and nothing renders per frame while idle. Established app rules are kept:
+   neutral palette only, the travelling lens lives in the main bottom navigation
+   only, in-app segmented controls keep a static glassy selected state, and
+   the number pad stays free of springs, filters and per-key work. */
+:root{
+  --lg-card-bg:rgba(255,255,255,.85);
+  --lg-card-blur:3px;
+  --lg-card-sat:150%;
+  --lg-field-bg:rgba(255,255,255,.74);
+  --lg-field-blur:3.5px;
+  --lg-pane-bg:rgba(255,255,255,.62);
+  --lg-pane-blur:10.25px;
+  --lg-radius-card:28px;
+  --lg-shadow-card:0 16.5px 36px rgba(0,0,0,.08),0 26.4px 55.9px rgba(0,0,0,.08);
+  --lg-rim-line:rgba(255,255,255,.85);
+  --lg-focus:#404040;
+}
+:root[data-theme=dark]{
+  --lg-card-bg:rgba(40,40,40,.62);
+  --lg-field-bg:rgba(255,255,255,.10);
+  --lg-pane-bg:rgba(10,10,10,.64);
+  --lg-shadow-card:0 16.5px 36px rgba(0,0,0,.34),0 26.4px 55.9px rgba(0,0,0,.30);
+  --lg-rim-line:rgba(255,255,255,.45);
+  --lg-focus:#e5e5e5;
+}
+
+/* Cards and panels: one card material at every depth (hero, lists, tiles,
+   account cards, empty states). Nested panes inside a card stay flat with
+   no second backdrop blur, which keeps scrolling cheap. */
+.card.glass,.acard.glass,.list.glass,.hero.glass,.empty.glass,.tile.glass,.qa.glass,.daygroup,.chartbox.card.glass{
+  border-radius:var(--lg-radius-card);
+  background-color:var(--lg-card-bg);
+  -webkit-backdrop-filter:saturate(var(--lg-card-sat)) blur(var(--lg-card-blur));
+  backdrop-filter:saturate(var(--lg-card-sat)) blur(var(--lg-card-blur));
+  border:1px solid var(--lg-rim-line);
+  outline:1px solid var(--lg-rim-line);
+  outline-offset:-2px;
+  box-shadow:var(--lg-shadow-card),inset 0 1px 0 rgba(255,255,255,.80),inset 0 -1px 0 rgba(26,32,28,.04),inset 1px 0 0 rgba(255,255,255,.28);
+}
+:root[data-theme=dark] .card.glass,:root[data-theme=dark] .acard.glass,:root[data-theme=dark] .list.glass,:root[data-theme=dark] .hero.glass,:root[data-theme=dark] .empty.glass,:root[data-theme=dark] .tile.glass,:root[data-theme=dark] .qa.glass,:root[data-theme=dark] .daygroup,:root[data-theme=dark] .chartbox.card.glass{
+  background-color:var(--lg-card-bg);
+  border-color:rgba(255,255,255,.45);
+  outline-color:rgba(0,0,0,.17);
+  box-shadow:var(--lg-shadow-card),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.22),inset 1px 0 0 rgba(255,255,255,.10);
+}
+.hero.glass{box-shadow:var(--lg-shadow-card),0 8px 22px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.85)}
+.kpi,.hero .kpi{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:rgba(255,255,255,.55);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
+}
+:root[data-theme=dark] .kpi,:root[data-theme=dark] .hero .kpi{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+
+/* Buttons, chips and icon buttons: the same clear glass at small scale,
+   with a neutral focus ring. Press movement still comes from the spring
+   engine in app.js; nothing here animates continuously. */
+.btn,.chip,.iconbtn.glass,.glass-bgroup-body,.glass-bgroup-plus{
+  -webkit-backdrop-filter:saturate(160%) blur(6px);
+  backdrop-filter:saturate(160%) blur(6px);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--rim-top),inset 0 -1px 0 rgba(26,32,28,.04);
+}
+.glass-bgroup-body{
+  background-color:rgba(255,255,255,.62);
+  border:1px solid var(--lg-rim-line);
+  box-shadow:var(--lg-shadow-card),inset 0 1px 0 rgba(255,255,255,.80);
+}
+.glass-bgroup-plus{
+  background-color:rgba(255,255,255,.88);
+  border:1px solid var(--lg-rim-line);
+  box-shadow:0 8px 20px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.95);
+}
+:root[data-theme=dark] .glass-bgroup-body{background-color:rgba(40,40,40,.55);border-color:rgba(255,255,255,.30)}
+:root[data-theme=dark] .glass-bgroup-plus{background-color:rgba(255,255,255,.20);border-color:rgba(255,255,255,.35);box-shadow:0 8px 20px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.30)}
+.btn:focus-visible,.chip:focus-visible,.iconbtn:focus-visible,.glass-bgroup-item:focus-visible,.gm-row:focus-visible{
+  outline:2px solid var(--lg-focus);outline-offset:2px;
+}
+.chip[aria-pressed=true],.catgrid button[aria-pressed=true]{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.10);
+}
+.catgrid button[aria-pressed=true]{
+  background-color:rgba(255,255,255,.78);
+  border-color:rgba(255,255,255,.90);
+  color:var(--text);
+}
+:root[data-theme=dark] .catgrid button[aria-pressed=true]{background-color:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
+
+/* Segmented controls: a quiet glass track; the selected option is static
+   glass with no travelling lens (the lens stays in the bottom nav only). */
+.seg{
+  background-color:rgba(255,255,255,.45);
+  border:1px solid rgba(255,255,255,.70);
+  -webkit-backdrop-filter:saturate(150%) blur(6px);
+  backdrop-filter:saturate(150%) blur(6px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65);
+}
+:root[data-theme=dark] .seg{background-color:rgba(40,40,40,.50);border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.seg button{transition:background-color .25s var(--ease),color .25s var(--ease),box-shadow .25s var(--ease)}
+
+/* Fields: upstream field material (tint .74, blur 3.5px) for text, search,
+   amount and date inputs. The select keeps the native popup (the only
+   select is CSV column mapping) behind a neutral glass field and chevron. */
+.input,textarea.input,select.input{
+  background-color:var(--lg-field-bg);
+  -webkit-backdrop-filter:saturate(180%) blur(var(--lg-field-blur));
+  backdrop-filter:saturate(180%) blur(var(--lg-field-blur));
+  border:1px solid var(--lg-rim-line);
+  border-radius:16px;
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.05),inset 0 1px 0 rgba(255,255,255,.70);
+}
+:root[data-theme=dark] .input,:root[data-theme=dark] textarea.input,:root[data-theme=dark] select.input{
+  border-color:rgba(255,255,255,.26);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.input:focus{border-color:var(--lg-focus);box-shadow:0 0 0 3px rgba(64,64,64,.16),inset 0 1px 0 rgba(255,255,255,.70)}
+:root[data-theme=dark] .input:focus{box-shadow:0 0 0 3px rgba(229,229,229,.20),inset 0 1px 0 rgba(255,255,255,.14)}
+select.input{
+  appearance:none;-webkit-appearance:none;
+  padding-right:38px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23565b60' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 14px center;
+  background-size:12px 12px;
+}
+:root[data-theme=dark] select.input{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e5e5e5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Native checkbox and range fallbacks in the same material. No finance
+   screen uses a native control of either kind today (menu check items and
+   the glass switches cover that work), so these only style future fields. */
+input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;
+  width:24px;height:24px;min-width:24px;border-radius:8px;flex:none;cursor:pointer;
+  display:inline-grid;place-items:center;
+  border:1px solid var(--lg-rim-line);
+  background-color:rgba(255,255,255,.65);
+  -webkit-backdrop-filter:saturate(160%) blur(4px);backdrop-filter:saturate(160%) blur(4px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.80);
+}
+input[type=checkbox]:checked{background-color:#2b2e33;border-color:#2b2e33}
+input[type=checkbox]:checked::after{content:"✓";color:#fff;font-size:14px;font-weight:800;line-height:1}
+:root[data-theme=dark] input[type=checkbox]{background-color:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
+:root[data-theme=dark] input[type=checkbox]:checked{background-color:#e5e5e5;border-color:#e5e5e5}
+:root[data-theme=dark] input[type=checkbox]:checked::after{color:#14161a}
+input[type=checkbox]:focus-visible{outline:2px solid var(--lg-focus);outline-offset:2px}
+input[type=range]{
+  appearance:none;-webkit-appearance:none;
+  width:100%;height:32px;background:transparent;cursor:pointer;
+}
+input[type=range]::-webkit-slider-runnable-track{
+  height:8px;border-radius:999px;background:var(--line2);
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.10);
+}
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;
+  width:24px;height:24px;margin-top:-8px;border-radius:50%;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.72));
+  border:1px solid rgba(255,255,255,.90);
+  box-shadow:0 3px 10px rgba(0,0,0,.16),inset 0 1px 0 #fff;
+}
+input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:var(--line2)}
+input[type=range]::-moz-range-thumb{
+  width:24px;height:24px;border-radius:50%;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.72));
+  border:1px solid rgba(255,255,255,.90);
+  box-shadow:0 3px 10px rgba(0,0,0,.16),inset 0 1px 0 #fff;
+}
+input[type=range]:focus-visible{outline:2px solid var(--lg-focus);outline-offset:2px}
+
+/* Sheets are the app dialog surface: upstream pane material (tint .6,
+   blur 10.25px) with 28px top corners. Menus open over the page in the
+   card material with the same rim treatment. */
+.sheet{
+  border-radius:var(--lg-radius-card) var(--lg-radius-card) 0 0;
+  background-color:var(--lg-pane-bg);
+  -webkit-backdrop-filter:saturate(155%) blur(var(--lg-pane-blur));
+  backdrop-filter:saturate(155%) blur(var(--lg-pane-blur));
+  border:1px solid var(--lg-rim-line);
+  border-bottom:0;
+  box-shadow:0 -14px 44px rgba(0,0,0,.16),0 16.5px 36px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.80);
+}
+:root[data-theme=dark] .sheet{
+  background-color:var(--lg-pane-bg);
+  border-color:rgba(255,255,255,.28);
+  box-shadow:0 -14px 44px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.glass-menu{
+  background-color:var(--lg-card-bg);
+  -webkit-backdrop-filter:saturate(var(--lg-card-sat)) blur(var(--lg-pane-blur));
+  backdrop-filter:saturate(var(--lg-card-sat)) blur(var(--lg-pane-blur));
+  border:1px solid var(--lg-rim-line);
+  box-shadow:var(--lg-shadow-card),inset 0 1px 0 rgba(255,255,255,.80);
+}
+:root[data-theme=dark] .glass-menu{background-color:rgba(40,40,40,.72);border-color:rgba(255,255,255,.30)}
+
+/* Toast: a small pane surface (tint .6, blur 10.25px), readable in both
+   themes, instead of the older solid pill. */
+.toast{
+  border-radius:22px;
+  background-color:var(--lg-pane-bg);
+  color:var(--text);
+  -webkit-backdrop-filter:saturate(155%) blur(var(--lg-pane-blur));
+  backdrop-filter:saturate(155%) blur(var(--lg-pane-blur));
+  border:1px solid var(--lg-rim-line);
+  box-shadow:0 16.5px 36px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.80);
+}
+:root[data-theme=dark] .toast{
+  background-color:rgba(10,10,10,.68);
+  color:#f5f5f5;
+  border-color:rgba(255,255,255,.28);
+  box-shadow:0 16.5px 36px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.toast button{color:var(--text);background:rgba(127,127,127,.18)}
+
+/* Banners, warnings, errors, badges and progress: neutral glass surfaces
+   that keep their existing semantic colours and wording. */
+.banner.glass,.warnbox,.errbox{
+  -webkit-backdrop-filter:saturate(150%) blur(6px);
+  backdrop-filter:saturate(150%) blur(6px);
+  border:1px solid var(--lg-rim-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.70);
+}
+:root[data-theme=dark] .banner.glass,:root[data-theme=dark] .warnbox,:root[data-theme=dark] .errbox{border-color:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.badge{
+  -webkit-backdrop-filter:saturate(140%) blur(4px);
+  backdrop-filter:saturate(140%) blur(4px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.60);
+}
+.bar{
+  background:rgba(127,127,127,.16);
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 3px rgba(15,23,42,.10),inset 0 1px 0 rgba(255,255,255,.55);
+}
+
+/* Chart surfaces: the card material above carries the chart boxes on the
+   analytics, investment and net worth screens. Only the surface and text
+   edge change here; plotted data, axes and colours are untouched. */
+.chartbox svg{border-radius:18px}
+.chartbox text{text-shadow:0 1px 0 rgba(255,255,255,.35)}
+:root[data-theme=dark] .chartbox text{text-shadow:none}
+
+/* Bottom navigation: the single travelling lens stays here only, with the
+   springier overshoot settle from the previous release. */
+.tabbar{
+  -webkit-backdrop-filter:saturate(155%) blur(10.25px);
+  backdrop-filter:saturate(155%) blur(10.25px);
+  box-shadow:var(--lg-shadow-card),inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 0 1px rgba(255,255,255,.10);
+}
+
+/* Idle and accessibility guards: every glass surface drops to a solid
+   neutral fill when transparency is reduced, and motion stops when the
+   system asks for calm. The keypad rules above stay untouched. */
+@media(prefers-reduced-transparency:reduce){
+  .card.glass,.acard.glass,.list.glass,.hero.glass,.empty.glass,.tile.glass,.qa.glass,.daygroup,.chartbox.card.glass,.glass-menu,.sheet,.toast,.btn,.chip,.iconbtn,.input,.seg,.badge,.banner.glass,.warnbox,.errbox{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+    background-color:var(--glass-card-solid);
+    background-image:none;
+  }
+  :root[data-theme=dark] .card.glass,:root[data-theme=dark] .acard.glass,:root[data-theme=dark] .list.glass,:root[data-theme=dark] .hero.glass,:root[data-theme=dark] .empty.glass,:root[data-theme=dark] .tile.glass,:root[data-theme=dark] .qa.glass,:root[data-theme=dark] .daygroup,:root[data-theme=dark] .chartbox.card.glass,:root[data-theme=dark] .glass-menu,:root[data-theme=dark] .sheet,:root[data-theme=dark] .toast,:root[data-theme=dark] .btn,:root[data-theme=dark] .chip,:root[data-theme=dark] .iconbtn,:root[data-theme=dark] .input,:root[data-theme=dark] .seg,:root[data-theme=dark] .banner.glass{
+    background-color:var(--glass-card-solid);
+  }
+  .toast{color:var(--text)}
+}
+@media(prefers-reduced-motion:reduce){
+  .btn,.chip,.iconbtn,.seg button,.catgrid button,.glass-bgroup-body,.glass-bgroup-plus,.glass-bgroup-label,.tabbar a,.sheet,.toast{
+    transition:none!important;
+  }
+  .tabbar .nav-glass-lens{transition:none!important}
+}

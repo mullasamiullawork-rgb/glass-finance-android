@@ -80,7 +80,7 @@ jobs:
           path: android/app/schemas/
           if-no-files-found: warn
 
-      # versionCode/versionName come from package.json (single source of truth): 7.0.53 -> code 30053, name 7.0.53-debug. Bump package.json for every release; never edit these numbers by hand.
+      # versionCode/versionName come from package.json (single source of truth): 7.0.54 -> code 30054, name 7.0.54-debug. Bump package.json for every release; never edit these numbers by hand.
       - name: Build debug APK
         working-directory: android
         run: |
@@ -112,7 +112,7 @@ jobs:
           printf '%s\n' "$BADGING" | grep -F "application-label:'Finance Tracker'" || { echo "::error::APK application label is not Finance Tracker"; exit 1; }
           VC=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
           echo "versionCode=$VC"
-          [ "$VC" -gt 30052 ] || { echo "::error::versionCode $VC must be newer than 7.0.52 (30052)"; exit 1; }
+          [ "$VC" -gt 30053 ] || { echo "::error::versionCode $VC must be newer than 7.0.53 (30053)"; exit 1; }
           VN=$(printf '%s\n' "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
           echo "versionName=$VN"
           [ "$VN" = "${PKG_VERSION}-debug" ] || { echo "::error::APK versionName $VN does not match package.json version ${PKG_VERSION}-debug"; exit 1; }
@@ -144,4 +144,4 @@ jobs:
           gh release delete debug-latest --cleanup-tag -y || true
           gh release create debug-latest FinanceTracker-debug.apk --prerelease --target "$GITHUB_SHA" \
             --title "Finance Tracker $PKG_VERSION (debug build #${{ github.run_number }})" \
-            --notes "Finance Tracker $PKG_VERSION (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data — package, signing key and stored data are unchanged. Fixes in this release: live prices are more resilient (Yahoo now tries a second host automatically, and you can optionally add your own free EODHD key in Settings, Live prices, so documented EODHD prices are tried first with Yahoo as fallback; the key stays only on your phone and no key is built into the app); stocks like M&M now fetch the correct price and logo, including older holdings saved as MANDM; Settings and What's new now show the real version; and the liquid-glass bottom navigation and cards get a brighter edge light and springier movement in the same neutral frosted-white look. Prices remain honestly labelled delayed (~15 min). Debug-signed, not Play-ready." \
+            --notes "Finance Tracker $PKG_VERSION (debug build of ${GITHUB_SHA::7}). Install over the existing app to retain its data — package, signing key and stored data are unchanged. This release is the complete liquid-glass v4 redesign across the whole app: every card, list, button, chip, segmented control, sheet, menu, input, switch, toast, banner and chart surface now shares one neutral frosted-white glass material system (28px cards, frosted closing sheet and menus, glass toast) in both light and dark themes, with the springy lens kept in the main bottom navigation only and clear static glass selection in in-app tabs. All finance features, calculations, backups and data formats are unchanged, and live prices keep working as before (optional own-key EODHD first in Settings, Live prices, with delayed Yahoo as fallback; no key is built into the app). Prices remain honestly labelled delayed (~15 min). Debug-signed, not Play-ready." \

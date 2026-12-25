@@ -143,3 +143,38 @@ because the upstream renderer needs React and WebGL2 snapshots.
   DOM-snapshot bend and per-frame `live` repaint are not ported: the platform
   backdrop-filter repaints the frosted backdrop natively on scroll, and a per-frame
   repaint would reintroduce money-entry-class lag on low-end phones.
+
+## v4.0 complete application-wide adaptation (7.0.54)
+
+The whole app was audited screen by screen against the official documentation at
+liquidglass.onemorethink.dev/docs and the component sources in
+github.com/bilalgursen/liquid-glass (MIT, Bilal Abdullah Gürşen, 2026 — full text above).
+Upstream optical constants are reused in the final v7.0.54 section of
+`web/src/styles.css`: card tint .85 light / .62 dark on #282828 with blur 3px and
+150% saturation, 28px card corners and the two-layer soft shadow; field tint .74
+with blur 3.5px; pane tint .6 with blur 10.25px for sheets, menus and toasts; the
+dark rim line at white 45% with a black 17% outline. Bend and rim light are static
+inset bands in CSS.
+
+Honest fallbacks (nothing below is the verbatim upstream component):
+
+- The upstream React components and their WebGL2 snapshot/refraction engine cannot
+  run inside this vanilla Capacitor WebView, so every surface is a CSS adaptation
+  over the platform backdrop filter. No surface repaints per frame, and nothing
+  renders while animations are idle.
+- GlassSelect: the app has one native select (CSV column mapping). It keeps the
+  native popup behind a glass field with a neutral chevron.
+- GlassSlideToConfirm: not used for saving. Add/edit flows keep the established
+  tap-to-save button with duplicate submission blocked in code, because slide or
+  swipe saving was removed on device feedback.
+- GlassAccordion and GlassPopover: no finance screen uses an accordion or a
+  button-anchored popover today, so neither is shipped. Menus use the existing
+  pour glass menu; sheets are the dialog surface.
+- Checkbox and RangeSlider: no finance screen uses native controls of either kind
+  today (glass switches and menu check items cover that work), so both ship only
+  as styled native fallbacks in the same material.
+- In-app segmented controls keep a static glassy selected state with no travelling
+  lens, per the established app rule; the moving lens stays in the main bottom
+  navigation only.
+- If WebGL2 or backdrop filters are unavailable, or reduced transparency is on,
+  surfaces fall back to solid neutral fills and stay fully readable.
