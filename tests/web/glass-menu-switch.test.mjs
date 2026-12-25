@@ -46,7 +46,7 @@ test("v6.5 Glass Menu: pour surface, direction-aware FLIP and submenu CSS", () =
 });
 
 test("v6.5 reduced motion snaps the pour and stills the lens; reduced transparency goes solid", () => {
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s*\.glass-menu\[data-state=opening\],\.glass-menu\[data-state=closing\],\.glass-menu \.gm-items,\.glass-submenu,\.glass-submenu\[data-state=closing\]\{animation:none\}/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s*\.glass-menu\[data-state=opening\],\.glass-menu\[data-state=closing\],\.glass-menu \.gm-items(?:,\.glass-menu:not\(\.gm-over-center\) \.gm-row)?,\.glass-submenu,\.glass-submenu\[data-state=closing\]\{animation:none\}/);
   assert.match(css, /\.toggle:active,\.toggle\.sw-dragging,\.toggle\.sw-pressed\{--sw-lens:1\}/);
   assert.match(css, /@media \(prefers-reduced-transparency:reduce\)\{\s*\.glass-menu\{[^}]*backdrop-filter:none[^}]*background-color:var\(--glass-card-solid\)\}/);
 });
