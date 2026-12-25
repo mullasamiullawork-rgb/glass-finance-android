@@ -80,7 +80,7 @@ jobs:
           path: android/app/schemas/
           if-no-files-found: warn
 
-      # versionCode/versionName come from package.json (single source of truth): 7.0.55 -> code 30055, name 7.0.55-debug. Bump package.json for every release; never edit these numbers by hand.
+      # versionCode/versionName come from package.json (single source of truth): 7.0.56 -> code 30056, name 7.0.56-debug. Bump package.json for every release; never edit these numbers by hand.
       - name: Build debug APK
         working-directory: android
         run: |

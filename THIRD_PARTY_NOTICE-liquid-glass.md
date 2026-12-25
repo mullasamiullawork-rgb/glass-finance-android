@@ -254,3 +254,47 @@ Adaptations, disclosed honestly (nothing here is claimed identical):
 - The existing Add/Quick Add entry point is untouched and stays separate
   from the tab bar, as before; no other component was changed for this
   release. No upstream source files are copied into this repository.
+
+## Addendum — 7.0.56 GlassButton throughout the app
+
+The button upgrade follows the upstream `glass-button.tsx`, `glass-layer.tsx`
+(press/hover grow), `glass-surface.tsx` (clear/tinted glass faces) and the
+`engine.ts` spring and pull laws (`SPRINGS.press` omega 16 / zeta 0.6,
+`PRESS_SCALE` 1.08, `HOVER_SCALE` 1.04, `PULL` rubber-band limits, follow and
+release springs, stretch-along-the-pull with square-root thinning across it) —
+ported, as with the tab bar above, to the closest DOM equivalent for this
+Capacitor WebView. No upstream source files are copied into this repository.
+
+Adaptations, disclosed honestly (nothing here is claimed identical):
+
+- The upstream React/WebGL2 engine (canvas glass bending the page behind the
+  button, `data-glass-tone` text switching, GlassSwap letter-by-letter label
+  blur) cannot run verbatim inside the Capacitor WebView. The closest sound
+  equivalent is used instead: the upstream clear-glass fallback material
+  itself (translucent white `bg-white/60`, thin rim, `backdrop-blur` saturate)
+  with lit rim bands, driven by the same press/pull spring laws in JS.
+  Where backdrop filtering is unavailable the button still draws as a
+  translucent frosted gradient. This is an adaptation of the original
+  effect, not the original shader, and is never presented as WebGL2.
+- Buttons keep this app's handlers and one-native-click behaviour exactly: a
+  press-and-drag never fires the action, tap-to-save still saves exactly
+  once (the GlassAction pending lock still blocks a second tap), destructive
+  buttons still confirm first, and chips/segmented controls still only grow
+  on press and never pull, so scrolling is never hijacked. The upstream
+  `@ui-sdk` Promise-pending button is not ported.
+- Sizes keep Android tap targets: the base button stays 48px, `sm` stays a
+  44px minimum instead of upstream's 32px, `lg` stays 52px, and `xl` takes
+  upstream's 64px height with 18px text and a 20px icon. Primary buttons use
+  the neutral frosted-white tinted material; danger buttons use a tinted
+  expense warning surface instead of a solid fill. Upstream's blue focus
+  ring colour is not used (neutral focus rings, per the owner's palette
+  rule); no purple/violet/indigo/blue selection colour is introduced.
+- Icons are placed at the start of buttons that have none, using this app's
+  existing stroke icon set extended with check/download/upload/transfer/
+  wallet/arrows (Hugeicons is not bundled). Buttons already carrying an icon
+  and cancel-like buttons are unchanged. The moving lens stays only in the
+  bottom tab bar; no lens was added to in-app tabs.
+- Fallbacks follow upstream: reduced motion removes the pull and growth,
+  reduced transparency drops the blur to a solid fill, and the frame loop
+  runs only while a spring is moving, stopping when everything settles.
+  The demo page's 13x7 distance-faded background grid is omitted, as before.

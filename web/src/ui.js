@@ -25,6 +25,13 @@
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    check: '<path d="M4 12.5 9.5 18 20 6.5"/>',
+    download: '<path d="M12 3v11M7 9.5l5 5 5-5"/><path d="M4 20h16"/>',
+    upload: '<path d="M12 14V3M7 8l5-5 5 5"/><path d="M4 20h16"/>',
+    transfer: '<path d="M4 7h13M13.5 3.5 17 7l-3.5 3.5M20 17H7M10.5 13.5 7 17l3.5 3.5"/>',
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16.5 14.5h.01"/>',
+    arrowdown: '<path d="M12 4v15M6 13.5l6 6 6-6"/>',
+    arrowup: '<path d="M12 19V4M6 10l6-6 6 6"/>',
   };
   GF.icon = (n, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ""}</svg>`;
 

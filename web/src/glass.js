@@ -46,8 +46,14 @@
     // v7.5: plain centred text only — no arrow droplet, divider or reserved space.
     btn.append(labelEl);
     let state = "idle";
+    const setLabelText = (el, text) => {
+      const svg = el.querySelector(":scope > svg");
+      el.textContent = "";
+      if (svg) el.appendChild(svg);
+      el.appendChild(document.createTextNode(text));
+    };
     const setLabel = (text) => {
-      labelEl.textContent = text;
+      setLabelText(labelEl, text);
       if (!reducedMotion()) {
         labelEl.classList.remove("ga-swap");
         void labelEl.offsetWidth;
@@ -87,7 +93,7 @@
           if (nb && nb !== btn && sheet.contains(nb)) {
             const lab = nb.querySelector(".ga-label");
             if (lab) {
-              lab.textContent = errorLabel;
+              setLabelText(lab, errorLabel);
               if (!reducedMotion()) { lab.classList.remove("ga-swap"); void lab.offsetWidth; lab.classList.add("ga-swap"); }
             }
             nb.dataset.failed = "1";
@@ -115,6 +121,54 @@
     $$("button.btn", root).forEach((b) => { if (ACTION_DEFS[b.id] && !b.dataset.gaBound) { glassAction(b); found.push(b); } });
     if (root !== document && root.matches && root.matches("button.btn") && ACTION_DEFS[root.id] && !root.dataset.gaBound) { glassAction(root); found.push(root); }
     return found;
+  }
+
+  /* ---------- GlassButton icon-at-start (v7.0.56) ----------
+     Upstream GlassButton puts its icon at iconPosition (start for finance actions).
+     This app's buttons are authored as .btn in templates, so at enhance time a
+     leading icon is added to buttons that have none yet, choosing by id / data-act /
+     label. Handlers are untouched (one native click stays); buttons that already
+     carry an svg, and cancel-like buttons, are left exactly as authored. */
+  const GLASS_BTN_SAVE_IDS = new Set(["qa-save", "ac-save", "ab-s", "be-save", "gl-save", "bl-save", "re-save", "ad-save", "bp-ok", "st-eodhd-save"]);
+  const GLASS_BTN_SKIP = /^(cancel|close|back|got it|ok|skip|continue|next|later|clear|reset|manage|replace|keep exploring)\b/;
+  function glassBtnIconName(btn) {
+    if (!btn || btn.querySelector(":scope > svg") || btn.dataset.glassBtnIcon) return null;
+    const label = (btn.textContent || "").trim().replace(/\s+/g, " ");
+    const low = label.toLowerCase();
+    if (!label || GLASS_BTN_SKIP.test(low)) return null;
+    const id = btn.id || "";
+    const act = (btn.getAttribute("data-act") || "").toLowerCase();
+    if (GLASS_BTN_SAVE_IDS.has(id)) return "check";
+    if (id === "ga-save") return "plus";
+    if (/(^|-)del($|-)|delete/.test(id) || /(delete|del)$/.test(act) || low === "delete" || low === "remove" || low.startsWith("delete ") || low.startsWith("remove ")) return "trash";
+    if (id === "ex-csv" || id === "ex-json" || low.startsWith("download ") || low.startsWith("back up")) return "download";
+    if (id === "ex-copy" || low.startsWith("copy ")) return "copy";
+    if (id === "imp-confirm" || id === "pb-file" || id === "wl-file" || act === "importpick" || act === "importstatement" || low.startsWith("import ") || low.startsWith("restore ") || low === "restore" || low.includes("choose csv")) return "upload";
+    if (low.includes("transfer")) return "transfer";
+    if (low.startsWith("save") || low === "mark as paid" || low === "paid" || low.startsWith("record ") || low.startsWith("create goal")) return "check";
+    if (low.startsWith("+") || low.startsWith("add ") || low.startsWith("new ") || low === "add" || low === "add money" || low === "add contribution") return "plus";
+    if (low.startsWith("edit") || act.endsWith("edit")) return "edit";
+    if (low.includes("budget")) return "wallet";
+    if (low === "income" || low.startsWith("add income")) return "arrowdown";
+    if (low === "expense" || low.startsWith("add expense")) return "arrowup";
+    if (low.includes("settings")) return "gear";
+    return null;
+  }
+  function enhanceButtons(root) {
+    root = root || document;
+    const list = [];
+    const each = (btn) => {
+      const name = glassBtnIconName(btn);
+      if (!name || !GF.icon) return;
+      btn.dataset.glassBtnIcon = name;
+      btn.insertAdjacentHTML("afterbegin", GF.icon(name));
+      list.push(btn);
+    };
+    try {
+      $$("button.btn, a.btn", root).forEach(each);
+      if (root !== document && root.matches && root.matches("button.btn, a.btn")) each(root);
+    } catch (e) {}
+    return list;
   }
 
   /* ---------- Glass Date Reel (vanilla adaptation) ---------- */
@@ -910,7 +964,7 @@
   GF.glassMenuConsts = GM;
 
 
-  function enhance(root) { mountDateReels(root || document); try { syncSwitches(); } catch (e) {} }
+  function enhance(root) { try { enhanceButtons(root || document); } catch (e) {} mountDateReels(root || document); try { syncSwitches(); } catch (e) {} }
   try {
     enhance(document);
     if (document.body && typeof MutationObserver !== "undefined") {
@@ -923,6 +977,8 @@
   } catch (e) {}
 
   GF.glassAction = glassAction;
+  GF.enhanceButtons = enhanceButtons;
+  GF.glassBtnIconName = glassBtnIconName;
   GF.openDateReel = openDateReel;
   GF.mountDateReels = mountDateReels;
   GF.dateReel = {

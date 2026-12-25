@@ -1693,3 +1693,59 @@ input[type=range]:focus-visible{outline:2px solid var(--lg-focus);outline-offset
   :root[data-theme=dark] .tabbar .nav-rest-pill{background:#2e3134}
 }
 @media(prefers-reduced-motion:reduce){.tabbar .tab-inner{transition:none!important}}
+
+/* ===== v7.0.56: GlassButton throughout — upstream bilalgursen/liquid-glass
+   GlassButton / GlassLayer material, WebView adaptation =====
+   Clear glass is the default button material (translucent white, thin dark
+   rim in light theme and thin light rim in dark theme, blurred saturated
+   backdrop, lit rim bands from the layer above). Primary buttons are the
+   tinted frosted-white material, prominent but neutral. Danger buttons are
+   tinted with the expense colour as a warning instead of a solid fill, so a
+   destructive action still reads at a glance in both themes. The press and
+   pull motion runs in JS (app.js, upstream springs); CSS keeps only the
+   hover growth for fine pointers and the material. Sizes follow upstream
+   proportions with this app's tap targets kept: sm stays a 44px minimum
+   (not upstream's 32px, below a comfortable Android tap target), md is the
+   base 48px button above, lg 52px, and xl is upstream's 64px / 18px.
+   The upstream WebGL2 refraction engine cannot run verbatim in the
+   Capacitor WebView, so this DOM material is the disclosed fallback; the
+   demo background grid is not used behind buttons. */
+.btn{background-color:rgba(255,255,255,.60);border:1px solid rgba(15,23,42,.10);color:var(--text);
+  -webkit-backdrop-filter:saturate(165%) blur(12px);backdrop-filter:saturate(165%) blur(12px);
+  box-shadow:0 1px 3px rgba(15,23,42,.10),inset 0 1px 0 var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+:root[data-theme=dark] .btn{background-color:rgba(255,255,255,.10);border-color:rgba(255,255,255,.15);
+  box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 1px 0 var(--rim-top),inset 0 -1px 1px var(--rim-bottom)}
+.btn.primary{color:#14161a;background-color:rgba(255,255,255,.86);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.96),rgba(244,245,247,.88)),var(--sheen-diag);
+  border:1px solid rgba(28,30,36,.18);
+  box-shadow:0 6px 16px rgba(28,30,36,.16),inset 0 1px 1px rgba(255,255,255,.96),inset 0 -1px 1px rgba(28,30,36,.08)}
+:root[data-theme=dark] .btn.primary{color:#fff;background-color:rgba(255,255,255,.22);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.16)),var(--sheen-diag);
+  border:1px solid rgba(255,255,255,.32);
+  box-shadow:0 6px 16px rgba(0,0,0,.42),inset 0 1px 1px rgba(255,255,255,.38),inset 0 -1px 1px rgba(0,0,0,.25)}
+.btn.danger{background-color:var(--expense-bg);color:var(--expense);font-weight:700;
+  border:1px solid rgba(255,255,255,0);border-color:color-mix(in srgb,var(--expense) 55%,transparent);
+  box-shadow:0 1px 3px rgba(15,23,42,.10),inset 0 1px 0 var(--rim-top),inset 0 -1px 1px rgba(0,0,0,.08)}
+:root[data-theme=dark] .btn.danger{background-color:var(--expense-bg);color:var(--expense);border-color:color-mix(in srgb,var(--expense) 60%,transparent);
+  box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 1px 0 var(--rim-top),inset 0 -1px 1px rgba(0,0,0,.25)}
+.btn.sm{min-height:44px;padding:0 16px;font-size:13px}
+.btn.sm svg{width:14px;height:14px}
+.btn.lg{min-height:52px;padding:0 28px;font-size:16px}
+.btn.lg svg{width:18px;height:18px}
+.btn.xl{min-height:64px;padding:0 32px;font-size:18px}
+.btn.xl svg{width:20px;height:20px}
+.btn svg{flex:none}
+.btn:focus-visible{outline:2px solid #404040;outline-offset:2px}
+:root[data-theme=dark] .btn:focus-visible{outline-color:#e5e5e5}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover:not(.glass-spring-motion):not(:disabled){transform:scale(1.04)}
+  .btn:hover:before{opacity:.7}
+}
+@media (prefers-reduced-transparency:reduce){
+  .btn,.btn.primary,.btn.danger{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .btn.primary{background-image:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .btn:hover{transform:none!important}
+}

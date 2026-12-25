@@ -421,22 +421,54 @@
         el.style.setProperty("--my", (((ev.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
       });
     }, { passive: true });
-    // v6.10 GlassButton adaptation: spring-driven press/release (ω=16, ζ=.6),
-    // transform-only pull for primary buttons/FAB, exact rest cleanup, one native click.
+    // v7.0.56 GlassButton adaptation: upstream bilalgursen/liquid-glass GlassButton +
+    // GlassLayer press/pull laws ported to this WebView (MIT, see THIRD_PARTY_NOTICE).
+    // Press scale 1.08 (hover 1.04) on SPRINGS.press {omega:16, zeta:0.6}; a held pointer
+    // pulls .btn/.fab through PULL rubber-band limits, stretching along the pull, then
+    // swings back on the release spring. Chips/segments only grow (never pull/hijack scroll).
     const BUTTON_SPRING = { omega: 16, zeta: 0.6 };
-    const buttonStep = (s, target, dt) => {
-      const d = s.x - target, spr = BUTTON_SPRING;
-      const wd = spr.omega * Math.sqrt(1 - spr.zeta * spr.zeta);
-      const b = (s.v + spr.zeta * spr.omega * d) / wd;
-      const e = Math.exp(-spr.zeta * spr.omega * dt);
-      const cs = Math.cos(wd * dt), sn = Math.sin(wd * dt);
-      const x = (d * cs + b * sn) * e;
-      s.x = target + x;
-      s.v = e * wd * (b * cs - d * sn) - spr.zeta * spr.omega * x;
-      const settled = Math.abs(s.x - target) < 0.0005 && Math.abs(s.v) < 0.005;
+    const BUTTON_SPRINGS = {
+      press: { omega: 16, zeta: 0.6 },
+      hoverX: { omega: 17, zeta: 0.42 },
+      hoverY: { omega: 12, zeta: 0.34 },
+    };
+    const BUTTON_PRESS_SCALE = 1.08;
+    const BUTTON_HOVER_SCALE = 1.04;
+    const PULL = {
+      on: true, smallUntil: 72, smallReach: 4, smallReachPerPx: 0.15,
+      reach: 3, reachPerPx: 0.04, reachMax: 10, resistance: 0.55,
+      follow: 0.18, followPerPx: 5e-4, release: 0.5, releaseBounce: 0.42,
+      stretch: 0.5, stretchPerSpeed: 7e-5, stretchPerDrift: 5e-5,
+      smallStretchMax: 0.2, stretchMax: 0.12, driftIn: 12, driftOut: 10,
+    };
+    const rubberBand = (offset, limit, resistance = 0.55) => {
+      if (!(limit > 0)) return 0;
+      return Math.sign(offset) * limit * (1 - 1 / ((Math.abs(offset) * resistance) / limit + 1));
+    };
+    const stepSpring = (s, target, spr, dt) => {
+      const omega = spr.omega, zeta = spr.zeta;
+      const d = s.x - target;
+      if (zeta > 0.9995) {
+        const b = s.v + omega * d;
+        const e = Math.exp(-omega * dt);
+        s.x = target + (d + b * dt) * e;
+        s.v = (s.v - omega * b * dt) * e;
+      } else {
+        const wd = omega * Math.sqrt(1 - zeta * zeta);
+        const b = (s.v + zeta * omega * d) / wd;
+        const e = Math.exp(-zeta * omega * dt);
+        const cos = Math.cos(wd * dt), sin = Math.sin(wd * dt);
+        const x = (d * cos + b * sin) * e;
+        s.x = target + x;
+        s.v = e * wd * (b * cos - d * sin) - zeta * omega * x;
+      }
+      const scale = Math.max(1, Math.abs(target));
+      const settled = Math.abs(s.x - target) < 5e-4 * scale && Math.abs(s.v) < 0.005 * scale;
       if (settled) { s.x = target; s.v = 0; }
       return !settled;
     };
+    const buttonStep = (s, target, dt, spr) => stepSpring(s, target, spr || BUTTON_SPRING, dt);
+    const clampNum = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
     let buttonMotion = null, heldBtn = null, buttonRaf = 0, buttonLastTs = 0;
     const clearButtonMotion = () => {
       if (!buttonMotion) return;
@@ -450,12 +482,43 @@
       if (!m) return;
       const dt = Math.max(0.001, Math.min(0.05, buttonLastTs ? (ts - buttonLastTs) / 1000 : 0.016));
       buttonLastTs = ts;
-      const tx = buttonStep(m.tx, m.pressed ? m.pullX : 0, dt);
-      const ty = buttonStep(m.ty, m.pressed ? m.pullY : 0, dt);
-      const sx = buttonStep(m.sx, m.pressed ? m.base * m.stretchX : 1, dt);
-      const sy = buttonStep(m.sy, m.pressed ? m.base * m.stretchY : 1, dt);
-      m.el.style.transform = `translate3d(${m.tx.x.toFixed(2)}px,${m.ty.x.toFixed(2)}px,0) scale(${m.sx.x.toFixed(4)},${m.sy.x.toFixed(4)})`;
-      if (!m.pressed && !tx && !ty && !sx && !sy) { clearButtonMotion(); return; }
+      let txTarget = 0, tyTarget = 0, pullSpring;
+      if (m.pressed && m.pullable && PULL.on) {
+        const small = m.size <= PULL.smallUntil;
+        const dx = small ? m.nowX - m.pressX : m.nowX - clampNum(m.nowX, m.restCX - m.w / 2, m.restCX + m.w / 2);
+        const dy = small ? m.nowY - m.pressY : m.nowY - clampNum(m.nowY, m.restCY - m.h / 2, m.restCY + m.h / 2);
+        const limit = small ? PULL.smallReach + PULL.smallReachPerPx * m.size : Math.min(PULL.reachMax, PULL.reach + PULL.reachPerPx * m.size);
+        txTarget = rubberBand(dx, limit, PULL.resistance);
+        tyTarget = rubberBand(dy, limit, PULL.resistance);
+        if (m.lastNowT) {
+          const pdt = Math.max(0.001, dt);
+          m.driftX += (((m.nowX - (m.lastNowX ?? m.nowX)) / pdt) - m.driftX) * Math.min(1, dt * PULL.driftIn);
+          m.driftY += (((m.nowY - (m.lastNowY ?? m.nowY)) / pdt) - m.driftY) * Math.min(1, dt * PULL.driftIn);
+        }
+        m.lastNowX = m.nowX; m.lastNowY = m.nowY; m.lastNowT = ts;
+        pullSpring = { omega: (2 * Math.PI) / (PULL.follow + PULL.followPerPx * m.size), zeta: 1 };
+      } else {
+        pullSpring = { omega: (2 * Math.PI) / PULL.release, zeta: 1 - PULL.releaseBounce };
+        m.driftX = Math.abs(m.driftX) < 1 ? 0 : m.driftX * Math.exp(-dt * PULL.driftOut);
+        m.driftY = Math.abs(m.driftY) < 1 ? 0 : m.driftY * Math.exp(-dt * PULL.driftOut);
+      }
+      const tx = buttonStep(m.tx, txTarget, dt, pullSpring);
+      const ty = buttonStep(m.ty, tyTarget, dt, pullSpring);
+      const sx = buttonStep(m.sx, m.pressed ? m.base : 1, dt, BUTTON_SPRING);
+      const sy = buttonStep(m.sy, m.pressed ? m.base : 1, dt, BUTTON_SPRING);
+      const smallNow = m.size <= PULL.smallUntil;
+      const most = smallNow ? PULL.smallStretchMax : PULL.stretchMax;
+      const along = (pull, length, drift) => Math.min(most, (PULL.stretch * Math.abs(pull.x)) / Math.max(1, length) + PULL.stretchPerSpeed * Math.abs(pull.v) + PULL.stretchPerDrift * Math.abs(drift));
+      const kx = (m.pressed || m.tx.x || m.ty.x) ? along(m.tx, m.w, m.driftX) : 0;
+      const ky = (m.pressed || m.tx.x || m.ty.x) ? along(m.ty, m.h, m.driftY) : 0;
+      const stretchX = (1 + kx) / Math.sqrt(1 + ky);
+      const stretchY = (1 + ky) / Math.sqrt(1 + kx);
+      m.stretchX = stretchX; m.stretchY = stretchY;
+      const renderSX = m.sx.x * stretchX;
+      const renderSY = m.sy.x * stretchY;
+      m.el.style.transform = `translate3d(${m.tx.x.toFixed(2)}px,${m.ty.x.toFixed(2)}px,0) scale(${renderSX.toFixed(4)},${renderSY.toFixed(4)})`;
+      const driftStill = Math.abs(m.driftX) < 1 && Math.abs(m.driftY) < 1;
+      if (!m.pressed && !tx && !ty && !sx && !sy && driftStill) { clearButtonMotion(); return; }
       buttonRaf = requestAnimationFrame(buttonFrame);
     };
     const wakeButton = () => { if (!buttonRaf) { buttonLastTs = 0; buttonRaf = requestAnimationFrame(buttonFrame); } };
@@ -468,17 +531,29 @@
         el.style.setProperty("--my", (((y - r.top) / r.height) * 100).toFixed(1) + "%");
       }
       const pullable = !!el.closest(".btn,.fab");
-      if (!buttonMotion) buttonMotion = { el, pressed: true, base: pullable ? 1.08 : 1.04, stretchX: 1, stretchY: 1, pullX: 0, pullY: 0,
-        sx: { x: 1, v: 0 }, sy: { x: 1, v: 0 }, tx: { x: 0, v: 0 }, ty: { x: 0, v: 0 }, pullable };
-      else { buttonMotion.pressed = true; buttonMotion.base = pullable ? 1.08 : 1.04; buttonMotion.stretchX = 1; buttonMotion.stretchY = 1; buttonMotion.pullable = pullable; }
-      heldBtn = { el, id, x, y };
+      const w = Math.max(r.width || el.offsetWidth || 1, 1);
+      const h = Math.max(r.height || el.offsetHeight || 1, 1);
+      const size = Math.max(w, h);
+      const base = pullable ? BUTTON_PRESS_SCALE : BUTTON_HOVER_SCALE;
+      if (!buttonMotion) buttonMotion = { el, pressed: true, base, stretchX: 1, stretchY: 1, pullX: 0, pullY: 0,
+        sx: { x: 1, v: 0 }, sy: { x: 1, v: 0 }, tx: { x: 0, v: 0 }, ty: { x: 0, v: 0 }, pullable,
+        pressX: Number.isFinite(x) ? x : (r.left + w / 2), pressY: Number.isFinite(y) ? y : (r.top + h / 2),
+        nowX: Number.isFinite(x) ? x : (r.left + w / 2), nowY: Number.isFinite(y) ? y : (r.top + h / 2),
+        restCX: r.left + w / 2, restCY: r.top + h / 2, w, h, size, driftX: 0, driftY: 0, lastNowX: null, lastNowY: null, lastNowT: 0 };
+      else {
+        buttonMotion.pressed = true; buttonMotion.base = base; buttonMotion.stretchX = 1; buttonMotion.stretchY = 1; buttonMotion.pullable = pullable;
+        buttonMotion.pressX = Number.isFinite(x) ? x : buttonMotion.pressX; buttonMotion.pressY = Number.isFinite(y) ? y : buttonMotion.pressY;
+        buttonMotion.nowX = buttonMotion.pressX; buttonMotion.nowY = buttonMotion.pressY;
+        buttonMotion.restCX = r.left + w / 2; buttonMotion.restCY = r.top + h / 2; buttonMotion.w = w; buttonMotion.h = h; buttonMotion.size = size;
+        buttonMotion.driftX = 0; buttonMotion.driftY = 0; buttonMotion.lastNowX = null; buttonMotion.lastNowY = null; buttonMotion.lastNowT = 0;
+      }
+      heldBtn = { el, id, x: buttonMotion.pressX, y: buttonMotion.pressY };
       el.classList.add("glass-pressed", "glass-spring-motion");
       wakeButton();
     };
     const releaseButton = (id) => {
       if (!buttonMotion || !heldBtn || heldBtn.id !== id) return;
       buttonMotion.pressed = false;
-      buttonMotion.stretchX = buttonMotion.stretchY = 1;
       heldBtn.el.classList.remove("glass-pressed", "glass-pulling");
       heldBtn = null;
       wakeButton();
@@ -490,16 +565,13 @@
     }, { passive: true });
     document.addEventListener("pointermove", (e) => {
       if (!heldBtn || heldBtn.id !== e.pointerId || !buttonMotion || !buttonMotion.pullable || reduced.matches) return;
-      const m = buttonMotion, dx = e.clientX - heldBtn.x, dy = e.clientY - heldBtn.y;
-      m.pullX = Math.max(-10, Math.min(10, dx * 0.35));
-      m.pullY = Math.max(-10, Math.min(10, dy * 0.35));
-      const stretch = 1 + (Math.min(Math.hypot(dx, dy), 48) / 48) * 0.06;
-      const thin = 1 - (stretch - 1) * 0.5;
-      m.stretchX = Math.abs(dx) >= Math.abs(dy) ? stretch : thin;
-      m.stretchY = Math.abs(dx) >= Math.abs(dy) ? thin : stretch;
+      const m = buttonMotion;
+      m.nowX = e.clientX; m.nowY = e.clientY;
+      m.pullX = m.nowX - m.pressX; m.pullY = m.nowY - m.pressY;
       m.el.classList.add("glass-pulling");
       wakeButton();
     }, { passive: true });
+    try { GF.glassButtonConsts = { BUTTON_SPRING, BUTTON_SPRINGS, BUTTON_PRESS_SCALE, BUTTON_HOVER_SCALE, PULL, rubberBand, stepSpring }; } catch (e) {}
     document.addEventListener("pointerup", (e) => releaseButton(e.pointerId), { passive: true });
     document.addEventListener("pointercancel", (e) => releaseButton(e.pointerId), { passive: true });
     document.addEventListener("keydown", (e) => {
