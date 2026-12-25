@@ -1195,7 +1195,7 @@
   GF.enhanceTabs = enhanceTabs;
   GF.animateCounters = animateCounters;
   GF.glassTabsConsts = GT;
-  GF.reelConsts = REEL;
+  GF.digitDrumConsts = { stiffness: GT.DRUM_STIFFNESS, damping: GT.DRUM_DAMPING, mass: GT.DRUM_MASS };
   GF.openDateReel = openDateReel;
   GF.mountDateReels = mountDateReels;
   GF.dateReel = {
