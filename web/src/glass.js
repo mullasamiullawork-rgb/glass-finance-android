@@ -561,10 +561,15 @@
      Space), outside-tap dismissal. Switch: source-derived track/knob scaled to a 28px track,
      pointer drag with the upstream flick rule (0.11 px/ms over 80ms) and lensScale 1.55 swell
      while pressed/dragging/travelling; existing handlers keep saving exactly as before. */
-  const GM = { SIDE_OFFSET: 8, SUB_SIDE_OFFSET: 8, SUB_ALIGN_OFFSET: -6, RADIUS: 24, MIN_WIDTH: 176, OPEN_MS: 450, CLOSE_MS: 300 };
+  const GM = { SIDE_OFFSET: 8, SUB_SIDE_OFFSET: 8, SUB_ALIGN_OFFSET: -6, RADIUS: 24, MIN_WIDTH: 176, OPEN_MS: 450, CLOSE_MS: 300, QUICK_OPEN_MS: 250, QUICK_CLOSE_MS: 200 };
   const GM_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const GM_CHEV = svgIcon('<path d="M9 6l6 6-6 6"/>', "gm-chev-ic");
   let activeGlassMenu = null;
+  let menuPopSkip = 0, buriedMenuPops = 0;
+  GF.__consumeMenuPopSkip = () => { if (menuPopSkip > 0) { menuPopSkip--; return true; } return false; };
+  GF.__consumeBuriedMenuPop = () => { if (buriedMenuPops > 0 && !activeGlassMenu && !(GF.sheetStack && GF.sheetStack.length)) { buriedMenuPops--; return true; } return false; };
+  GF.__menuEntryTop = () => !!(activeGlassMenu && activeGlassMenu._entryTop && activeGlassMenu._entryTop());
+  GF.__closeMenuForPop = () => { const a = activeGlassMenu; if (!a || !a._entryTop || !a._entryTop()) return false; a.close({ instant: true, focusTrigger: false, _fromPop: true }); return true; };
 
   function glassMenu(trigger, items, opts) {
     opts = opts || {};
@@ -574,10 +579,19 @@
       if (api0._closing) { api0._cancelClose(); return api0; }
       api0.close(); return null;
     }
-    if (activeGlassMenu) activeGlassMenu.close({ instant: true, focusTrigger: false });
+    if (activeGlassMenu) activeGlassMenu.close({ instant: true, focusTrigger: false, _suppressHistBack: true });
+    const quick = opts.tempo === "quick";
+    const overCenter = opts.over === "center";
+    const openMs = quick ? GM.QUICK_OPEN_MS : GM.OPEN_MS;
+    const closeMs = quick ? GM.QUICK_CLOSE_MS : GM.CLOSE_MS;
+    let activated = false, menuEntry = false, myEpoch = -1;
 
     const root = document.createElement("div");
     root.className = "glass-menu";
+    if (quick) root.classList.add("gm-quick");
+    if (overCenter) root.classList.add("gm-over-center");
+    root.dataset.tempo = quick ? "quick" : "";
+    root.dataset.over = overCenter ? "center" : "";
     root.setAttribute("role", "menu");
     root.setAttribute("aria-label", opts.label || "Menu");
     const itemsWrap = document.createElement("div");
@@ -650,7 +664,7 @@
     }
     function activateRow(row) {
       const item = row.item;
-      if (!item || item.disabled) return;
+      if (!item || item.disabled || cleaned || closing || activated) return;
       focusRow(row);
       GF.haptic && GF.haptic(6);
       if (item.type === "sub") { openSubmenu(row, { focus: true }); return; }
@@ -660,7 +674,7 @@
         const ind = row.el.querySelector(".gm-ind"); if (ind) ind.style.visibility = item.checked ? "visible" : "hidden";
         if (item.onCheckedChange) item.onCheckedChange(!!item.checked, item);
         if (item.onSelect) item.onSelect(!!item.checked, item);
-        if (item.closeOnSelect) closeMenu();
+        if (item.closeOnSelect) { activated = true; closeMenu(); }
         return;
       }
       if (item.type === "radio") {
@@ -672,13 +686,16 @@
             const ind = r.el.querySelector(".gm-ind"); if (ind) ind.style.visibility = on ? "visible" : "hidden";
           }
         });
+        activated = true;
         if (item.onValueChange) item.onValueChange(item.value, item);
         if (item.onSelect) item.onSelect(item);
         closeMenu();
         return;
       }
+      activated = true;
       if (item.onSelect) item.onSelect(item);
       if (!item.keepOpen) closeMenu();
+      else setTimeout(() => { activated = false; }, 400);
     }
     function buildItems(parent, list, level) {
       (list || []).forEach((item) => {
@@ -711,6 +728,7 @@
         if (item.type === "sub") { const ch = document.createElement("span"); ch.className = "gm-chev"; ch.setAttribute("aria-hidden", "true"); ch.innerHTML = GM_CHEV; b.appendChild(ch); }
         parent.appendChild(b);
         const row = { el: b, item, level };
+        b.style.setProperty("--glass-i", String(level.rows.length));
         level.rows.push(row);
         b.addEventListener("click", () => activateRow(row));
         b.addEventListener("pointerenter", (e) => {
@@ -729,11 +747,17 @@
       const h = root.offsetHeight || (mainLevel.rows.length * 44 + 12);
       const vw = window.innerWidth || document.documentElement.clientWidth || 412;
       const vh = window.innerHeight || document.documentElement.clientHeight || 915;
+      const sideOff = overCenter ? 0 : (typeof opts.sideOffset === "number" ? opts.sideOffset : GM.SIDE_OFFSET);
       let above = opts.side === "top";
       let top;
-      if (above) { top = tr.top - GM.SIDE_OFFSET - h; if (top < 8) { above = false; top = tr.bottom + GM.SIDE_OFFSET; } }
-      else { top = tr.bottom + GM.SIDE_OFFSET; if (top + h > vh - 8 && tr.top - GM.SIDE_OFFSET - h >= 8) { above = true; top = tr.top - GM.SIDE_OFFSET - h; } }
-      const align = opts.align || "start";
+      if (overCenter) {
+        // Upstream over="center": sideOffset 0 and the menu centred on the control on both axes; the clamp below keeps it on screen.
+        top = tr.top + tr.height / 2 - h / 2;
+        above = false;
+      }
+      else if (above) { top = tr.top - sideOff - h; if (top < 8) { above = false; top = tr.bottom + sideOff; } }
+      else { top = tr.bottom + sideOff; if (top + h > vh - 8 && tr.top - sideOff - h >= 8) { above = true; top = tr.top - sideOff - h; } }
+      const align = overCenter ? "center" : (opts.align || "start");
       let left = align === "end" ? tr.right - w : align === "center" ? tr.left + (tr.width - w) / 2 : tr.left;
       left = clamp(left, 8, Math.max(8, vw - w - 8));
       top = clamp(top, 8, Math.max(8, vh - h - 8));
@@ -755,9 +779,16 @@
       }
       placed = true;
     }
-    function cleanup(focusTrigger) {
+    function cleanup(focusTrigger, o) {
+      o = o || {};
       if (cleaned) return; cleaned = true;
       clearTimeout(closeTimer); clearTimeout(openTimer);
+      if (menuEntry && !o._fromPop) {
+        menuEntry = false;
+        if (o._suppressHistBack) buriedMenuPops++;
+        else if ((GF.__histEpoch || 0) === myEpoch) { menuPopSkip++; try { history.back(); } catch (e) {} }
+        else buriedMenuPops++;
+      } else if (o._fromPop) menuEntry = false;
       closeSubmenu(false);
       if (sub) { sub.root.remove(); sub = null; }
       document.removeEventListener("pointerdown", onPointerDown, true);
@@ -777,12 +808,12 @@
       if (cleaned || closing) return;
       o = o || {};
       const focusTrigger = o.focusTrigger !== false;
-      if (o.instant || reducedMotion() || !trigger.isConnected) { cleanup(focusTrigger); return; }
+      if (o.instant || reducedMotion() || !trigger.isConnected) { cleanup(focusTrigger, o); return; }
       closing = true; api._closing = true;
       closeSubmenu(false);
       root.dataset.state = "closing";
       root.style.pointerEvents = "none";
-      closeTimer = setTimeout(() => cleanup(focusTrigger), GM.CLOSE_MS);
+      closeTimer = setTimeout(() => cleanup(focusTrigger, o), closeMs);
     }
     function onPointerDown(e) {
       if (cleaned || closing) return;
@@ -831,6 +862,7 @@
     const api = {
       trigger, root, close: closeMenu,
       _closing: false,
+      _entryTop() { return menuEntry && (GF.__histEpoch || 0) === myEpoch; },
       _cancelClose() {
         clearTimeout(closeTimer); closing = false; api._closing = false;
         root.dataset.state = "open"; root.style.pointerEvents = "";
@@ -841,6 +873,7 @@
       subRoot: () => (sub ? sub.root : null),
     };
     activeGlassMenu = api;
+    try { GF.__histEpoch = (GF.__histEpoch || 0) + 1; myEpoch = GF.__histEpoch; history.pushState({ gfMenu: 1 }, "", location.href); menuEntry = true; } catch (e) {}
     root.style.visibility = "hidden";
     document.body.appendChild(root);
     place();
@@ -848,7 +881,7 @@
     if (reducedMotion()) root.dataset.state = "open";
     else {
       root.dataset.state = "opening";
-      openTimer = setTimeout(() => { if (!cleaned && !closing) root.dataset.state = "open"; }, GM.OPEN_MS + 30);
+      openTimer = setTimeout(() => { if (!cleaned && !closing) root.dataset.state = "open"; }, openMs + 30);
     }
     document.addEventListener("pointerdown", onPointerDown, true);
     document.addEventListener("keydown", onKeyDown, true);
@@ -964,7 +997,7 @@
   GF.glassMenuConsts = GM;
 
 
-  function enhance(root) { try { enhanceButtons(root || document); } catch (e) {} mountDateReels(root || document); try { syncSwitches(); } catch (e) {} try { enhanceTabs(root || document); } catch (e) {} try { animateCounters(root || document); } catch (e) {} }
+  function enhance(root) { try { enhanceButtons(root || document); } catch (e) {} mountDateReels(root || document); try { syncSwitches(); } catch (e) {} }
   try {
     enhance(document);
     if (document.body && typeof MutationObserver !== "undefined") {
@@ -976,226 +1009,9 @@
     }
   } catch (e) {}
 
-
-  /* ---------- GlassTabs sliding lens + GlassCounter (v7.0.58) ---------- */
-  // Adapted faithfully from the exact React Native code Samiulla posted
-  // (message C3157-T384.M1) to this Capacitor DOM frontend:
-  // - Equal-width tabs: tabWidth = (containerWidth - 2*padding) / options.length, padding 4.
-  // - Lens translateX spring: stiffness 240, damping 26, mass 0.8 (omega/zeta form below).
-  // - Pan: activates after dx > 4px; on grant the lens scales to 1.05; on move the lens
-  //   follows the finger exactly (locationX - padding - tabWidth/2, clamped to
-  //   [0, tabWidth*(n-1)]) and selection changes at midpoints via round(x/tabWidth);
-  //   on release the lens springs back to the selected tab and scale returns to 1.
-  // - DigitDrum: digits 0-9 on a drum, lineHeight = fontSize*1.1, translateY over
-  //   [0,-9*lineHeight], spring stiffness 180, damping 22, mass 0.9, columns keyed from
-  //   the right. Formatting uses GF.fmt (Indian grouping, ₹) instead of the demo's
-  //   en-US number, so stored INR values stay exact.
-  const GT = { STIFFNESS: 240, DAMPING: 26, MASS: 0.8, DRUM_STIFFNESS: 180, DRUM_DAMPING: 22, DRUM_MASS: 0.9, PADDING: 4, PRESS_SCALE: 1.05, MOVE_PX: 4, NARROW: "(max-width: 359px)" };
-  const gtOmega = (k, m) => Math.sqrt(k / m), gtZeta = (c, k, m) => c / (2 * Math.sqrt(k * m));
-  const gtStates = new WeakMap();
-  const gtClamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  function gtStep(sp, target, omega, zeta, dt) {
-    const d = sp.x - target;
-    if (zeta > 0.9995) {
-      const b = sp.v + omega * d, e = Math.exp(-omega * dt);
-      sp.x = target + (d + b * dt) * e;
-      sp.v = (sp.v - omega * b * dt) * e;
-    } else {
-      const wd = omega * Math.sqrt(Math.max(0, 1 - zeta * zeta));
-      const b = (sp.v + zeta * omega * d) / wd;
-      const e = Math.exp(-zeta * omega * dt);
-      const cs = Math.cos(wd * dt), sn = Math.sin(wd * dt);
-      const x = d * cs + b * sn;
-      sp.x = target + x * e;
-      sp.v = e * wd * (b * cs - d * sn) - zeta * omega * x * e;
-    }
-    const scale = Math.max(1, Math.abs(target));
-    const settled = Math.abs(sp.x - target) < 5e-4 * scale && Math.abs(sp.v) < 0.005 * scale;
-    if (settled) { sp.x = target; sp.v = 0; }
-    return !settled;
-  }
-  const GT_OMEGA = gtOmega(GT.STIFFNESS, GT.MASS), GT_ZETA = gtZeta(GT.DAMPING, GT.STIFFNESS, GT.MASS);
-  const DRUM_OMEGA = gtOmega(GT.DRUM_STIFFNESS, GT.DRUM_MASS), DRUM_ZETA = gtZeta(GT.DRUM_DAMPING, GT.DRUM_STIFFNESS, GT.DRUM_MASS);
-  const gtButtons = (root) => [...root.querySelectorAll(":scope > button")];
-  const gtSelected = (root) => gtButtons(root).find((b) => b.getAttribute("aria-pressed") === "true") || null;
-  function gtState(root) {
-    let s = gtStates.get(root);
-    if (!s) { s = { root, lens: null, tx: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, goalX: 0, origin: 0, top: 0, tabW: 0, tabH: 0, placed: false, dragging: false, drag: null, raf: 0, last: 0, suppressUntil: 0 }; gtStates.set(root, s); }
-    return s;
-  }
-  function gtRender(s) {
-    if (!s.lens || !s.placed || !s.tabW) return;
-    s.lens.style.width = s.tabW.toFixed(2) + "px";
-    s.lens.style.height = s.tabH.toFixed(2) + "px";
-    s.lens.style.transform = `translate3d(${(s.origin + s.tx.x).toFixed(2)}px,${s.top.toFixed(2)}px,0) scale(${s.scale.x.toFixed(4)})`;
-    s.lens.style.opacity = "1";
-  }
-  function gtFrame(s) {
-    const now = performance.now();
-    let dt = s.last ? (now - s.last) / 1000 : 0.016;
-    s.last = now; dt = gtClamp(dt, 0.001, 0.05);
-    let moving = false;
-    if (!s.dragging) moving = gtStep(s.tx, s.goalX, GT_OMEGA, GT_ZETA, dt) || moving;
-    moving = gtStep(s.scale, s.dragging ? GT.PRESS_SCALE : 1, 10, 0.5, dt) || moving;
-    gtRender(s);
-    if (moving || s.dragging) { s.root.classList.add("gtabs-moving"); s.raf = requestAnimationFrame(() => gtFrame(s)); }
-    else { s.raf = 0; s.last = 0; s.root.classList.remove("gtabs-moving"); }
-  }
-  function gtKick(s) { if (!s.raf) { s.last = 0; s.raf = requestAnimationFrame(() => gtFrame(s)); } }
-  function gtSync(root, instant) {
-    const s = gtState(root), btns = gtButtons(root), btn = gtSelected(root);
-    if (!btn || !btns.length) { s.placed = false; if (s.lens) s.lens.style.opacity = "0"; return; }
-    if (!btn.offsetWidth) return;
-    s.origin = btns[0].offsetLeft;
-    s.top = btn.offsetTop;
-    s.tabW = btns[0].offsetWidth;
-    s.tabH = btn.offsetHeight;
-    const idx = btns.indexOf(btn);
-    s.goalX = idx * s.tabW;
-    if (instant || !s.placed || reducedMotion()) {
-      if (s.raf) { cancelAnimationFrame(s.raf); s.raf = 0; }
-      s.tx.x = s.goalX; s.tx.v = 0; s.scale.x = s.dragging ? s.scale.x : 1; s.scale.v = 0; s.placed = true;
-      root.classList.remove("gtabs-moving"); gtRender(s);
-      return;
-    }
-    s.placed = true; gtKick(s);
-  }
-  const gtNarrow = (typeof window !== "undefined" && window.matchMedia) ? window.matchMedia(GT.NARROW) : { matches: false, addEventListener: () => {} };
-  function gtApplySize(root) { root.dataset.size = gtNarrow.matches ? "sm" : "lg"; }
-  function gtBind(root, s) {
-    const pxOf = (e) => { const r = root.getBoundingClientRect(); return e.clientX - r.left + root.scrollLeft; };
-    const cleanup = () => {
-      if (s.drag && s.drag.timer) clearTimeout(s.drag.timer);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
-    };
-    const onMove = (e) => {
-      const d = s.drag; if (!d || e.pointerId !== d.id) return;
-      const btns = gtButtons(root); if (!btns.length) return;
-      const w = (btns[0].offsetWidth) || s.tabW; if (!w) return;
-      if (!s.dragging && Math.abs(e.clientX - d.x0) <= GT.MOVE_PX) return;
-      s.dragging = true; d.dragged = true;
-      s.origin = btns[0].offsetLeft; s.top = btns[0].offsetTop; s.tabW = w; s.tabH = btns[0].offsetHeight;
-      const x = pxOf(e) - s.origin - w / 2;
-      const clampedX = gtClamp(x, 0, w * (btns.length - 1));
-      s.tx.x = clampedX; s.tx.v = 0; s.placed = true;
-      const hoveredIdx = gtClamp(Math.round(clampedX / w), 0, btns.length - 1);
-      const hovered = btns[hoveredIdx];
-      gtKick(s);
-      const curr = gtSelected(root);
-      if (hovered && hovered !== curr && !hovered.disabled) hovered.click();
-    };
-    const onUp = (e) => {
-      const d = s.drag; if (!d || e.pointerId !== d.id) return;
-      const wasDragged = d.dragged;
-      cleanup(); s.drag = null; s.dragging = false;
-      if (wasDragged) s.suppressUntil = Date.now() + 300;
-      gtSync(root, false);
-    };
-    const onCancel = (e) => {
-      const d = s.drag; if (!d || e.pointerId !== d.id) return;
-      cleanup(); s.drag = null; s.dragging = false; gtSync(root, false);
-    };
-    root.addEventListener("pointerdown", (e) => {
-      if (reducedMotion() || s.drag) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      const btn = e.target && e.target.closest ? e.target.closest("button") : null;
-      if (!btn || !root.contains(btn) || btn.disabled) return;
-      const d = { id: e.pointerId, x0: e.clientX, dragged: false, timer: 0 };
-      s.drag = d;
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onCancel);
-    });
-    root.addEventListener("click", (e) => {
-      if (s.suppressUntil && Date.now() < s.suppressUntil) { e.stopPropagation(); e.preventDefault(); s.suppressUntil = 0; }
-    }, true);
-  }
-  function enhanceTabs(scope) {
-    if (!scope || !scope.querySelectorAll) return;
-    const roots = [];
-    if (scope.classList && scope.classList.contains("seg")) roots.push(scope);
-    scope.querySelectorAll(".seg").forEach((el) => roots.push(el));
-    roots.forEach((root) => {
-      if (!gtButtons(root).length) return;
-      root.classList.add("gtabs");
-      let lens = root.querySelector(":scope > .gtab-lens");
-      if (!lens) { lens = document.createElement("span"); lens.className = "gtab-lens"; lens.setAttribute("aria-hidden", "true"); root.insertBefore(lens, root.firstChild); }
-      const s = gtState(root); s.lens = lens;
-      gtApplySize(root);
-      if (!root._gtBound) { root._gtBound = true; gtBind(root, s); }
-      requestAnimationFrame(() => gtSync(root, !s.placed));
-    });
-  }
-  /* GlassCounter (posted code): DigitDrum columns keyed from the right; each digit
-     springs 0-9 over lineHeight = fontSize*1.1em. Real stored INR values only. */
-  const gcPrev = new Map();
-  const gcFormat = (kind, v) => { const f = GF.fmt ? GF.fmt(v) : String(v); return kind === "inc" ? "+" + f : kind === "exp" ? "\u2212" + f : f; };
-  function animateCounters(scope) {
-    if (!scope || !scope.querySelectorAll) return;
-    const els = [];
-    if (scope.matches && scope.matches("[data-gv]")) els.push(scope);
-    scope.querySelectorAll("[data-gv]").forEach((el) => els.push(el));
-    els.forEach((el) => {
-      const key = el.getAttribute("data-gk") || "", val = Number(el.getAttribute("data-gv")), kind = el.getAttribute("data-gfmt") || "";
-      if (!isFinite(val)) return;
-      const target = gcFormat(kind, val);
-      const prev = gcPrev.get(key); gcPrev.set(key, val);
-      if (prev == null || prev === val || reducedMotion()) { if (el.textContent !== target) el.textContent = target; return; }
-      const fromS = gcFormat(kind, prev);
-      const len = Math.max(fromS.length, target.length);
-      const a = fromS.padStart(len, " "), b = target.padStart(len, " ");
-      el.setAttribute("aria-label", target);
-      el.replaceChildren();
-      const cols = [];
-      for (let i = 0; i < len; i++) {
-        const cb = b[i];
-        if (!/\d/.test(cb)) { const sp = document.createElement("span"); sp.textContent = cb; el.appendChild(sp); continue; }
-        const ca = a[i], pd = /\d/.test(ca) ? +ca : 0;
-        const c = document.createElement("span"); c.className = "gcol";
-        const strip = document.createElement("span"); strip.className = "gstrip";
-        for (let dgt = 0; dgt <= 9; dgt++) { const dg = document.createElement("span"); dg.textContent = String(dgt); strip.appendChild(dg); }
-        c.appendChild(strip); el.appendChild(c);
-        cols.push({ strip, sp: { x: pd, v: 0 }, to: +cb });
-      }
-      const stepAll = (ts) => {
-        if (!el.isConnected) return;
-        const dt = 0.016;
-        let moving = false;
-        cols.forEach((c2) => {
-          moving = gtStep(c2.sp, c2.to, DRUM_OMEGA, DRUM_ZETA, dt) || moving;
-          c2.strip.style.transform = `translateY(${(-c2.sp.x * 1.1).toFixed(3)}em)`;
-        });
-        if (moving) requestAnimationFrame(stepAll);
-        else if (el.isConnected) el.textContent = target;
-      };
-      requestAnimationFrame(stepAll);
-    });
-  }
-  try {
-    if (typeof window !== "undefined") {
-      window.addEventListener("resize", () => document.querySelectorAll(".seg.gtabs").forEach((r) => { gtApplySize(r); gtSync(r, true); }));
-      if (gtNarrow.addEventListener) gtNarrow.addEventListener("change", () => document.querySelectorAll(".seg.gtabs").forEach((r) => { gtApplySize(r); gtSync(r, true); }));
-      if (typeof MutationObserver !== "undefined" && document.body) {
-        new MutationObserver((muts) => {
-          for (const m of muts) {
-            if (m.type !== "attributes") continue;
-            const t = m.target, root = t && t.closest ? t.closest(".seg") : null;
-            if (root && root.classList.contains("gtabs")) gtSync(root, false);
-          }
-        }).observe(document.body, { attributes: true, attributeFilter: ["aria-pressed"], subtree: true });
-      }
-    }
-  } catch (e) {}
-
   GF.glassAction = glassAction;
   GF.enhanceButtons = enhanceButtons;
   GF.glassBtnIconName = glassBtnIconName;
-  GF.enhanceTabs = enhanceTabs;
-  GF.animateCounters = animateCounters;
-  GF.glassTabsConsts = GT;
-  GF.digitDrumConsts = { stiffness: GT.DRUM_STIFFNESS, damping: GT.DRUM_DAMPING, mass: GT.DRUM_MASS };
   GF.openDateReel = openDateReel;
   GF.mountDateReels = mountDateReels;
   GF.dateReel = {

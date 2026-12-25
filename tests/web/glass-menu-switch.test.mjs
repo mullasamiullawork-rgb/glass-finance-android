@@ -35,8 +35,8 @@ test("v6.5 Glass Menu: pour surface, direction-aware FLIP and submenu CSS", () =
   assert.match(css, /\.glass-menu\{position:fixed;z-index:1200/);
   assert.match(css, /min-width:176px/);
   assert.match(css, /transform-origin:var\(--gm-ox,50%\) var\(--gm-oy,50%\)/);
-  assert.match(css, /\.glass-menu\[data-state=opening\]\{animation:gm-pour \.45s cubic-bezier\(\.34,1\.4,\.64,1\) both\}/);
-  assert.match(css, /\.glass-menu\[data-state=closing\]\{animation:gm-return \.3s ease-in both/);
+  assert.match(css, /\.glass-menu\[data-state=opening\]\{animation:gm-pour var\(--gm-open-dur\) cubic-bezier\(\.34,1\.4,\.64,1\) both\}/);
+  assert.match(css, /\.glass-menu\[data-state=closing\]\{animation:gm-return var\(--gm-close-dur\) ease-in both/);
   assert.match(css, /@keyframes gm-pour\{from\{opacity:\.35;border-radius:var\(--gm-r0,999px\);transform:translate\(var\(--gm-dx,0px\),var\(--gm-dy,0px\)\) scale\(var\(--gm-sx,\.2\),var\(--gm-sy,\.2\)\)\}/);
   assert.match(css, /@keyframes gm-sub\{from\{opacity:0;transform:scale\(\.97\)\}to\{opacity:1;transform:scale\(1\)\}\}/);
   assert.match(css, /\.gm-row\{[^}]*min-height:44px[^}]*border-radius:16px[^}]*font-size:15px/);
@@ -242,4 +242,21 @@ test("v6.5 behaviour: submenu item runs its real action; transactions sort radio
   assert.equal(GF.txState.sort, "highest", "radio choice set the real sort state");
   assert.equal(w.document.querySelector(".glass-menu"), null, "sort menu closed after choice");
   assert.match(sortBtn.getAttribute("aria-label") || "", /Highest amount/);
+});
+
+test("v7.0.59 GlassDropdownMenu: quick tempo, over-center, tap lock and menu-first back", () => {
+  assert.match(glass, /QUICK_OPEN_MS: 250, QUICK_CLOSE_MS: 200/);
+  assert.match(glass, /opts\.tempo === "quick"/);
+  assert.match(glass, /opts\.over === "center"/);
+  assert.match(glass, /if \(!item \|\| item\.disabled \|\| cleaned \|\| closing \|\| activated\) return;/);
+  assert.match(glass, /history\.pushState\(\{ gfMenu: 1 \}/);
+  assert.match(css, /\.glass-menu\.gm-quick\{--gm-open-dur:\.25s;--gm-close-dur:\.2s\}/);
+  assert.match(css, /gm-row-in/);
+  assert.match(css, /--glass-i/);
+  assert.match(tx, /tempo: "quick", over: "center"/);
+  assert.match(money, /tempo: "quick", over: "center"/);
+  assert.match(settings, /tempo: "quick", over: "center"/);
+  assert.match(money, /icon: "archive"/);
+  assert.match(settings, /icon: "upload"/);
+  assert.match(notice, /GlassDropdownMenu/);
 });

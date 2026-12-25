@@ -66,15 +66,15 @@
         { type: "radio", group: "theme", value: "dark", label: "Dark", checked: s.theme === "dark", onValueChange: setTheme },
       ] },
       { type: "separator" },
-      { type: "checkbox", label: "Hide balances", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }, true); GF.hidden = on; if (GF.syncSwitches) GF.syncSwitches(); } },
+      { type: "checkbox", label: "Hide balances", icon: "eye", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }, true); GF.hidden = on; if (GF.syncSwitches) GF.syncSwitches(); } },
       { type: "separator" },
-      { type: "sub", label: "Your data", items: [
-        { type: "item", label: "Export transactions…", onSelect: () => GF.acts.exportSheet() },
-        { type: "item", label: "Back up (JSON)", onSelect: () => GF.acts.backup() },
-        { type: "item", label: "Restore from backup…", onSelect: () => GF.acts.restore() },
-        { type: "item", label: "Import transactions…", onSelect: () => GF.acts.importFile() },
+      { type: "sub", label: "Your data", icon: "download", items: [
+        { type: "item", label: "Export transactions…", icon: "download", onSelect: () => GF.acts.exportSheet() },
+        { type: "item", label: "Back up (JSON)", icon: "archive", onSelect: () => GF.acts.backup() },
+        { type: "item", label: "Restore from backup…", icon: "upload", onSelect: () => GF.acts.restore() },
+        { type: "item", label: "Import transactions…", icon: "upload", onSelect: () => GF.acts.importFile() },
       ] },
-    ], { label: "Settings actions", align: "start", side: "top" });
+    ], { label: "Settings actions", align: "start", side: "top", tempo: "quick", over: "center" });
   };
 
   /* Categories manager */

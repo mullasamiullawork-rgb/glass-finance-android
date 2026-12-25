@@ -43,8 +43,8 @@ function stubRect(el, left, top, width, height) {
   el.getBoundingClientRect = () => ({ left, top, width, height, right: left + width, bottom: top + height });
 }
 
-test("v7.0.56 single-source version is 7.0.57 (code 30058 by derivation)", () => {
-  assert.equal(pkg.version, "7.0.58");
+test("v7.0.56 single-source version is 7.0.59 (code 30059 by derivation)", () => {
+  assert.equal(pkg.version, "7.0.59");
   const wf = readFileSync(".github/workflows/android-build.yml", "utf8");
   assert.match(wf, /7\.0\.56 -> code 30056, name 7\.0\.56-debug/);
 });

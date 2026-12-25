@@ -53,9 +53,9 @@
     const prevMap = Object.fromEntries(prevRows.map((x) => [x.categoryId, x.amount]));
     const maxCat = rows[0] ? rows[0].amount : 1;
     return `<div class="grid2" style="margin-bottom:14px">
-        <div class="card glass" style="margin:0"><div class="small muted">↑ Income</div><div class="amt inc" style="font-size:20px;font-weight:700"><span data-gv="${cur.income}" data-gk="an-income" data-gfmt="inc" aria-label="+${GF.fmt(cur.income)}">+${GF.fmt(cur.income)}</span></div></div>
-        <div class="card glass" style="margin:0"><div class="small muted">↓ Expense</div><div class="amt exp" style="font-size:20px;font-weight:700"><span data-gv="${cur.expense}" data-gk="an-expense" data-gfmt="exp" aria-label="−${GF.fmt(cur.expense)}">−${GF.fmt(cur.expense)}</span></div></div>
-        <div class="card glass" style="margin:0"><div class="small muted">Net savings</div><div class="amt" style="font-size:20px;font-weight:700"><span data-gv="${cur.savings}" data-gk="an-savings" data-gfmt="" aria-label="${GF.fmt(cur.savings)}">${GF.fmt(cur.savings)}</span></div></div>
+        <div class="card glass" style="margin:0"><div class="small muted">↑ Income</div><div class="amt inc" style="font-size:20px;font-weight:700">+${GF.fmt(cur.income)}</div></div>
+        <div class="card glass" style="margin:0"><div class="small muted">↓ Expense</div><div class="amt exp" style="font-size:20px;font-weight:700">−${GF.fmt(cur.expense)}</div></div>
+        <div class="card glass" style="margin:0"><div class="small muted">Net savings</div><div class="amt" style="font-size:20px;font-weight:700">${GF.fmt(cur.savings)}</div></div>
         <div class="card glass" style="margin:0"><div class="small muted">Savings rate</div><div class="amt" style="font-size:20px;font-weight:700">${cur.rate == null ? "—" : GF.pct(cur.rate)}</div></div>
       </div>
       <section class="card glass"><h3 style="margin:0 0 10px;font-size:16px">Income vs expense</h3>${barChart(r)}</section>

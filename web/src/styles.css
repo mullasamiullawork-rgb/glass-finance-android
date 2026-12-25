@@ -641,13 +641,17 @@ input.dr-input{cursor:pointer;padding-right:38px;
 .toggle:disabled{opacity:.4}
 /* --- Glass Menu --- */
 .glass-menu{position:fixed;z-index:1200;left:0;top:0;min-width:176px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;border-radius:var(--glass-menu-radius);padding:6px;color:var(--text);background-color:var(--glass-card-bg);-webkit-backdrop-filter:saturate(150%) blur(var(--glass-card-blur));backdrop-filter:saturate(150%) blur(var(--glass-card-blur));outline:1px solid var(--glass-card-outline);outline-offset:-1px;box-shadow:var(--glass-card-shadow),inset 0 1px 1px var(--rim-top),inset 0 -1px 1px var(--rim-bottom),inset 0 0 0 1px var(--glass-card-line);transform-origin:var(--gm-ox,50%) var(--gm-oy,50%);overscroll-behavior:contain}
-.glass-menu[data-state=opening]{animation:gm-pour .45s cubic-bezier(.34,1.4,.64,1) both}
-.glass-menu[data-state=closing]{animation:gm-return .3s ease-in both;pointer-events:none}
+.glass-menu{--gm-open-dur:.45s;--gm-close-dur:.3s}
+.glass-menu.gm-quick{--gm-open-dur:.25s;--gm-close-dur:.2s}
+.glass-menu[data-state=opening]{animation:gm-pour var(--gm-open-dur) cubic-bezier(.34,1.4,.64,1) both}
+.glass-menu[data-state=closing]{animation:gm-return var(--gm-close-dur) ease-in both;pointer-events:none}
 .glass-menu .gm-items{animation:gm-content .25s .12s cubic-bezier(.23,1,.32,1) both}
 .glass-menu[data-state=closing] .gm-items{animation:none;opacity:0}
 @keyframes gm-pour{from{opacity:.35;border-radius:var(--gm-r0,999px);transform:translate(var(--gm-dx,0px),var(--gm-dy,0px)) scale(var(--gm-sx,.2),var(--gm-sy,.2))}to{opacity:1;border-radius:var(--glass-menu-radius);transform:translate(0,0) scale(1,1)}}
 @keyframes gm-return{from{opacity:1;transform:translate(0,0) scale(1,1)}to{opacity:.2;border-radius:var(--gm-r0,999px);transform:translate(var(--gm-dx,0px),var(--gm-dy,0px)) scale(var(--gm-sx,.2),var(--gm-sy,.2))}}
 @keyframes gm-content{from{opacity:0;filter:blur(3px);transform:scale(.97)}to{opacity:1;filter:blur(0);transform:scale(1)}}
+.glass-menu:not(.gm-over-center) .gm-row{animation:gm-row-in .18s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--glass-i,0)*22ms)}
+@keyframes gm-row-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .glass-submenu{animation:gm-sub .15s cubic-bezier(.23,1,.32,1) both}
 .glass-submenu[data-state=closing]{animation:gm-sub-out .1s ease-in both;pointer-events:none}
 @keyframes gm-sub{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
@@ -668,7 +672,7 @@ input.dr-input{cursor:pointer;padding-right:38px;
 .gm-open>*{opacity:.25}
 .gm-open{transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){
-  .glass-menu[data-state=opening],.glass-menu[data-state=closing],.glass-menu .gm-items,.glass-submenu,.glass-submenu[data-state=closing]{animation:none}
+  .glass-menu[data-state=opening],.glass-menu[data-state=closing],.glass-menu .gm-items,.glass-menu:not(.gm-over-center) .gm-row,.glass-submenu,.glass-submenu[data-state=closing]{animation:none}
   .toggle,.toggle:after{transition:none}
   .toggle:active,.toggle.sw-dragging,.toggle.sw-pressed{--sw-lens:1}
 }
@@ -1749,16 +1753,3 @@ input[type=range]:focus-visible{outline:2px solid var(--lg-focus);outline-offset
 @media (prefers-reduced-motion:reduce){
   .btn:hover{transform:none!important}
 }
-
-/* v7.0.58 GlassTabs: posted React Native code adapted to DOM (equal tabs, sliding lens).
-   The lens is the resting pill; selected buttons stay transparent so nothing doubles. */
-.seg{position:relative;touch-action:pan-y}
-.gtab-lens{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;z-index:0;opacity:0;background:rgba(255,255,255,0.92);border:1px solid rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(28,30,36,.14),inset 0 1px 1px rgba(255,255,255,.9);will-change:transform,width,height}
-:root[data-theme=dark] .gtab-lens{background:rgba(82,82,82,0.85);border-color:rgba(255,255,255,0.2);box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.seg.gtabs{background:rgba(229,229,229,0.75);border:1px solid rgba(255,255,255,0.65)}
-:root[data-theme=dark] .seg.gtabs{background:rgba(38,38,38,0.8);border-color:rgba(255,255,255,0.12)}
-.seg.gtabs>button{position:relative;z-index:1;flex:1 1 0;min-width:0;background:transparent!important;background-image:none!important;box-shadow:none!important}
-.seg.gtabs[data-size=sm]>button{font-size:12px;padding:8px 4px;letter-spacing:-.02em}
-.gcol{display:inline-block;height:1.2em;overflow:hidden;vertical-align:top}
-.gstrip{display:flex;flex-direction:column;line-height:1.2em;will-change:transform}
-@media (prefers-reduced-transparency:reduce){.gtab-lens{background:#ffffff;border-color:rgba(255,255,255,.95)}:root[data-theme=dark] .gtab-lens{background:#565861;border-color:rgba(255,255,255,.4)}}

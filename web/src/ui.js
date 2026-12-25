@@ -20,6 +20,9 @@
     back: '<path d="M15 5l-7 7 7 7"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     chev: '<path d="M9 5l7 7-7 7"/>',
+    chevdown: '<path d="M6 9l6 6 6-6"/>',
+    share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 10.7l7.4-3.6M8.3 13.3l7.4 3.6"/>',
+    archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13.5h4"/>',
     left: '<path d="M15 5l-7 7 7 7"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
@@ -76,6 +79,7 @@
     document.body.append(scrim, el);
     const entry = { el, scrim, onClose, prevFocus: document.activeElement };
     stack.push(entry);
+    GF.__histEpoch = (GF.__histEpoch || 0) + 1;
     history.pushState({ gfSheet: stack.length }, "", location.href);
     requestAnimationFrame(() => { scrim.classList.add("on"); el.classList.add("on"); });
     scrim.onclick = () => GF.closeSheet();
@@ -110,7 +114,10 @@
   };
   GF.go = (hash) => GF.closeAll(() => { if (location.hash !== hash) location.hash = hash; else GF.render(); });
   window.addEventListener("popstate", () => {
+    if (GF.__consumeMenuPopSkip && GF.__consumeMenuPopSkip()) return;
+    if (GF.__closeMenuForPop && GF.__closeMenuForPop()) return;
     if (skipPop) { skipPop = 0; const cb = afterPop; afterPop = null; cb && setTimeout(cb, 0); return; }
+    if (GF.__consumeBuriedMenuPop && GF.__consumeBuriedMenuPop()) return;
     if (stack.length) destroyTop();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && stack.length) GF.closeSheet(); });

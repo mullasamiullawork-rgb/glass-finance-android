@@ -36,6 +36,7 @@
   /* Android back button: close sheet → go back → leave the app from Home. */
   if (N.App) {
     N.App.addListener("backButton", () => {
+      if (GF.__menuEntryTop && GF.__menuEntryTop()) return history.back();
       if (GF.sheetStack && GF.sheetStack.length) return GF.closeSheet();
       const r = GF.route();
       if (r.name === "home") return N.App.minimizeApp();

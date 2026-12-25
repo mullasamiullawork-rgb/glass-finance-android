@@ -73,7 +73,7 @@
           type: "radio", group: "tx-sort", value: k, label: v, checked: GF.txState.sort === k,
           onValueChange: (val) => { GF.txState.sort = val; el.setAttribute("aria-label", "Sort: " + SORTS[val]); GF.refreshTxList(); },
         })) },
-      ], { label: "Sort transactions", align: "end" });
+      ], { label: "Sort transactions", align: "end", tempo: "quick", over: "center" });
       return;
     }
     GF.sheet({

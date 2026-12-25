@@ -299,13 +299,20 @@ Adaptations, disclosed honestly (nothing here is claimed identical):
   runs only while a spring is moving, stopping when everything settles.
   The demo page's 13x7 distance-faded background grid is omitted, as before.
 
-Addendum (v7.0.57): GlassTabs / GlassLens / GlassCounter motion laws ported from
-bilalgursen/liquid-glass (glass-tabs.tsx, glass-lens.tsx, glass-counter.tsx and the
-SPRINGS in engine.ts: slide omega 14/zeta 0.75, drag omega 40/zeta 0.999, press
-omega 16/zeta 0.6; swell 0.12/0.35; HOLD 100ms; REEL stepDur 130ms, stagger 90ms,
-ease [0.35,-0.02,0.43,1]). The upstream React/WebGL2 refraction engine cannot run
-verbatim inside the Capacitor WebView, so v7.0.57 uses the closest DOM equivalent:
-a frosted lens driven by the same springs/drag laws and a DOM digit-reel counter.
-No upstream source files are copied into this repository.
 
-Addendum (v7.0.58): SaaS—superseded the v7.0.57 lens constants with the exact React Native code Samiulla posted (C3157-T384.M1): equal-width tabs, lens spring stiffness 240/damping 26/mass 0.8, drag follows finger with midpoint selection, press-drag scale 1.05, DigitDrum spring 180/22/0.9. Adapted to Capacitor DOM; INR formatting via GF.fmt (Indian grouping) instead of the demo en-US locale.
+## v7.0.59 GlassDropdownMenu adaptation
+
+The four existing dropdown menus (Transactions sort, Accounts Manage, account
+actions and Settings More actions) now use the upstream `glass-dropdown-menu.tsx`
+behaviour adapted to this vanilla-JS Capacitor WebView (the upstream React/WebGL2
+renderer cannot run verbatim here): `tempo="quick"` opens in 250ms and closes in
+200ms (morph x3.4 open / x2.08 close; stretch x2.12 / x1.12 without `over`), and
+`over="center"` uses sideOffset 0 with the menu centred on its trigger on both
+axes, clamped 8px inside the viewport. With `over`, items arrive together;
+without it they stagger one by one via `--glass-i`. The trigger unfolds into the
+menu and folds back into it on close with the upstream springs/timing recreated
+in CSS transforms; the neutral `--lg-focus` ring is kept instead of the upstream
+blue. A per-menu tap lock prevents accidental double activation, destructive
+items keep their existing confirmation, and Android back dismisses an open menu
+before anything underneath it. This build is based on the 7.0.56 codebase (the
+7.0.57/7.0.58 tabs changes were reverted at the app owner's request).
