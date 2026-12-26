@@ -14,10 +14,10 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const persist = readFileSync("web/src/persist.js", "utf8");
 const v801css = css.slice(css.indexOf("v8.0.1:"));
 
-test("v8.0.1 version follows package.json (code 80001 by derivation)", () => {
-  assert.equal(pkg.version, "8.0.1");
+test("v8.0.2 version follows package.json (code 80002 by derivation)", () => {
+  assert.equal(pkg.version, "8.0.2");
   const [major, minor, patch] = pkg.version.split(".").map(Number);
-  assert.equal(major * 10000 + minor * 100 + patch, 80001);
+  assert.equal(major * 10000 + minor * 100 + patch, 80002);
   assert.match(persist, /8\.0\.1: sheets scroll smoothly/);
 });
 

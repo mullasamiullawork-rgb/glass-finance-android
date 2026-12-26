@@ -1964,3 +1964,47 @@ html.gf-sheet-lock,html.gf-sheet-lock body{overflow:hidden;overscroll-behavior:n
 .sheet .grab,.sheet .shead{flex:none}
 .sheet .sbody{flex:1 1 auto;min-height:0;touch-action:auto;overscroll-behavior:contain}
 .sheet .chip,.sheet .catgrid button,.sheet .seg{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ===== v8.0.2: selected chip/tab in sheets is unmistakable =====
+   On-device (New bill, 8.0.1): every Category / frequency / Usually-paid-from
+   pill looked identical, so the selection could not be seen. The tap handlers
+   were toggling aria-pressed correctly; the material had collapsed: the
+   selected state was near-white (.95) with a thin neutral ring while the
+   unselected pills were also near-white glass (.78), and 8.0.1 dropping the
+   in-sheet chip blur removed the last frost difference; a late catgrid rule
+   also reset the selected tile to white-on-white. Fix, sheets only, shared
+   pattern (bill, account, budget, goal, recurring, asset/liability,
+   investment, loan, settings and Add/Edit Transaction selectors): unselected
+   chips/tiles go flatter and more muted; the selected one alone gets the
+   bright neutral liquid-glass lens — near-solid frosted white gradient, a
+   dark neutral rim ring, top shine, a soft lift shadow and a heavier label.
+   No blue/purple, no tick, no blur re-added per chip (flat gradients only,
+   so sheet scrolling stays light), tap targets and handlers unchanged.
+   Inline-colour picker chips keep their inline colour (inline style still
+   wins over the normal background here); only their border/ring marks them. */
+.sheet .chip:not([aria-pressed=true]),.sheet .catgrid button:not([aria-pressed=true]){
+  background-color:rgba(255,255,255,.48);background-image:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.36));
+  border-color:rgba(28,30,36,.14);color:#64686e;font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+}
+:root[data-theme=dark] .sheet .chip:not([aria-pressed=true]),:root[data-theme=dark] .sheet .catgrid button:not([aria-pressed=true]){
+  background-color:rgba(255,255,255,.07);background-image:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.045));
+  border-color:rgba(255,255,255,.16);color:#a9adb3;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+.sheet .chip[aria-pressed=true],.sheet .catgrid button[aria-pressed=true],.sheet .seg button[aria-pressed=true]{
+  background-color:#ffffff;background-image:linear-gradient(180deg,#ffffff,rgba(238,240,243,.97));
+  border-color:rgba(20,22,26,.48)!important;color:#0a0a0c;font-weight:800;
+  box-shadow:0 0 0 1px rgba(20,22,26,.40),0 8px 18px rgba(20,22,26,.20),inset 0 1px 0 #ffffff,inset 0 -1px 0 rgba(20,22,26,.10)!important;
+}
+.sheet .seg button[aria-pressed=true]{background-color:#ffffff!important;background-image:linear-gradient(180deg,#ffffff,rgba(238,240,243,.97))!important}
+:root[data-theme=dark] .sheet .chip[aria-pressed=true],:root[data-theme=dark] .sheet .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg button[aria-pressed=true]{
+  background-color:rgba(255,255,255,.30);background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20));
+  border-color:rgba(255,255,255,.60)!important;color:#ffffff;
+  box-shadow:0 0 0 1px rgba(255,255,255,.45),0 8px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.40),inset 0 -1px 0 rgba(0,0,0,.25)!important;
+}
+:root[data-theme=dark] .sheet .seg button[aria-pressed=true]{background-color:rgba(255,255,255,.30)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.20))!important}
+@media (prefers-reduced-transparency:reduce){
+  .sheet .chip[aria-pressed=true],.sheet .catgrid button[aria-pressed=true],.sheet .seg button[aria-pressed=true]{background-color:#ffffff!important;background-image:none!important;border-color:rgba(20,22,26,.5)!important;color:#0a0a0c}
+  :root[data-theme=dark] .sheet .chip[aria-pressed=true],:root[data-theme=dark] .sheet .catgrid button[aria-pressed=true],:root[data-theme=dark] .sheet .seg button[aria-pressed=true]{background-color:#4a4d55!important;color:#ffffff;border-color:rgba(255,255,255,.5)!important}
+}

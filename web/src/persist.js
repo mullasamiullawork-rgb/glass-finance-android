@@ -159,6 +159,7 @@
 
   /* 4. What's new. */
   P.WHATS_NEW = [
+    ["◎", "8.0.2: selected option stands out", "In add and edit sheets the option you have chosen — category, how a bill repeats, the account it is usually paid from, and the same selectors in Add/Edit transaction — now shows as a bright glass pill with a clear edge, while the others stay flatter and quieter. Just tap a different one and the highlight moves straight to it. Same frosted-white look, same data, nothing else changes."],
     ["⚡", "8.0.1: sheets scroll smoothly", "Add/Edit transaction and the other sheets now scroll within their own glass panel — not the screen behind them. Scrolling reaches the account and date fields, payment method, note and Save; the sheet keeps its scroll and closes back to the same page position. Sheet open/close and scrolling are lighter on your phone, with the same look and tap-to-save."],
     ["⚡", "8.0: much smoother scrolling", "The soft background behind the glass no longer moves while you use the app, so cards, the bottom bar and sheets stop re-drawing on every frame. Settings → Appearance → Visual effects: Auto (default), Smooth (lighter blur), Glass (background drifts briefly after you change screens) or Reduced (no blur or motion)."],
     ["⚪", "8.0: no purple anywhere", "Every accent is now neutral white, silver and charcoal with restrained blue and green. Category, account and goal colours you picked before are kept in your data; any purple ones simply show in slate."],
