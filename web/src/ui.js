@@ -67,6 +67,46 @@
   const stack = [];
   let skipPop = 0, afterPop = null;
   GF.sheetStack = stack;
+  /* v8.0.1: while any sheet is open the page behind must not scroll. Save the
+     page position once when the first sheet opens, lock html/body scrolling
+     (reference-counted by the stack, so nested confirm sheets keep the lock
+     until the last one closes), and restore the saved position when the last
+     sheet closes — including rapid open/close and type switches inside a
+     sheet, which never close it. A touch/wheel guard stops gestures that
+     start outside the top sheet body (scrim, handle/header, page behind)
+     from scrolling anything; gestures inside the sheet body, inside an open
+     glass menu, or on a date reel keep their normal behaviour. */
+  let lockY = null, lockX = 0;
+  const lockSheetScroll = () => {
+    if (document.documentElement.classList.contains("gf-sheet-lock")) return;
+    lockY = window.scrollY; lockX = window.scrollX || 0;
+    document.documentElement.classList.add("gf-sheet-lock");
+  };
+  const unlockSheetScroll = () => {
+    if (!document.documentElement.classList.contains("gf-sheet-lock")) return;
+    document.documentElement.classList.remove("gf-sheet-lock");
+    if (lockY == null) return;
+    const root = document.documentElement, prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(lockX, lockY);
+    root.style.scrollBehavior = prev;
+    lockY = null; lockX = 0;
+  };
+  const sheetScrollGuard = (e) => {
+    if (!stack.length) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest(".glass-menu")) return;
+    const top = stack[stack.length - 1];
+    if (top.el.contains(t)) {
+      const sb = $(".sbody", top.el);
+      if (sb && sb.contains(t)) return;
+      e.preventDefault(); return;
+    }
+    e.preventDefault();
+  };
+  document.addEventListener("touchmove", sheetScrollGuard, { passive: false });
+  document.addEventListener("wheel", sheetScrollGuard, { passive: false });
   GF.sheet = ({ title, body, mount, onClose, actions = "" }) => {
     const scrim = document.createElement("div");
     scrim.className = "scrim";
@@ -79,6 +119,7 @@
     document.body.append(scrim, el);
     const entry = { el, scrim, onClose, prevFocus: document.activeElement };
     stack.push(entry);
+    if (stack.length === 1) lockSheetScroll();
     GF.__histEpoch = (GF.__histEpoch || 0) + 1;
     history.pushState({ gfSheet: stack.length }, "", location.href);
     requestAnimationFrame(() => { scrim.classList.add("on"); el.classList.add("on"); });
@@ -101,6 +142,7 @@
     s.el.classList.remove("on"); s.scrim.classList.remove("on");
     setTimeout(() => { s.el.remove(); s.scrim.remove(); }, GF.reducedMotion() ? 0 : 320);
     if (s.onClose) s.onClose();
+    if (!stack.length) unlockSheetScroll();
     if (s.prevFocus && s.prevFocus.focus) s.prevFocus.focus({ preventScroll: true });
   }
   GF.closeSheet = () => { if (stack.length) history.back(); };

@@ -159,6 +159,7 @@
 
   /* 4. What's new. */
   P.WHATS_NEW = [
+    ["⚡", "8.0.1: sheets scroll smoothly", "Add/Edit transaction and the other sheets now scroll within their own glass panel — not the screen behind them. Scrolling reaches the account and date fields, payment method, note and Save; the sheet keeps its scroll and closes back to the same page position. Sheet open/close and scrolling are lighter on your phone, with the same look and tap-to-save."],
     ["⚡", "8.0: much smoother scrolling", "The soft background behind the glass no longer moves while you use the app, so cards, the bottom bar and sheets stop re-drawing on every frame. Settings → Appearance → Visual effects: Auto (default), Smooth (lighter blur), Glass (background drifts briefly after you change screens) or Reduced (no blur or motion)."],
     ["⚪", "8.0: no purple anywhere", "Every accent is now neutral white, silver and charcoal with restrained blue and green. Category, account and goal colours you picked before are kept in your data; any purple ones simply show in slate."],
     ["&", "8.0: J&K Bank, BAJAJ-AUTO and BSE codes", "Holdings saved as JANDKBANK or BAJAJAUTO now price as J&KBANK and BAJAJ-AUTO, and a holding saved with a 6-digit BSE code (like 500520) prices as its ticker (M&M) on BSE instead of failing."],

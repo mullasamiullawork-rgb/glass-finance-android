@@ -1945,3 +1945,22 @@ html[data-fx=reduced] *,html[data-fx=reduced] *::before,html[data-fx=reduced] *:
 html[data-fx=reduced] .glass,html[data-fx=reduced] .sheet,html[data-fx=reduced] .tabbar,html[data-fx=reduced] .card,html[data-fx=reduced] .list{background-color:var(--glass-2)!important}
 html[data-fx=reduced] .orbs{display:none}
 html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=reduce] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+/* v8.0.1: sheet scroll containment + smoother sheet motion. The page lock
+   class (ui.js, held while any sheet is open) stops the screen behind from
+   moving; the sheet body is the one shrinking flex scroller inside the
+   sheet, so the full sheet content scrolls inside the modal to its top and
+   bottom with overscroll contained at both ends, for touch and wheel.
+   Scrim/header gestures are contained too (the handle keeps its own
+   drag-to-close pointer handling). Inside a sheet the small chips, category
+   tiles and segmented control sit on the sheet glass itself, so their own
+   backdrop blur is dropped there — the sheet keeps the one frosted blur and
+   scrolling the sheet repaints far less. Sheet motion is transform/opacity
+   only and now matches the 320ms close removal, so open/close finish cleanly
+   instead of being cut short. */
+html.gf-sheet-lock,html.gf-sheet-lock body{overflow:hidden;overscroll-behavior:none}
+.sheet{overscroll-behavior:contain;transition:transform .32s var(--ease)}
+.scrim{touch-action:none;overscroll-behavior:contain;transition:opacity .32s var(--ease)}
+.sheet .grab,.sheet .shead{flex:none}
+.sheet .sbody{flex:1 1 auto;min-height:0;touch-action:auto;overscroll-behavior:contain}
+.sheet .chip,.sheet .catgrid button,.sheet .seg{-webkit-backdrop-filter:none;backdrop-filter:none}
