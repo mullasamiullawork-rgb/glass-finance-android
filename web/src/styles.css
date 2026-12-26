@@ -1978,7 +1978,7 @@ html.gf-sheet-lock,html.gf-sheet-lock body{overflow:hidden;overscroll-behavior:n
    chips/tiles go flatter and more muted; the selected one alone gets the
    bright neutral liquid-glass lens — near-solid frosted white gradient, a
    dark neutral rim ring, top shine, a soft lift shadow and a heavier label.
-   No blue/purple, no tick, no blur re-added per chip (flat gradients only,
+   Neutral only, no tick, no blur re-added per chip (flat gradients only,
    so sheet scrolling stays light), tap targets and handlers unchanged.
    Inline-colour picker chips keep their inline colour (inline style still
    wins over the normal background here); only their border/ring marks them. */
