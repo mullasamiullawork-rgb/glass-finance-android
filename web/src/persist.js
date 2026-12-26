@@ -159,6 +159,7 @@
 
   /* 4. What's new. */
   P.WHATS_NEW = [
+    ["◎", "8.0.4: tapping a category no longer blanks the pill", "In New bill and Add/Edit transaction, tapping a different category now moves the highlight with its icon and name showing straight away — no empty pill or tile flashing in between. Same look, same data, everything carries over."],
     ["◎", "8.0.3: tabs switch without blinking, smoother date reel", "Tapping a different category, chip or tab in add/edit sheets no longer makes the screen blink or flash — the highlight simply moves. The date reel also glides and settles smoothly on the chosen day with no jump-back. Same look, same data, everything carries over."],
     ["◎", "8.0.2: selected option stands out", "In add and edit sheets the option you have chosen — category, how a bill repeats, the account it is usually paid from, and the same selectors in Add/Edit transaction — now shows as a bright glass pill with a clear edge, while the others stay flatter and quieter. Just tap a different one and the highlight moves straight to it. Same frosted-white look, same data, nothing else changes."],
     ["⚡", "8.0.1: sheets scroll smoothly", "Add/Edit transaction and the other sheets now scroll within their own glass panel — not the screen behind them. Scrolling reaches the account and date fields, payment method, note and Save; the sheet keeps its scroll and closes back to the same page position. Sheet open/close and scrolling are lighter on your phone, with the same look and tap-to-save."],
