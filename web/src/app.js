@@ -526,6 +526,11 @@
     const wakeButton = () => { if (!buttonRaf) { buttonLastTs = 0; buttonRaf = requestAnimationFrame(buttonFrame); } };
     const pressButton = (el, id, x, y) => {
       if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      // v8.0.3: selector controls inside sheets swap instantly (see the
+      // styles.css v8.0.3 layer). Scaling them on a JS spring re-rastered
+      // the sheet body every frame and the lower tiles blinked in late;
+      // the spring stays for buttons themselves.
+      if (el.closest(".sheet") && !el.closest(".btn,.fab") && el.closest(".chip,.catgrid button,.seg button")) return;
       if (buttonMotion && buttonMotion.el !== el) clearButtonMotion();
       const r = el.getBoundingClientRect();
       if (r.width && r.height && Number.isFinite(x) && Number.isFinite(y)) {

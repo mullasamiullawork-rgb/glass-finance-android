@@ -244,30 +244,62 @@
       const i = col.values.indexOf(want);
       return i >= 0 ? i : clamp(col.values.length - 1, 0, Math.max(0, col.values.length - 1));
     };
+    const isWrapped = (col) => col.key === "month" || col.key === "hour" || col.key === "minute";
     function buildItems(col) {
       col.track.innerHTML = "";
-      col.values.forEach((v, i) => {
-        const el = document.createElement("div");
-        el.className = "dr-item";
-        el.textContent = fmtVal(col.key, v);
-        el.style.top = i * DR.ROW + "px";
-        el.dataset.value = v;
-        col.track.appendChild(el);
+      col._centreEl = null;
+      // Wrapped columns (month/hour/minute) get three copies of their rows
+      // so crossing the end (Dec to Jan) is seamless: the track jump is
+      // invisible because the neighbouring copy shows the same rows.
+      const copies = isWrapped(col) ? [-1, 0, 1] : [0];
+      const n = col.values.length;
+      copies.forEach((copy) => {
+        col.values.forEach((v, i) => {
+          const el = document.createElement("div");
+          el.className = "dr-item";
+          el.textContent = fmtVal(col.key, v);
+          el.dataset.vi = String(i + copy * n);
+          el.style.top = (i + copy * n) * DR.ROW + "px";
+          el.dataset.value = v;
+          col.track.appendChild(el);
+        });
       });
     }
     function apply(col) {
-      col.track.style.transform = "translate3d(0," + (CENTER - col.pos * DR.ROW) + "px,0)";
+      const tr = "translate3d(0," + (CENTER - col.pos * DR.ROW) + "px,0)";
+      if (col.track.style.transform !== tr) col.track.style.transform = tr;
+      // Only the rows that can be seen this frame are restyled, and only
+      // when their angle/opacity actually changed: restyling every row of
+      // a long column (121 years) on each frame made the drum repaint the
+      // whole picker and stutter/blink on slower phones.
       const items = col.track.children;
-      for (let i = 0; i < items.length; i++) {
-        const o = i - col.pos;
-        const a = clamp(o, -DR.RADIUS_ROWS, DR.RADIUS_ROWS) * DR.ANGLE_DEG;
-        items[i].style.transform = "rotateX(" + a.toFixed(2) + "deg)";
-        const c = Math.cos(clamp(o / DR.RADIUS_ROWS, -1, 1) * Math.PI / 2);
-        items[i].style.opacity = Math.pow(Math.max(0, c), 1.5).toFixed(3);
-      }
       const near = clamp(Math.round(col.pos), 0, col.values.length - 1);
-      col.el.setAttribute("aria-valuenow", String(col.values[near]));
-      col.el.setAttribute("aria-valuetext", fmtVal(col.key, col.values[near]));
+      for (let i = 0; i < items.length; i++) {
+        const el = items[i];
+        const vi = Number(el.dataset.vi != null ? el.dataset.vi : i);
+        const o = vi - col.pos;
+        if (Math.abs(o) > DR.RADIUS_ROWS + 1) {
+          if (!el._drHidden) { el._drHidden = true; el._drT = ""; el._drO = "0"; el.style.transform = ""; el.style.opacity = "0"; }
+          continue;
+        }
+        el._drHidden = false;
+        const a = clamp(o, -DR.RADIUS_ROWS, DR.RADIUS_ROWS) * DR.ANGLE_DEG;
+        const t = "rotateX(" + a.toFixed(2) + "deg)";
+        if (el._drT !== t) { el._drT = t; el.style.transform = t; }
+        const c = Math.cos(clamp(o / DR.RADIUS_ROWS, -1, 1) * Math.PI / 2);
+        const op = Math.pow(Math.max(0, c), 1.5).toFixed(3);
+        if (el._drO !== op) { el._drO = op; el.style.opacity = op; }
+        if (vi === near && col._centreEl !== el) {
+          if (col._centreEl) col._centreEl.classList.remove("dr-centre");
+          col._centreEl = el;
+          el.classList.add("dr-centre");
+        }
+      }
+      if (col._ariaNow !== near) {
+        col._ariaNow = near;
+        col.el.setAttribute("aria-valuenow", String(col.values[near]));
+        col.el.setAttribute("aria-valuetext", fmtVal(col.key, col.values[near]));
+      }
     }
     function collectParts() {
       const p = { ...parts };
@@ -297,8 +329,20 @@
       if (dayCol && (changedKey === "month" || changedKey === "year")) {
         dayCol.values = range(1, daysInMonth(parts.y, parts.m));
         buildItems(dayCol);
+        // Only the day column moves here (its row count changed); every
+        // other column keeps its own motion untouched.
+        dayCol.pos = idxOf(dayCol, parts); dayCol.vel = 0;
+        if (dayCol.mode !== "drag") dayCol.mode = "idle";
+        apply(dayCol);
       }
-      cols.forEach((col) => { col.pos = idxOf(col, parts); col.vel = 0; if (col.mode !== "drag") col.mode = "idle"; apply(col); });
+      // Columns still gliding/springing/wheeling keep their motion: snapping
+      // them to the settled parts here caused the visible jump-back after a
+      // flick. Idle columns alone align to the (possibly clamped) parts.
+      cols.forEach((col) => {
+        if (col !== dayCol && col.mode !== "idle") return;
+        const np = idxOf(col, parts);
+        if (np !== col.pos) { col.pos = np; col.vel = 0; apply(col); }
+      });
       updateSummary();
     }
     function schedule() {
