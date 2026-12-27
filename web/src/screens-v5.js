@@ -93,7 +93,7 @@
       const dayChange = st.todayChange ? st.todayChange : invs.reduce((s, i) => { const hc = GF.holdingCalc(i, total); return s + (hc.todayChange || 0); }, 0);
       const hasLive = invs.some((i) => GF.effPrice(i).source === "delayed" || GF.effPrice(i).source === "cached");
       const liveProviders = new Set(invs.filter((i) => GF.effPrice(i).source === "delayed").map((i) => GF.effPrice(i).provider || "yahoo"));
-      const liveBadge = "Delayed · " + (liveProviders.size > 1 ? "prices" : liveProviders.has("eodhd") ? "EODHD" : "Yahoo");
+      const liveBadge = GF.mktPortfolioBadge(invs.map((i) => GF.effPrice(i))) || "Delayed · " + (liveProviders.has("eodhd") ? "EODHD" : "Yahoo");
       const catRows = Object.entries(CATS).map(([k, l]) => ({ k, l, v: st.byCat[k] || 0 })).filter((x) => x.v > 0);
       const maxCat = Math.max(1, ...catRows.map((x) => x.v));
       const row = (i) => {

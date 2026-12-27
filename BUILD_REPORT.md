@@ -32,6 +32,35 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.0 (versionCode 80200) — final v8 build: prices, Keystore keys, WebGL2 lens, controls
+
+| Item | What changed |
+|---|---|
+| 8.1 controls (shipped as checkpoint 8.1.0 / 80100) | `glass-controls.js`: GlassTabs with gliding lens (Transactions All / Income / Expense / Transfers), GlassSlideToConfirm with tap-Save fallback (saves exactly once), GlassPopover, GlassSelect, GlassSlider, GlassAccordion, GlassToast; Settings → Preferences "Gliding tab lens" and "Slide to save". |
+| 8.1.0 CSS fix | The 8.1.0 rebase over 8.0.2–8.0.4 left merge-conflict markers in `styles.css` (the 8.0.2–8.0.4 sheet/chip rules could be skipped by the parser). Resolved (both sections kept) and guarded by `tests/web/v82-integrity.test.mjs`. |
+| Prepayment sliders | `#/prepay`: GlassSliders for monthly extra (0–2× EMI), one-time extra (0–outstanding principal) and month (1–remaining term). Slider writes the field while dragging; results refresh in place on release; typing moves the slider. `C.prepayCompare` unchanged. |
+| Upstox (ported from e27356b) | `UpstoxApi` (pure, in `MarketParser.kt`): ISIN instrument keys (`NSE_EQ|INE…`, BSE for `.BO`), batched LTP v3 (≤500 keys), invalid-token → AUTH error. Holdings get an optional ISIN field. `backup-v5-local` was read only, never pushed. |
+| Provider order | `ProviderOrder`: Upstox (live, token + ISIN) → EODHD (delayed, key) → Yahoo (unofficial, delayed) → web: last cached price with age → manual value. |
+| Keys in Keystore | `SecureKeys.kt`: AES-256-GCM with a non-exportable Android Keystore key; prefs file `gf_secure_keys` excluded from Google backup and device transfer (`backup_rules.xml`, `data_extraction_rules.xml`). Plugin methods `setKey`, `keyStatus`, `testProvider`; keys never cross the bridge per call and are never returned to JS. A legacy `localStorage` EODHD key is migrated on first start with the native layer and wiped from WebView storage. |
+| Badges | Live · Upstox / Delayed · EODHD / Delayed · Yahoo / Cached · Nm ago / Manual (holding, portfolio hero, holding detail). |
+| Settings → Market data | Upstox token + EODHD key fields (password inputs), Save keys, Remove keys (confirms), Test market data (one real request per provider, no fallback, shows price and live/delayed). |
+| WebGL2 tab-bar lens | `lens-gl.js`: one shared canvas above the DOM lens, rounded-rect SDF rim + specular arc + faint dispersion in the neutral palette. No render loop: a MutationObserver on the DOM lens style schedules one rAF frame per change, so it idles when still. Only when `GF.fx.webglLens` (WebGL2, not low-memory, motion allowed, Auto/Glass); context loss → `GF.onMemoryPressure` → CSS lens. Verified in headless Chromium (SwiftShader) light + dark. |
+
+**Tests run (local, 2026-12-27):** web suite 33 files, all green (`node --test`, incl. new `v82-integrity`, `v82-prepay-slider`,
+updated `v7053` key-migration/badge test, date-reel made robust to CI load by polling instead of fixed 900 ms waits).
+Kotlin `MarketParserTest` 19/19 on the JVM (7 new: Upstox key/ISIN, LTP parse, unrequested keys, auth error, bad
+response, URL encoding, provider order). Gradle unit tests + APK build + signing/versionCode checks run in CI.
+
+**Perf (headless Chromium, 4× CPU throttle, `perf/perf.mjs`):** Auto: tab 36.7 / scroll 60.0 / sheet 40.9 fps;
+Glass: 34.1 / 59.4 / 33.2 fps. 8.0.0 baseline 25.4 / 58.4 / 31.4 — no regression.
+
+**Not tested / limits:** no device or emulator run (UI checked in jsdom + headless Chromium only); live Upstox and
+EODHD calls untested without Sami's token/key (parsers tested on recorded fixtures); Upstox only prices holdings
+that have an ISIN; `MarketDataPlugin`/`SecureKeys` compile only in CI (no local Android SDK); WebGL lens checked on
+SwiftShader, not a Poco GPU; Play Store needs the private release key (below), not this debug key. Section-4 screen
+audit was limited to the screens touched in 8.1/8.2 (Transactions, Add/Edit sheet, Settings, Investments/holding,
+prepay, tab bar) plus the existing light/dark glass tests; no pixel review of every screen.
+
 ## Stage 1 (8.0.0) — version, symbols, idle-still background, no purple
 
 | Item | What changed |

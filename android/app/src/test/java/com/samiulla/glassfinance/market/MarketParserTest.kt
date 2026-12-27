@@ -127,4 +127,61 @@ class MarketParserTest {
         assertEquals(listOf("500520.BSE"), EodhdSymbols.tickers("500520.BO"))
     }
 
+
+    // ---- v8.2: Upstox (ported from e27356b fixtures) + provider order ----
+    private val upstoxLtp = """
+        {"status":"success","data":{
+          "NSE_EQ:RELIANCE":{"last_price":1341.2,"instrument_token":"NSE_EQ|INE002A01018","ltq":12,"volume":4821733,"cp":1334.9},
+          "NSE_EQ:INFY":{"last_price":1612.55,"instrument_token":"NSE_EQ|INE009A01021","ltq":3,"volume":2011342,"cp":1630.0}}}
+    """.trimIndent()
+
+    @Test fun upstoxKeyNeedsValidIsinAndPicksExchange() {
+        assertEquals("NSE_EQ|INE002A01018", UpstoxApi.keyFor("RELIANCE.NS", "ine002a01018"))
+        assertEquals("BSE_EQ|INE002A01018", UpstoxApi.keyFor("RELIANCE.BO", "INE002A01018"))
+        assertNull(UpstoxApi.keyFor("RELIANCE.NS", null))
+        assertNull(UpstoxApi.keyFor("RELIANCE.NS", "US0378331005"))
+        assertNull(UpstoxApi.keyFor("RELIANCE.NS", "INE002"))
+    }
+
+    @Test fun upstoxLtpParsesToPaiseKeyedBySymbol() {
+        val m = UpstoxApi.parseLtp(upstoxLtp, mapOf("NSE_EQ|INE002A01018" to "RELIANCE.NS", "NSE_EQ|INE009A01021" to "INFY.NS"))
+        assertEquals(2, m.size)
+        val r = m["RELIANCE.NS"]!!
+        assertEquals(134120L, r.price)
+        assertEquals(133490L, r.prevClose)
+        assertEquals("upstox", r.source)
+        assertEquals("RELIANCE.NS", r.symbol)
+        assertEquals(161255L, m["INFY.NS"]!!.price)
+    }
+
+    @Test fun upstoxLtpIgnoresUnrequestedKeys() {
+        val m = UpstoxApi.parseLtp(upstoxLtp, mapOf("NSE_EQ|INE002A01018" to "RELIANCE.NS"))
+        assertEquals(setOf("RELIANCE.NS"), m.keys)
+    }
+
+    @Test fun upstoxInvalidTokenIsAuthError() {
+        val body = """{"status":"error","errors":[{"errorCode":"UDAPI100050","message":"Invalid token used to access API"}]}"""
+        try { UpstoxApi.parseLtp(body, emptyMap()); org.junit.Assert.fail("expected ProviderError") }
+        catch (e: ProviderError) { assertEquals(ProviderError.Kind.AUTH, e.kind) }
+    }
+
+    @Test fun upstoxGarbageIsBadResponse() {
+        try { UpstoxApi.parseLtp("<html>", emptyMap()); org.junit.Assert.fail("expected ProviderError") }
+        catch (e: ProviderError) { assertEquals(ProviderError.Kind.BAD_RESPONSE, e.kind) }
+    }
+
+    @Test fun upstoxLtpUrlEncodesKeys() {
+        assertEquals("https://api.upstox.com/v3/market-quote/ltp?instrument_key=NSE_EQ%7CINE002A01018%2CNSE_EQ%7CINE009A01021",
+            UpstoxApi.ltpUrl(listOf("NSE_EQ|INE002A01018", "NSE_EQ|INE009A01021")))
+    }
+
+    @Test fun providerOrderKeyedThenYahoo() {
+        assertEquals(listOf("upstox", "eodhd", "yahoo"), ProviderOrder.forSymbol(true, true, "INE002A01018"))
+        assertEquals(listOf("eodhd", "yahoo"), ProviderOrder.forSymbol(true, true, null))
+        assertEquals(listOf("upstox", "yahoo"), ProviderOrder.forSymbol(true, false, "INE002A01018"))
+        assertEquals(listOf("yahoo"), ProviderOrder.forSymbol(false, false, "INE002A01018"))
+        assertEquals("live", ProviderOrder.kind("upstox"))
+        assertEquals("delayed", ProviderOrder.kind("yahoo"))
+        assertEquals("delayed", ProviderOrder.kind("eodhd"))
+    }
 }

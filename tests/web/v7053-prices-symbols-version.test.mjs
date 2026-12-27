@@ -87,32 +87,42 @@ test("no saved key: Yahoo path unchanged and no token is sent to the native laye
   assert.match(GF.mktStatusHtml(), /delayed ~15 min/);
 });
 
-test("saved on-device key: passed to native per call, kept out of app data, EODHD badge + status are honest", async () => {
+test("v8.2: legacy localStorage EODHD key migrates into the Keystore, never sent per call, badges honest", async () => {
   const w = boot({ "ft.eodhdKey.v1": "user-token-abc" }); await tick();
   const GF = w.GF;
-  assert.equal(GF.mktEodhdKey(), "user-token-abc");
+  assert.equal(GF.mktEodhdKey(), "", "JS never exposes a key");
   assert.ok(!JSON.stringify(GF.store.data).includes("user-token-abc"), "key never enters exported app data");
-  GF.store.data.investments.push({ id: "mm1", name: "Mahindra & Mahindra", category: "stock", symbol: "M&M", exchange: "NSE", qty: 1, avgPrice: 300000, invested: 300000 });
-  let seenArgs = null;
+  GF.store.data.investments.push({ id: "mm1", name: "Mahindra & Mahindra", category: "stock", symbol: "M&M", exchange: "NSE", qty: 1, avgPrice: 300000, invested: 300000, isin: "INE101A01026" });
+  let seenArgs = null; const vault = {};
   GF.native = { MarketData: {
+    setKey: async ({ provider, key }) => { if (key) vault[provider] = key; else delete vault[provider]; return { ok: true }; },
+    keyStatus: async () => ({ upstox: !!vault.upstox, eodhd: !!vault.eodhd }),
     fetchMany: async (args) => { seenArgs = args; return { results: { "M&M.NS": { ok: true, price: 312045, prevClose: 310510, dayChange: 1535, dayChangePct: 0.49, symbol: "M&M.NS", resolvedSymbol: "M&M.NS", source: "eodhd" } } }; },
     fetchChart: async () => ({ ok: true, points: [] }),
     search: async () => ({ ok: true, results: [] }),
   } };
   const r = await GF.mktRefresh({ force: true });
   assert.equal(r.ok, 1);
-  assert.equal(seenArgs.eodhdToken, "user-token-abc");
+  assert.equal(vault.eodhd, "user-token-abc", "legacy key moved into the native Keystore");
+  assert.equal(w.localStorage.getItem("ft.eodhdKey.v1"), null, "legacy localStorage copy wiped");
+  assert.equal(seenArgs.eodhdToken, undefined, "no key travels over the bridge per call");
+  assert.deepEqual({ ...seenArgs.isins }, { "M&M.NS": "INE101A01026" }, "ISIN passed so Upstox can price it");
   const eff = GF.effPrice(GF.store.data.investments.find((x) => x.id === "mm1"));
   assert.equal(eff.provider, "eodhd");
   assert.equal(GF.mktBadgeText(eff), "Delayed · EODHD");
   const status = GF.mktStatusHtml();
   assert.match(status, /EODHD first/);
-  assert.match(status, /Yahoo fallback/);
+  assert.match(status, /Yahoo fallback \(unofficial/);
   assert.match(status, /delayed ~15 min/);
-  // clearing removes it from the device slot at once
-  GF.mktSetEodhdKey("");
-  assert.equal(GF.mktEodhdKey(), "");
-  assert.equal(w.localStorage.getItem("ft.eodhdKey.v1"), null);
+  // Upstox quote → Live badge; stale → Cached with age; manual → Manual
+  GF.mktStoreQuote("M&M.NS", { price: 312100, source: "upstox" });
+  assert.equal(GF.mktBadgeText(GF.effPrice(GF.store.data.investments[GF.store.data.investments.length - 1])), "Live · Upstox");
+  GF.mktGet("M&M.NS").fetchedAt = Date.now() - 2 * 3600 * 1000;
+  assert.match(GF.mktBadgeText(GF.effPrice(GF.store.data.investments[GF.store.data.investments.length - 1])), /^Cached · 2h ago$/);
+  assert.equal(GF.mktBadgeText({ source: "manual" }), "Manual");
+  // removing clears it from the Keystore
+  const rm = await GF.mktSetKey("eodhd", "");
+  assert.ok(rm.ok); assert.equal(vault.eodhd, undefined); assert.equal(GF.mktHasKey("eodhd"), false);
 });
 
 test("version label is single-sourced from package.json (no stale hardcoded version)", async () => {

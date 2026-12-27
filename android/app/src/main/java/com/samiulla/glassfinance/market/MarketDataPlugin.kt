@@ -42,6 +42,7 @@ import java.util.concurrent.Executors
 @CapacitorPlugin(name = "MarketData")
 class MarketDataPlugin : Plugin() {
     private val exec = Executors.newSingleThreadExecutor { r -> Thread(r, "market-data") }
+    private val keys by lazy { SecureKeys(context) }
     private val ua = "Mozilla/5.0 (Linux; Android 15; Poco M6 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
 
     // --- Yahoo cookie/crumb session (guarded by sessionLock; plugin runs on one thread) ---
@@ -181,6 +182,7 @@ class MarketDataPlugin : Plugin() {
             .put("exchange", q.exchange ?: JSONObject.NULL)
             .put("name", q.name ?: JSONObject.NULL)
             .put("source", q.source)
+            .put("kind", ProviderOrder.kind(q.source))
             .put("points", pts)
     }
 
@@ -255,25 +257,91 @@ class MarketDataPlugin : Plugin() {
         }
     }
 
+    /** Upstox LTP for many symbols in one batched call. Returns quotes keyed by symbol; empty on any failure
+     *  (the caller then falls through to EODHD / Yahoo for those symbols). */
+    private fun fetchUpstox(isinBySymbol: Map<String, String>, token: String): Map<String, Quote> {
+        val byKey = LinkedHashMap<String, String>()
+        isinBySymbol.forEach { (sym, isin) -> UpstoxApi.keyFor(sym, isin)?.let { byKey[it] = sym } }
+        if (byKey.isEmpty()) return emptyMap()
+        val out = LinkedHashMap<String, Quote>()
+        for (chunk in byKey.entries.chunked(UpstoxApi.MAX_BATCH)) {
+            val m = chunk.associate { it.key to it.value }
+            val conn = (URL(UpstoxApi.ltpUrl(m.keys)).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"; connectTimeout = 10_000; readTimeout = 15_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            try {
+                val code = conn.responseCode
+                val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                out.putAll(UpstoxApi.parseLtp(body, m))
+            } finally { conn.disconnect() }
+        }
+        return out
+    }
+
     @PluginMethod
     fun fetchMany(call: PluginCall) = bg(call) {
         val arr = call.getArray("symbols") ?: JSArray()
         val range = call.getString("range") ?: "5d"
         val interval = call.getString("interval") ?: "15m"
-        val eodhdToken = call.getString("eodhdToken")?.trim().orEmpty()
+        val isinObj = call.getObject("isins") ?: JSObject()
+        val isins = HashMap<String, String>()
+        isinObj.keys().forEach { k -> isinObj.optString(k).takeIf { UpstoxApi.validIsin(it) }?.let { isins[k] = it } }
+        // Keys come only from the Keystore; a legacy per-call token is still honoured once (older web bundle).
+        val eodhdToken = keys.get("eodhd") ?: call.getString("eodhdToken")?.trim().orEmpty().ifEmpty { null }
+        val upstoxToken = keys.get("upstox")
+        val syms = (0 until arr.length()).map { arr.optString(it).trim() }.filter { it.isNotEmpty() }
+        val live: Map<String, Quote> = if (upstoxToken != null) {
+            val want = syms.filter { ProviderOrder.forSymbol(true, eodhdToken != null, isins[it]).first() == "upstox" }.associateWith { isins[it]!! }
+            try { fetchUpstox(want, upstoxToken) } catch (e: Exception) { Log.w("MarketData", "upstox failed: ${e.javaClass.simpleName}"); emptyMap() }
+        } else emptyMap()
         val results = JSObject()
-        for (i in 0 until arr.length()) {
-            val sym = arr.optString(i).trim()
-            if (sym.isEmpty()) continue
+        syms.forEachIndexed { i, sym ->
+            val q0 = live[sym]
+            if (q0 != null) { results.put(sym, quoteToJs(q0)); return@forEachIndexed }
             try {
-                val eod = if (eodhdToken.isNotEmpty()) fetchEodhdQuote(sym, eodhdToken) else null
+                val eod = if (eodhdToken != null) fetchEodhdQuote(sym, eodhdToken) else null
                 results.put(sym, quoteToJs(eod ?: fetchQuote(sym, range, interval)))
             } catch (e: IOException) {
                 results.put(sym, errResult(e.message ?: "network error"))
             }
-            if (i < arr.length() - 1) try { Thread.sleep(400) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+            if (i < syms.size - 1) try { Thread.sleep(400) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
         }
         call.resolve(JSObject().put("results", results))
+    }
+
+    /** Save (or with an empty key, delete) a market-data key in the Keystore. Only "upstox" and "eodhd". */
+    @PluginMethod
+    fun setKey(call: PluginCall) = bg(call) {
+        val p = call.getString("provider") ?: ""
+        if (p != "upstox" && p != "eodhd") { call.reject("unknown provider"); return@bg }
+        keys.put(p, call.getString("key"))
+        call.resolve(JSObject().put("ok", true).put("saved", keys.has(p)))
+    }
+
+    /** Which keys exist (never the keys themselves). */
+    @PluginMethod
+    fun keyStatus(call: PluginCall) = bg(call) {
+        call.resolve(JSObject().put("upstox", keys.has("upstox")).put("eodhd", keys.has("eodhd")))
+    }
+
+    /** Settings → Market data → Test: one real request through one provider, no fallback. */
+    @PluginMethod
+    fun testProvider(call: PluginCall) = bg(call) {
+        val p = call.getString("provider") ?: "yahoo"
+        val sym = (call.getString("symbol") ?: "RELIANCE.NS").trim()
+        val isin = call.getString("isin") ?: "INE002A01018"
+        try {
+            val q: Quote? = when (p) {
+                "upstox" -> { val t = keys.get("upstox") ?: throw ProviderError(ProviderError.Kind.NO_KEY, "no Upstox token saved"); fetchUpstox(mapOf(sym to isin), t)[sym] }
+                "eodhd" -> { val t = keys.get("eodhd") ?: throw ProviderError(ProviderError.Kind.NO_KEY, "no EODHD key saved"); fetchEodhdQuote(sym, t) }
+                else -> fetchQuote(sym, "5d", "15m")
+            }
+            call.resolve(if (q != null) quoteToJs(q) else errResult("no price returned"))
+        } catch (e: Exception) {
+            call.resolve(errResult(e.message ?: e.javaClass.simpleName))
+        }
     }
 
     @PluginMethod

@@ -44,16 +44,73 @@
     const bse = String(exchange || "NSE").toUpperCase() === "BSE" || GF.isBseCode(symbol);
     return b + (bse ? ".BO" : ".NS");
   };
-  /* Optional documented provider: the user's own EODHD key, entered in
-     Settings and kept ONLY in this on-device localStorage slot — never in
-     GF.store.data, so it is not exported in backups. No key is bundled in the
-     app; without one, prices come from Yahoo exactly as before. */
-  const EODHD_KEY_SLOT = "ft.eodhdKey.v1";
-  GF.mktEodhdKey = () => { try { return String(localStorage.getItem(EODHD_KEY_SLOT) || "").trim(); } catch (e) { return ""; } };
-  GF.mktSetEodhdKey = (v) => { try { const t = String(v || "").trim(); if (t) localStorage.setItem(EODHD_KEY_SLOT, t); else localStorage.removeItem(EODHD_KEY_SLOT); return t; } catch (e) { return ""; } };
-  GF.mktBadgeText = (eff) => eff && eff.source === "delayed"
-    ? (eff.provider === "eodhd" ? "Delayed · EODHD" : "Delayed · Yahoo")
-    : ({ cached: "Cached price", manual: "Manual price", override: "Manual override", invested: "No price yet" }[eff && eff.source] || "");
+  /* v8.2 market data keys. The user's own Upstox token and EODHD key live ONLY in the Android Keystore
+     (native MarketData.setKey seals them with a non-exportable AES-GCM key; the encrypted prefs file is
+     excluded from Android/Google backups). JavaScript never holds a key after saving it: it only knows
+     whether one is saved (GF.mktKeys). A key left in localStorage by 7.0.53–8.1 is moved into the
+     Keystore on the first start with the native layer, then wiped from localStorage (which was backed up).
+     Provider order per symbol: Upstox (live, needs token + ISIN) → EODHD (delayed, needs key) →
+     Yahoo (unofficial, delayed) → last cached price with its age → manual value. */
+  const LEGACY_EODHD_SLOT = "ft.eodhdKey.v1", KEY_STATUS_SLOT = "ft.mktKeyStatus.v1";
+  GF.MKT_PROVIDERS = ["upstox", "eodhd", "yahoo"];
+  GF.MKT_NAMES = { upstox: "Upstox", eodhd: "EODHD", yahoo: "Yahoo (unofficial)" };
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
+  GF.mktKeys = (() => { try { const o = JSON.parse(ls.get(KEY_STATUS_SLOT) || "{}"); return { upstox: !!o.upstox, eodhd: !!o.eodhd }; } catch (e) { return { upstox: false, eodhd: false }; } })();
+  const saveStatus = () => ls.set(KEY_STATUS_SLOT, JSON.stringify(GF.mktKeys));
+  const MDn = () => GF.native && GF.native.MarketData;
+  GF.mktHasKey = (p) => !!GF.mktKeys[p];
+  GF.mktLegacyKeyPending = () => !!String(ls.get(LEGACY_EODHD_SLOT) || "").trim();
+  /** Save (or with "" remove) a provider key in the Keystore. Resolves {ok, saved, error}. */
+  GF.mktSetKey = async (provider, key) => {
+    if (!["upstox", "eodhd"].includes(provider)) return { ok: false, error: "unknown provider" };
+    const t = String(key || "").trim();
+    const md = MDn();
+    if (!md || typeof md.setKey !== "function") return { ok: false, error: "Keys can only be saved in the Android app (secure Keystore)" };
+    try { await md.setKey({ provider, key: t }); } catch (e) { return { ok: false, error: (e && e.message) || "could not save the key" }; }
+    GF.mktKeys[provider] = !!t; saveStatus();
+    if (provider === "eodhd") ls.set(LEGACY_EODHD_SLOT, null);
+    return { ok: true, saved: !!t };
+  };
+  /** Ask the native layer which keys exist (the Keystore is the source of truth) and migrate a legacy key. */
+  GF.mktSyncKeys = async () => {
+    const md = MDn();
+    if (!md) return GF.mktKeys;
+    const legacy = String(ls.get(LEGACY_EODHD_SLOT) || "").trim();
+    if (legacy && typeof md.setKey === "function") {
+      try { await md.setKey({ provider: "eodhd", key: legacy }); ls.set(LEGACY_EODHD_SLOT, null); GF.mktKeys.eodhd = true; saveStatus(); } catch (e) {}
+    }
+    if (typeof md.keyStatus === "function") {
+      try { const r = await md.keyStatus(); GF.mktKeys = { upstox: !!(r && r.upstox), eodhd: !!(r && r.eodhd) }; saveStatus(); } catch (e) {}
+    }
+    return GF.mktKeys;
+  };
+  /** Settings → Market data → Test: one real request through the chosen provider. */
+  GF.mktTestProvider = async (provider, symbol, isin) => {
+    const md = MDn();
+    if (!md || typeof md.testProvider !== "function") return { ok: false, error: "Testing needs the Android app" };
+    try { return await md.testProvider({ provider, symbol: symbol || "RELIANCE.NS", isin: isin || "INE002A01018" }); } catch (e) { return { ok: false, error: (e && e.message) || "test failed" }; }
+  };
+  /* Kept for older callers: there is no readable key in JS any more. */
+  GF.mktEodhdKey = () => "";
+  GF.mktSetEodhdKey = (v) => { GF.mktSetKey("eodhd", v); return ""; };
+  GF.mktKind = (eff) => (eff && eff.source === "delayed" ? (eff.provider === "upstox" ? "live" : "delayed") : eff && eff.source === "cached" ? "cached" : eff && (eff.source === "manual" || eff.source === "override") ? "manual" : "none");
+  GF.mktBadgeText = (eff) => {
+    const k = GF.mktKind(eff);
+    if (k === "live") return "Live · Upstox";
+    if (k === "delayed") return eff.provider === "eodhd" ? "Delayed · EODHD" : "Delayed · Yahoo";
+    if (k === "cached") return "Cached" + (eff.ts ? " · " + GF.mktUpdatedAgo(eff.ts) : "");
+    if (k === "manual") return eff.source === "override" ? "Manual override" : "Manual";
+    return eff && eff.source === "invested" ? "No price yet" : "";
+  };
+  /** One badge for a whole portfolio: Live if any holding is live, else Delayed (provider), else Cached. */
+  GF.mktPortfolioBadge = (effs) => {
+    const kinds = effs.map(GF.mktKind);
+    if (kinds.includes("live")) return "Live · " + (kinds.includes("delayed") ? "mixed" : "Upstox");
+    const provs = new Set(effs.filter((e) => GF.mktKind(e) === "delayed").map((e) => e.provider || "yahoo"));
+    if (provs.size) return "Delayed · " + (provs.size > 1 ? "prices" : provs.has("eodhd") ? "EODHD" : "Yahoo");
+    if (kinds.includes("cached")) return "Cached";
+    return "";
+  };
   GF.isLiveCat = (inv) => inv && (inv.category === "stock" || inv.category === "etf");
 
   /* ---------- Yahoo chart JSON → quote ---------- */
@@ -291,6 +348,12 @@
     (d.watchlist || []).filter((w) => w.symbol).forEach((w) => { const k = GF.mktKeyFor(w); if (k && !syms.has(k)) syms.set(k, w); });
     return [...syms.keys()];
   };
+  /* ISIN per fetched symbol (holdings/watchlist that carry one) so Upstox can price them. */
+  GF.mkt.isinsFor = (syms) => {
+    const d = GF.store.data, out = {};
+    [...(d.investments || []), ...(d.watchlist || [])].forEach((x) => { const k = x && x.symbol ? GF.mktKeyFor(x) : null; const isin = String((x && x.isin) || "").trim().toUpperCase(); if (k && syms.includes(k) && /^IN[A-Z0-9]{10}$/.test(isin) && !out[k]) out[k] = isin; });
+    return out;
+  };
   /* Refresh cadence (per symbol, not one global gate): Yahoo's own prices are
      delayed ~15 min, but that delayed stream still moves during the session,
      so re-check every 3 min while the market is open and every 30 min when it
@@ -327,8 +390,9 @@
     GF.mkt.inflight = (async () => {
       let ok = 0, err = 0;
       try {
-        const eodhdToken = GF.mktEodhdKey();
-        const r = await MD().fetchMany({ symbols: syms, range: "5d", interval: "15m", ...(eodhdToken ? { eodhdToken } : {}) });
+        await GF.mktSyncKeys();
+        const isins = GF.mkt.isinsFor(syms);
+        const r = await MD().fetchMany({ symbols: syms, range: "5d", interval: "15m", ...(Object.keys(isins).length ? { isins } : {}) });
         const res = r.results || {};
         syms.forEach((s) => {
           const q = res[s];
@@ -359,7 +423,8 @@
     if (att && att !== last) bits.push("last try " + fmtT(att));
     if (failed) bits.push(failed + " not updated - cached price kept");
     else if (missing) bits.push(missing + " waiting for a first price");
-    const srcText = GF.mktEodhdKey() ? "Prices: EODHD first (your key, saved on this phone) with Yahoo fallback (NSE/BSE), typically delayed ~15 min vs the exchange" : "Prices: Yahoo Finance (NSE/BSE), typically delayed ~15 min vs the exchange";
+    const chain = [GF.mktHasKey("upstox") ? "Upstox live (holdings with an ISIN)" : null, GF.mktHasKey("eodhd") ? "EODHD first (your key, in the phone's secure Keystore)" : null].filter(Boolean);
+    const srcText = chain.length ? "Prices: " + chain.join(", then ") + ", with Yahoo fallback (unofficial, NSE/BSE, typically delayed ~15 min vs the exchange), then the last cached price" : "Prices: Yahoo Finance (unofficial, NSE/BSE), typically delayed ~15 min vs the exchange";
     return `<p class="tiny muted" style="margin:6px 0 0">${srcText} · ${esc(ses.label)} · ${bits.join(" · ")}${syms.length ? " · " + syms.length + " symbol" + (syms.length === 1 ? "" : "s") : ""}. Tap Refresh any time; failed symbols keep their last price and are labelled.</p>`;
   };
   GF.mktPlHtml = (un, pct) => `<span class="${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${GF.fmt(Math.abs(un), { force: true })}${pct == null ? "" : " (" + GF.pct(pct) + ")"}</span>`;
@@ -384,7 +449,7 @@
     { const el = root.querySelector("#pf-chart"); if (el && GF.pfSparkline) el.innerHTML = GF.pfSparkline((d.meta && d.meta.portfolioSnapshots) || []); }
     { const el = root.querySelector("#pf-alloc"); if (el && GF.pfAllocHtml) el.innerHTML = GF.pfAllocHtml(st); }
     { const el = root.querySelector("#pf-mtf"); if (el && GF.pfMtfHtml) el.innerHTML = GF.pfMtfHtml(st); }
-    { const el = root.querySelector("#pf-badge"); if (el) { const effs = (d.investments || []).map((x) => GF.effPrice(x)); const live = effs.some((e) => e.source === "delayed" || e.source === "cached"); const provs = new Set(effs.filter((e) => e.source === "delayed").map((e) => e.provider || "yahoo")); el.textContent = live ? ("Delayed · " + (provs.size > 1 ? "prices" : provs.has("eodhd") ? "EODHD" : "Yahoo")) : ""; el.style.display = live ? "" : "none"; } }
+    { const el = root.querySelector("#pf-badge"); if (el) { const effs = (d.investments || []).map((x) => GF.effPrice(x)); const live = effs.some((e) => e.source === "delayed" || e.source === "cached"); el.textContent = live ? GF.mktPortfolioBadge(effs) : ""; el.style.display = live ? "" : "none"; } }
     (d.investments || []).forEach((inv) => {
       const hc = GF.holdingCalc(inv, st.current || 1);
       setAll("cur", inv.id, GF.fmt(hc.current, { force: true }));
@@ -490,4 +555,6 @@
     parts.push({ k: "Diversification", pts: st.current > 0 ? Math.round(Math.max(0, 10 - Math.max(0, topShare - 60) / 4)) : 10, of: 10, note: st.current > 0 ? "Largest category " + Math.round(topShare) + "% of investments" : "No investments yet" });
     return { score: parts.reduce((s, p) => s + p.pts, 0), parts };
   };
+  /* Move a legacy localStorage EODHD key into the Keystore as soon as the native layer is up. */
+  try { setTimeout(() => { if (GF.native && GF.native.MarketData) GF.mktSyncKeys().catch(() => {}); }, 0); } catch (e) {}
 })();

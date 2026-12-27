@@ -346,7 +346,7 @@
       <div class="grid2"><label class="field"><span>Quantity / units</span><input class="input" id="i-qty" inputmode="decimal" value="${esc(s.qtyStr)}"></label><label class="field"><span>Purchase date</span><input class="input" type="date" id="i-date" value="${s.date || ""}"></label></div>
       <div class="grid2"><label class="field"><span>Avg purchase price (₹)</span><input class="input amt" id="i-avg" inputmode="decimal" value="${esc(s.avgStr)}"></label><label class="field"><span>Total invested (₹) <span class="tiny muted">auto if empty</span></span><input class="input amt" id="i-inv" inputmode="decimal" value="${s.invested ? GF.fromPaise(s.invested) : ""}"></label></div>
       <div class="grid2"><label class="field"><span>Current price / NAV (₹)</span><input class="input amt" id="i-cur" inputmode="decimal" value="${esc(s.curStr)}"></label><label class="field"><span>Current value (₹)</span><input class="input amt" id="i-curval" inputmode="decimal" value="${esc(s.curValStr)}"></label></div>
-      <div class="card glass" style="margin:8px 0"><p class="small" style="margin:0 0 6px"><b>🔗 Live price link (stocks &amp; ETFs)</b></p><p class="tiny muted" style="margin:0 0 8px">Enter the exchange symbol (e.g. RELIANCE, TCS). The app fetches NSE/BSE prices automatically — delayed ~15 min, never invented.</p><div class="grid2"><label class="field"><span>Symbol</span><input class="input" id="i-sym" value="${esc(s.symbol || "")}" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips scroll" id="i-exch" style="margin-bottom:10px">${["NSE", "BSE"].map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${(s.exchange || "NSE") === k}">${k}</button>`).join("")}</div></div><label class="field"><span>Search symbol</span><input class="input" id="i-search" placeholder="Type company name or symbol" maxlength="30"></label><div id="i-logo-prev" style="margin:0 0 8px"></div><div id="i-hits" style="margin:0 0 8px"></div><label class="field"><span>Manual price override (₹) <span class="tiny muted">empty = use live/cached</span></span><input class="input amt" id="i-man" inputmode="decimal" value="${s.manualPrice != null ? GF.fromPaise(s.manualPrice) : ""}"></label></div>
+      <div class="card glass" style="margin:8px 0"><p class="small" style="margin:0 0 6px"><b>🔗 Live price link (stocks &amp; ETFs)</b></p><p class="tiny muted" style="margin:0 0 8px">Enter the exchange symbol (e.g. RELIANCE, TCS). The app fetches NSE/BSE prices automatically — delayed ~15 min, never invented.</p><div class="grid2"><label class="field"><span>Symbol</span><input class="input" id="i-sym" value="${esc(s.symbol || "")}" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips scroll" id="i-exch" style="margin-bottom:10px">${["NSE", "BSE"].map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${(s.exchange || "NSE") === k}">${k}</button>`).join("")}</div></div><label class="field"><span>Search symbol</span><input class="input" id="i-search" placeholder="Type company name or symbol" maxlength="30"></label><div id="i-logo-prev" style="margin:0 0 8px"></div><div id="i-hits" style="margin:0 0 8px"></div><label class="field"><span>ISIN <span class="tiny muted">optional — lets Upstox give a live price, e.g. INE002A01018</span></span><input class="input" id="i-isin" value="${esc(s.isin || "")}" placeholder="INE…" maxlength="12" autocomplete="off" style="text-transform:uppercase"></label><label class="field"><span>Manual price override (₹) <span class="tiny muted">empty = use live/cached</span></span><input class="input amt" id="i-man" inputmode="decimal" value="${s.manualPrice != null ? GF.fromPaise(s.manualPrice) : ""}"></label></div>
       <div class="grid2"><label class="field"><span>Broker / platform</span><input class="input" id="i-broker" value="${esc(s.broker || "")}" placeholder="Groww" maxlength="30"></label><label class="field"><span>Price source</span></label><div class="chips scroll" id="i-src" style="margin-bottom:10px">${Object.entries(SRC_LABEL).map(([k, l]) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${s.priceSource === k}">${l}</button>`).join("")}</div></div>
       <div class="card glass" style="margin:8px 0"><div class="between small"><span>Unrealised P/L (computed)</span><b class="amt ${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${num(Math.abs(un))}</b></div><div class="between small muted"><span>Invested ${num(invested)} · Current ${num(cur)}</span></div></div>
       <div class="errbox" id="i-err" hidden></div><button class="btn primary block" id="i-save">${ex ? "Save" : "Add investment"}</button>${ex ? `<button class="btn danger block" id="i-del" style="margin-top:8px">Delete</button>` : ""}`;
@@ -413,7 +413,7 @@
           }
           if (err) { e.hidden = false; e.textContent = err; return; }
           const manV = $("#i-man", sh).value.trim();
-          const inv = { ...s, ...mtfFields, name, qty, invested, avgPrice: avg || null, currentPrice: curPrice, currentValue: curVal, broker: $("#i-broker", sh).value.trim(), date: $("#i-date", sh).value || D.today(), symbol: $("#i-sym", sh).value.trim().toUpperCase() || null, exchange: s.exchange || "NSE", manualPrice: manV ? P(manV) : null, manualAt: manV ? new Date().toISOString() : null };
+          const inv = { ...s, ...mtfFields, name, qty, invested, avgPrice: avg || null, currentPrice: curPrice, currentValue: curVal, broker: $("#i-broker", sh).value.trim(), date: $("#i-date", sh).value || D.today(), symbol: $("#i-sym", sh).value.trim().toUpperCase() || null, isin: (() => { const el = $("#i-isin", sh); if (!el) return s.isin || null; const v = el.value.trim().toUpperCase(); return !v ? null : /^IN[A-Z0-9]{10}$/.test(v) ? v : (s.isin || null); })(), exchange: s.exchange || "NSE", manualPrice: manV ? P(manV) : null, manualAt: manV ? new Date().toISOString() : null };
           delete inv.qtyStr; delete inv.avgStr; delete inv.curStr; delete inv.curValStr; delete inv.mtfMarginEdited;
           const saved = GF.store.upsert("investments", inv);
           GF.closeAll(async () => {
@@ -571,26 +571,58 @@
   GF.loanPrepayHTML = () => {
     const id = GF.loanPrepay.id, l = GF.store.get("loans", id);
     if (!l) return `${GF.topbar("Prepayment", { back: true })}<p>Not found</p>`;
+    const at = Math.max(1, parseInt(GF.loanPrepay.oneTimeAt) || 1);
+    const lim = GF.ppLimits(l);
+    const rv = (v) => (v ? Math.round(Number(String(v).replace(/,/g, "")) || 0) : 0);
+    return `${GF.topbar("Prepayment · " + esc(l.name), { back: true })}<div class="card glass">
+      <p class="small"><b>Estimate only.</b> This simulates extra principal payments from your entered rate and EMI. Your lender's confirmed payoff may differ.</p>
+      <label class="field" style="margin-top:12px"><span>Extra every month (₹, 0 = none)</span><input class="input amt" id="pp-m" inputmode="decimal" value="${esc(GF.loanPrepay.extraMonthly)}"></label>
+      <input type="range" class="g-slider pp-slider" id="pp-m-r" data-for="pp-m" min="0" max="${lim.monthly}" step="${lim.mStep}" value="${Math.min(lim.monthly, rv(GF.loanPrepay.extraMonthly))}" aria-label="Extra every month">
+      <div class="grid2"><label class="field"><span>One-time extra (₹)</span><input class="input amt" id="pp-o" inputmode="decimal" value="${esc(GF.loanPrepay.oneTime)}"></label><label class="field"><span>At month</span><input class="input" id="pp-at" inputmode="numeric" value="${at}"></label></div>
+      <div class="grid2"><input type="range" class="g-slider pp-slider" id="pp-o-r" data-for="pp-o" min="0" max="${lim.oneTime}" step="${lim.oStep}" value="${Math.min(lim.oneTime, rv(GF.loanPrepay.oneTime))}" aria-label="One-time extra"><input type="range" class="g-slider pp-slider" id="pp-at-r" data-for="pp-at" min="1" max="${lim.months}" step="1" value="${Math.min(lim.months, at)}" aria-label="At month"></div>
+      <button class="btn primary block" data-act="ppRun">Compare schedules</button>
+      <div id="pp-out" style="margin-top:12px">${GF.ppOutHTML(l)}</div></div>`;
+  };
+  /* v8.2: slider ranges for the prepayment calculator, from the loan itself (no made-up numbers):
+     monthly extra up to 2× EMI, one-time up to the outstanding principal, month up to the remaining term. */
+  GF.ppLimits = (l) => {
+    const emiR = Math.max(0, Math.round(GF.fromPaise(l.emi || 0)));
+    const remR = Math.max(0, Math.round(GF.fromPaise(l.remaining || 0)));
+    const nice = (v) => { const p = Math.pow(10, Math.max(0, String(Math.round(v)).length - 2)); return Math.max(100, Math.ceil(v / p) * p); };
+    const monthly = nice(Math.max(1000, emiR * 2)), oneTime = nice(Math.max(1000, remR));
+    let months = 12; try { months = Math.max(1, C.prepayCompare(l, 0, 0, 1).origCount || 12); } catch (e) {}
+    const step = (max) => (max >= 1000000 ? 10000 : max >= 100000 ? 1000 : max >= 10000 ? 500 : 100);
+    return { monthly, oneTime, months: Math.min(600, months), mStep: step(monthly), oStep: step(oneTime) };
+  };
+  GF.ppOutHTML = (l) => {
     const extraM = GF.loanPrepay.extraMonthly ? P(GF.loanPrepay.extraMonthly) : 0;
     const oneT = GF.loanPrepay.oneTime ? P(GF.loanPrepay.oneTime) : 0;
     const at = Math.max(1, parseInt(GF.loanPrepay.oneTimeAt) || 1);
     const cmp = C.prepayCompare(l, extraM, oneT, at);
-    return `${GF.topbar("Prepayment · " + esc(l.name), { back: true })}<div class="card glass">
-      <p class="small"><b>Estimate only.</b> This simulates extra principal payments from your entered rate and EMI. Your lender's confirmed payoff may differ.</p>
-      <label class="field" style="margin-top:12px"><span>Extra every month (₹, 0 = none)</span><input class="input amt" id="pp-m" inputmode="decimal" value="${esc(GF.loanPrepay.extraMonthly)}"></label>
-      <div class="grid2"><label class="field"><span>One-time extra (₹)</span><input class="input amt" id="pp-o" inputmode="decimal" value="${esc(GF.loanPrepay.oneTime)}"></label><label class="field"><span>At month</span><input class="input" id="pp-at" inputmode="numeric" value="${at}"></label></div>
-      <button class="btn primary block" data-act="ppRun">Compare schedules</button>
-      <div id="pp-out" style="margin-top:12px">${cmp.interestSaved > 0 || cmp.revEnd < (cmp.origEnd || "9999") ? `
+    return cmp.interestSaved > 0 || cmp.revEnd < (cmp.origEnd || "9999") ? `
         <div class="grid2"><div class="card glass"><div class="small muted">Original</div><b>${cmp.origCount} months</b><div class="small muted">Ends ${cmp.origEnd ? D.short(cmp.origEnd) : "—"} · interest ${num(cmp.orig.totalInterest)}</div></div><div class="card glass"><div class="small muted">With prepayment</div><b>${cmp.revCount} months</b><div class="small muted">Ends ${cmp.revEnd ? D.short(cmp.revEnd) : "—"} · interest ${num(cmp.rev.totalInterest)}</div></div></div>
         <div class="card glass" style="margin-top:8px"><div class="between"><span>Estimated interest saved</span><b class="amt inc">${num(Math.max(0, cmp.interestSaved))}</b></div><div class="between small muted"><span>Time saved</span><span>${cmp.origCount - cmp.revCount} month${cmp.origCount - cmp.revCount === 1 ? "" : "s"}</span></div>
         <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px"><thead><tr><th style="text-align:left;padding:4px">Month</th><th style="text-align:right;padding:4px">Original interest</th><th style="text-align:right;padding:4px">Revised</th></tr></thead><tbody>
         ${cmp.orig.rows.slice(0, 6).map((r, i) => `<tr><td style="padding:4px">${r.n} (${D.short(r.date)})</td><td style="padding:4px;text-align:right">${num(r.interest)}</td><td style="padding:4px;text-align:right">${cmp.rev.rows[i] ? num(cmp.rev.rows[i].interest) : "—"}</td></tr>`).join("")}
-        </tbody></table></div>` : `<p class="muted small">Enter an extra amount and tap Compare to see interest saved and the new end date.</p>`}</div></div>`;
+        </tbody></table></div>` : `<p class="muted small">Enter an extra amount (or slide) and tap Compare to see interest saved and the new end date.</p>`;
   };
-  GF.acts.ppRun = () => {
-    GF.loanPrepay.extraMonthly = $("#pp-m").value.trim(); GF.loanPrepay.oneTime = $("#pp-o").value.trim(); GF.loanPrepay.oneTimeAt = $("#pp-at").value.trim();
-    GF.render();
-  };
+  const ppRead = () => { GF.loanPrepay.extraMonthly = $("#pp-m").value.trim(); GF.loanPrepay.oneTime = $("#pp-o").value.trim(); GF.loanPrepay.oneTimeAt = $("#pp-at").value.trim(); };
+  GF.acts.ppRun = () => { ppRead(); GF.render(); };
+  /* Slider → field while dragging; results refresh in place when the thumb is released (no full
+     re-render, so the slider keeps focus). Typing in a field moves its slider. */
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (!t || !t.id || !GF.loanPrepay) return;
+    if (t.classList && t.classList.contains("pp-slider")) { const f = document.getElementById(t.dataset.for); if (f) f.value = t.value === "0" && t.dataset.for !== "pp-at" ? "" : t.value; return; }
+    if (/^pp-(m|o|at)$/.test(t.id)) { const r = document.getElementById(t.id + "-r"); if (r) { const v = Number(String(t.value).replace(/,/g, "")) || 0; r.value = String(Math.min(Number(r.max), Math.max(Number(r.min), v))); r._gslPaint && r._gslPaint(); } }
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (!t || !t.classList || !t.classList.contains("pp-slider") || !GF.loanPrepay) return;
+    const l = GF.store.get("loans", GF.loanPrepay.id), out = document.getElementById("pp-out");
+    if (!l || !out) return;
+    ppRead(); out.innerHTML = GF.ppOutHTML(l);
+  });
   GF.acts.loanPay = (el) => {
     const l = GF.store.get("loans", el.dataset.id); if (!l) return;
     GF.sheet({ title: "Record EMI payment", body: `<label class="field" style="margin-top:4px"><span>Amount (₹)</span><input class="input amt" id="lp-amt" inputmode="decimal" value="${l.emi ? GF.fromPaise(l.emi) : ""}"></label><label class="field"><span>Date</span><input class="input" type="date" id="lp-date" value="${l.nextPaymentDate || D.today()}"></label><p class="tiny muted">Interest/principal split is estimated from your rate; confirm the exact split with your lender.</p><button class="btn primary block" id="lp-save">Record payment</button>`, mount(sh) {

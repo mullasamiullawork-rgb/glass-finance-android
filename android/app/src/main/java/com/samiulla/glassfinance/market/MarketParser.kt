@@ -167,3 +167,79 @@ object YahooSymbols {
         }
     }
 }
+
+/** Thrown by a provider parser when the answer is an explicit error (bad token, plan limit). */
+class ProviderError(val kind: Kind, msg: String) : Exception(msg) {
+    enum class Kind { AUTH, BAD_RESPONSE, NO_KEY }
+}
+
+/**
+ * Upstox Developer API v3 (ported from the v5 native layer, commit e27356b). Real-time last traded price
+ * from NSE/BSE with the user's free read-only Analytics Token. Instrument keys are ISIN based
+ * (NSE_EQ|INE002A01018), so only holdings that carry an ISIN can use Upstox; the rest fall through.
+ * Docs: https://upstox.com/developer/api-documentation/ltp-v3
+ */
+object UpstoxApi {
+    const val MAX_BATCH = 500
+    private val ISIN = Regex("^IN[A-Z0-9]{10}$")
+
+    fun validIsin(isin: String?): Boolean = isin != null && ISIN.matches(isin.trim().uppercase())
+
+    /** Yahoo-style symbol + ISIN -> Upstox instrument key; BSE for .BO symbols, NSE otherwise. */
+    fun keyFor(yahooSymbol: String, isin: String?): String? {
+        if (!validIsin(isin)) return null
+        val ex = if (yahooSymbol.trim().uppercase().endsWith(".BO")) "BSE" else "NSE"
+        return "${ex}_EQ|${isin!!.trim().uppercase()}"
+    }
+
+    fun ltpUrl(keys: Collection<String>): String =
+        "https://api.upstox.com/v3/market-quote/ltp?instrument_key=" + java.net.URLEncoder.encode(keys.joinToString(","), "UTF-8")
+
+    /** Parse an LTP answer into quotes keyed by the requested Yahoo-style symbol. symbolsByKey maps
+     *  instrument key -> symbol. Throws ProviderError on an error answer (invalid/expired token). */
+    fun parseLtp(body: String, symbolsByKey: Map<String, String>): Map<String, Quote> {
+        val o = try { JSONObject(body) } catch (e: Exception) { throw ProviderError(ProviderError.Kind.BAD_RESPONSE, "Unexpected Upstox response") }
+        if (o.optString("status") == "error") {
+            val e = o.optJSONArray("errors")?.optJSONObject(0)
+            val code = e?.optString("errorCode").orEmpty()
+            throw if (code == "UDAPI100050" || code.contains("token", true)) ProviderError(ProviderError.Kind.AUTH, "Upstox token is invalid or expired")
+            else ProviderError(ProviderError.Kind.BAD_RESPONSE, "Upstox: " + (e?.optString("message") ?: "error"))
+        }
+        val data = o.optJSONObject("data") ?: return emptyMap()
+        val out = LinkedHashMap<String, Quote>()
+        val it = data.keys()
+        while (it.hasNext()) {
+            val v = data.optJSONObject(it.next()) ?: continue
+            val tok = v.optString("instrument_token")
+            val sym = symbolsByKey[tok] ?: symbolsByKey.entries.firstOrNull { e -> e.key.equals(tok, true) }?.value ?: continue
+            val p = v.optDouble("last_price", Double.NaN)
+            if (!(p > 0)) continue
+            val cp = v.optDouble("cp", Double.NaN).takeIf { it > 0 }
+            out[sym] = Quote(
+                price = Math.round(p * 100),
+                prevClose = cp?.let { Math.round(it * 100) },
+                marketTime = null,
+                exchange = tok.substringBefore("_").ifEmpty { null },
+                name = null,
+                points = emptyList(),
+                symbol = sym.trim().uppercase(),
+                source = "upstox",
+            )
+        }
+        return out
+    }
+}
+
+/**
+ * Provider order for one symbol (pure): Upstox (live, needs token + ISIN) -> EODHD (delayed, needs key) ->
+ * Yahoo (unofficial, delayed, keyless). The web layer adds the last two rungs: cached price with its age,
+ * then the user's manual value.
+ */
+object ProviderOrder {
+    fun forSymbol(hasUpstox: Boolean, hasEodhd: Boolean, isin: String?): List<String> = buildList {
+        if (hasUpstox && UpstoxApi.validIsin(isin)) add("upstox")
+        if (hasEodhd) add("eodhd")
+        add("yahoo")
+    }
+    fun kind(source: String): String = if (source == "upstox") "live" else "delayed"
+}

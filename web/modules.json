@@ -25,5 +25,6 @@
   "market.js",
   "screens-v4.js",
   "screens-v5.js",
+  "lens-gl.js",
   "app.js"
 ]

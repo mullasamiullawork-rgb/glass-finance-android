@@ -5,4 +5,6 @@
     <include domain="sharedpref" path="." />
     <include domain="file" path="." />
     <include domain="root" path="app_webview" />
+    <!-- v8.2: market-data keys are Keystore-sealed and must never leave the phone. -->
+    <exclude domain="sharedpref" path="gf_secure_keys.xml" />
 </full-backup-content>

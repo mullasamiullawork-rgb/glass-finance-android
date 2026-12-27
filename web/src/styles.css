@@ -1965,7 +1965,6 @@ html.gf-sheet-lock,html.gf-sheet-lock body{overflow:hidden;overscroll-behavior:n
 .sheet .sbody{flex:1 1 auto;min-height:0;touch-action:auto;overscroll-behavior:contain}
 .sheet .chip,.sheet .catgrid button,.sheet .seg{-webkit-backdrop-filter:none;backdrop-filter:none}
 
-<<<<<<< HEAD
 /* ===== v8.0.2: selected chip/tab in sheets is unmistakable =====
    On-device (New bill, 8.0.1): every Category / frequency / Usually-paid-from
    pill looked identical, so the selection could not be seen. The tap handlers
@@ -2082,7 +2081,6 @@ html.gf-sheet-lock,html.gf-sheet-lock body{overflow:hidden;overscroll-behavior:n
 @media (prefers-reduced-transparency:reduce){
   .sheet .chip[aria-pressed=true],.sheet .catgrid button[aria-pressed=true],.sheet .seg button[aria-pressed=true]{background-image:none!important}
 }
-=======
 /* ===== v8.1 Liquid Glass controls (glass-controls.js, adapted from bilalgursen/liquid-glass, MIT) ===== */
 /* GlassTabs: one gliding lens per segmented control. The selected button lends its look to the lens and
    stays transparent itself; the label under the lens is magnified (--gt-s). Static pill when the lens is off. */
@@ -2188,4 +2186,13 @@ input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outlin
 .toast:not(.on){pointer-events:none}
 @media(prefers-reduced-motion:reduce){.gsc-text{animation:none}.toast{transition:opacity .2s}.g-acc-panel,.g-acc-inner,.g-acc-chev{transition:none}}
 .g-acc-badge:empty{display:none}
->>>>>>> ffe1ca5 (8.1.0: Liquid Glass controls (gliding tabs, slide-to-save with tap fallback, popover/select/slider/accordion/toast), Transactions tabs, Preferences toggles)
+
+/* ===== v8.2 WebGL2 tab-bar lens (lens-gl.js): one shared canvas under the tab icons, drawn only while the
+   lens moves. html[data-lens=css] (no WebGL2, low memory, Smooth/Reduced, reduced motion, lost context)
+   hides it and the CSS lens is unchanged. ===== */
+.tabbar .nav-lens-gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;border-radius:inherit}
+:root[data-lens=css] .tabbar .nav-lens-gl{display:none!important}
+:root[data-lens=webgl] .tabbar .nav-glass-lens{border-color:rgba(255,255,255,.55)}
+:root[data-lens=webgl][data-theme=dark] .tabbar .nav-glass-lens{border-color:rgba(255,255,255,.14)}
+.tabbar .nav-glass-lens{z-index:0}
+.tabbar a{z-index:2}
