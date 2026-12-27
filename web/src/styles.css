@@ -2677,3 +2677,319 @@ input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outlin
   .sheet.qa-sheet .gsc-bed{background-image:none}
   .sheet.qa-sheet .gsc-disc,.sheet.qa-sheet .gsc-fill{background-image:none}
 }
+
+/* ===== v8.2.6: Transactions + Bills take the approved warm ivory/gold Liquid
+   Glass theme (reference A2383891 for Transactions; Samiulla's "Also for
+   Bills" screenshot A2384008 for the same coordinated treatment on Bills).
+   Scoped to the two routed views: screens-tx.js / screens-bills.js add
+   .screen-tx / .screen-bills to #view in mount, and the page ground follows
+   the mounted view via body:has(...), so it clears itself on navigation.
+   Within these screens: warm ivory page, cream frosted glass search, round
+   buttons, grouped cards and bill buttons with gold-tinged rims; the selected
+   segment (All on Transactions, Upcoming on Bills) is a deep navy pill with a
+   gold rim and cream-white text in both modes; the Bills "Due now" hero takes
+   the same navy-gold ground as the Home main / account-detail balance heroes.
+   Dark mode keeps both screens deep charcoal-navy glass with the same gold
+   rims and readable labels (Bills Mark as paid / Edit stay cream glass with
+   dark ink, like the 8.2.5 sheet keys). Material/background only: layout,
+   handlers, grouping, sticky day heads, scrolling and the in-place no-blink
+   refresh paths are unchanged, and no other screen is touched. ===== */
+body:has(#view.screen-tx),body:has(#view.screen-bills){
+  --bg:#FAF3E2;--bg2:#F3E9CF;--text:#211A0C;--text2:#6B5B33;--text3:#8A7A52;
+  --orb1:#F1E2B8;--orb2:#EAD9A8;--orb3:#F7EDCF;
+  background-color:#FAF3E2;
+  background-image:linear-gradient(180deg,#FFFDF6 0%,#FAF3E2 42%,#F3E9CF 100%);
+  color:#211A0C;
+}
+:root[data-theme="dark"] body:has(#view.screen-tx),:root[data-theme="dark"] body:has(#view.screen-bills){
+  --bg:#12151D;--bg2:#171B26;--text:#F5F1E6;--text2:#B7AB8E;--text3:#8E846D;
+  --orb1:#24304A;--orb2:#1B2436;--orb3:#2A2415;
+  background-color:#12151D;
+  background-image:linear-gradient(180deg,#171B26 0%,#12151D 55%,#0D1017 100%);
+  color:#F5F1E6;
+}
+/* Round glass buttons (sort/filter on Transactions, back/+ on Bills) and the
+   Transactions search bar: cream frosted glass with a gold-tinged rim. */
+#view.screen-tx .iconbtn.glass,#view.screen-bills .iconbtn.glass,#view.screen-tx .search.glass{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,0) 46%),
+    radial-gradient(170px 95px at 50% -35%,rgba(255,255,255,.85),transparent 72%),
+    linear-gradient(165deg,#FFFDF6 0%,#F7EFDA 58%,#F1E5C6 100%);
+  border-color:rgba(180,145,60,.45);
+  box-shadow:0 8px 22px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(120,95,30,.08);
+  color:#17130A;
+}
+:root[data-theme="dark"] #view.screen-tx .iconbtn.glass,:root[data-theme="dark"] #view.screen-bills .iconbtn.glass,:root[data-theme="dark"] #view.screen-tx .search.glass{
+  background-color:#1B2230;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 46%),
+    linear-gradient(165deg,#1F2736 0%,#171B26 58%,#12151D 100%);
+  border-color:rgba(217,180,84,.38);
+  box-shadow:0 8px 22px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
+  color:#F5F1E6;
+}
+#view.screen-tx .search.glass input{color:inherit}
+#view.screen-tx .search.glass input::placeholder{color:#8A7A52;opacity:1}
+:root[data-theme="dark"] #view.screen-tx .search.glass input::placeholder{color:#A79B7E}
+/* Segmented tracks on these two screens: cream glass track, dark-ink
+   unselected labels, and the selected segment as a navy-gold pill. The
+   !important declarations beat the global static-white .seg-tabs selection
+   and the flat seg-button fills on these tracks only. */
+#view.screen-tx .tx-tabs,#view.screen-bills .seg-tabs{
+  background-color:rgba(255,253,246,.72);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.25));
+  border-color:rgba(180,145,60,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.10),0 4px 14px rgba(90,70,20,.08);
+}
+:root[data-theme="dark"] #view.screen-tx .tx-tabs,:root[data-theme="dark"] #view.screen-bills .seg-tabs{
+  background-color:rgba(255,255,255,.08);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 60%);
+  border-color:rgba(217,180,84,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
+}
+#view.screen-tx .tx-tabs button:not([aria-pressed="true"]),#view.screen-bills .seg-tabs button:not([aria-pressed="true"]){
+  color:#4A3F24!important;font-weight:600;
+}
+:root[data-theme="dark"] #view.screen-tx .tx-tabs button:not([aria-pressed="true"]),:root[data-theme="dark"] #view.screen-bills .seg-tabs button:not([aria-pressed="true"]){
+  color:#D8CFB4!important;
+}
+#view.screen-tx .tx-tabs button[aria-pressed="true"],#view.screen-bills .seg-tabs button[aria-pressed="true"]{
+  background-color:#10294E!important;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0) 48%),
+    linear-gradient(150deg,#17365E 0%,#10294E 48%,#081426 100%)!important;
+  border:1px solid #D9B454!important;
+  color:#FFF8E6!important;-webkit-text-fill-color:#FFF8E6!important;font-weight:800;
+  box-shadow:0 6px 16px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.18)!important;
+}
+:root[data-theme="dark"] #view.screen-tx .tx-tabs button[aria-pressed="true"],:root[data-theme="dark"] #view.screen-bills .seg-tabs button[aria-pressed="true"]{
+  background-color:#0C2142!important;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 48%),
+    linear-gradient(150deg,#1C3A66 0%,#0C2142 48%,#060F1E 100%)!important;
+  border-color:#D9B454!important;
+  box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(217,180,84,.20)!important;
+}
+#view.screen-tx .seg button:focus-visible,#view.screen-bills .seg button:focus-visible{outline:2px solid #B98A2F;outline-offset:2px}
+:root[data-theme="dark"] #view.screen-tx .seg button:focus-visible,:root[data-theme="dark"] #view.screen-bills .seg button:focus-visible{outline-color:#E9C979}
+/* Transactions summary info button, sample banner and empty states. */
+#view.screen-tx .infobtn{
+  background-color:rgba(255,253,246,.85);
+  border-color:rgba(180,145,60,.45);color:#6B5518;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 10px rgba(90,70,20,.10);
+}
+:root[data-theme="dark"] #view.screen-tx .infobtn{
+  background-color:rgba(255,255,255,.08);
+  border-color:rgba(217,180,84,.35);color:#E9C979;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+#view.screen-tx .banner.glass,#view.screen-bills .banner.glass,
+#view.screen-tx .empty.glass,#view.screen-bills .empty.glass{
+  background-color:#FBF6EA;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,0) 46%),
+    linear-gradient(165deg,#FFFDF6 0%,#F8F0DA 58%,#F1E5C6 100%);
+  border-color:rgba(180,145,60,.42);
+  box-shadow:0 10px 26px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(120,95,30,.08);
+  color:#211A0C;
+}
+:root[data-theme="dark"] #view.screen-tx .banner.glass,:root[data-theme="dark"] #view.screen-bills .banner.glass,
+:root[data-theme="dark"] #view.screen-tx .empty.glass,:root[data-theme="dark"] #view.screen-bills .empty.glass{
+  background-color:#171B26;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 46%),
+    linear-gradient(165deg,#1B2230 0%,#171B26 58%,#12151D 100%);
+  border-color:rgba(217,180,84,.35);
+  box-shadow:0 10px 26px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.25);
+  color:#F5F1E6;
+}
+/* Transactions day heads + grouped cards. The rows keep the card's cream
+   (or dark glass) face so a swipe still covers Edit/Delete underneath. */
+#view.screen-tx .dayhead{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0) 55%),
+    linear-gradient(165deg,#FFFDF6 0%,#F7EFDA 100%);
+  border:1px solid rgba(180,145,60,.38);
+  box-shadow:0 6px 18px rgba(90,70,20,.10),inset 0 1px 0 rgba(255,255,255,.85);
+  color:#6B5B33;
+}
+:root[data-theme="dark"] #view.screen-tx .dayhead{
+  background-color:#171B26;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),
+    linear-gradient(165deg,#1F2736 0%,#141821 100%);
+  border-color:rgba(217,180,84,.32);
+  box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14);
+  color:#B7AB8E;
+}
+#view.screen-tx .daygroup,#view.screen-bills .list.glass{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.60),rgba(255,255,255,0) 40%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.14),transparent 70%),
+    linear-gradient(165deg,#FFFDF6 0%,#F8F0DA 55%,#F1E3BC 100%);
+  border-color:rgba(180,145,60,.42);
+  outline:1px solid rgba(217,180,84,.16);outline-offset:-2px;
+  box-shadow:0 12px 30px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.88),inset 0 -1px 0 rgba(120,95,30,.07);
+}
+:root[data-theme="dark"] #view.screen-tx .daygroup,:root[data-theme="dark"] #view.screen-bills .list.glass{
+  background-color:#171B26;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.10),transparent 70%),
+    linear-gradient(165deg,#1B2230 0%,#141821 55%,#10131B 100%);
+  border-color:rgba(217,180,84,.35);
+  outline-color:rgba(217,180,84,.12);
+  box-shadow:0 12px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.25);
+}
+#view.screen-tx .daygroup .swipe .item{
+  background-color:#FBF4E0;
+  background-image:linear-gradient(180deg,#FFFDF6,#F8F0DA);
+}
+:root[data-theme="dark"] #view.screen-tx .daygroup .swipe .item{
+  background-color:#171B26;
+  background-image:linear-gradient(180deg,#1B2230,#141821);
+}
+#view.screen-tx .swipe+.swipe{border-top-color:rgba(180,145,60,.22)}
+:root[data-theme="dark"] #view.screen-tx .swipe+.swipe{border-top-color:rgba(217,180,84,.18)}
+#view.screen-bills .list.glass .item{background:transparent}
+#view.screen-bills .list.glass .item+.item{border-top-color:rgba(180,145,60,.22)}
+:root[data-theme="dark"] #view.screen-bills .list.glass .item+.item{border-top-color:rgba(217,180,84,.18)}
+#view.screen-tx .cat,#view.screen-bills .cat{
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 8px rgba(90,70,20,.10);
+}
+/* Bills "Due now" hero: the navy-gold balance-hero treatment. */
+#view.screen-bills .hero.glass{
+  background-color:#0A1B33;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 44%),
+    radial-gradient(420px 220px at 108% -18%,rgba(217,180,84,.22),transparent 68%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.08) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#081426 0%,#10294E 52%,#0A1E3C 100%);
+  border-color:rgba(217,180,84,.55);
+  box-shadow:0 16px 36px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(217,180,84,.10);
+  color:#F7F0DD;
+}
+:root[data-theme="dark"] #view.screen-bills .hero.glass{
+  background-color:#081830;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 44%),
+    radial-gradient(420px 220px at 108% -18%,rgba(217,180,84,.18),transparent 68%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.07) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#060F1E 0%,#0C2142 52%,#081830 100%);
+  border-color:rgba(217,180,84,.50);
+  box-shadow:0 16px 36px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+#view.screen-bills .hero .lbl{color:rgba(233,201,122,.92)}
+#view.screen-bills .hero.glass .big{color:#E9C979!important;-webkit-text-fill-color:#E9C979!important}
+#view.screen-bills .hero.glass .big.exp{color:#FDA4AF!important;-webkit-text-fill-color:#FDA4AF!important}
+#view.screen-bills .hero .kpi{background:rgba(255,255,255,.94);border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+#view.screen-bills .hero .kpi span{color:#4A5D58}
+#view.screen-bills .hero .kpi b{color:#14201C}
+:root[data-theme="dark"] #view.screen-bills .hero .kpi{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+:root[data-theme="dark"] #view.screen-bills .hero .kpi span{color:rgba(255,255,255,.78)}
+:root[data-theme="dark"] #view.screen-bills .hero .kpi b{color:#FFFFFF}
+/* Bills badges + row buttons. The default (upcoming) badge becomes a cream
+   pill; warning/over/ok keep their semantic tints. Mark as paid / Edit are
+   cream glass in both modes so they stay readable on the dark card. */
+#view.screen-bills .badge:not(.ok):not(.warning):not(.over){
+  background-color:rgba(255,253,246,.82);
+  border-color:rgba(180,145,60,.38);color:#4A3F24;
+}
+:root[data-theme="dark"] #view.screen-bills .badge:not(.ok):not(.warning):not(.over){
+  background-color:rgba(255,255,255,.10);
+  border-color:rgba(217,180,84,.35);color:#EDE3C8;
+}
+#view.screen-bills .btn{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.18)),
+    linear-gradient(165deg,#FFFDF6 0%,#F6ECD2 100%);
+  border-color:rgba(180,145,60,.48);color:#17130A;
+  box-shadow:0 4px 12px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.08);
+}
+#view.screen-bills .btn.primary{
+  background-color:#F7ECC8;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.2)),
+    linear-gradient(165deg,#FFF6DE 0%,#F1DFAC 100%);
+  border-color:#B98A2F;color:#17130A;font-weight:800;
+  box-shadow:0 6px 16px rgba(140,105,25,.22),inset 0 0 0 1px rgba(217,180,84,.35),inset 0 1px 0 rgba(255,255,255,.9);
+}
+:root[data-theme="dark"] #view.screen-bills .btn{
+  background-color:#F3E9CF;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.12)),
+    linear-gradient(165deg,#FBF3DE 0%,#E7D5A9 100%);
+  border-color:rgba(180,145,60,.55);color:#17130A;
+  box-shadow:0 4px 12px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(120,95,30,.10);
+}
+:root[data-theme="dark"] #view.screen-bills .btn.primary{
+  background-color:#E9C979;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.15)),
+    linear-gradient(165deg,#F6E3AC 0%,#C9A44A 100%);
+  border-color:#8A6D1F;color:#241A05;
+  box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 0 0 1px rgba(217,180,84,.45),inset 0 1px 0 rgba(255,255,255,.85);
+}
+/* Bottom bar on these two screens: a warm cream bar. On Transactions the
+   travelling lens takes the reference navy-gold pill (the WebGL rim canvas
+   still paints its specular over the navy DOM lens) with a cream-white
+   selected label; on Bills the lens keeps its frosted material. */
+body:has(#view.screen-tx) .tabbar,body:has(#view.screen-bills) .tabbar{
+  background-color:rgba(255,250,235,.80);
+  background-image:linear-gradient(180deg,rgba(255,253,246,.92),rgba(248,240,218,.84));
+  border-color:rgba(180,145,60,.38);
+  box-shadow:0 12px 34px rgba(90,70,20,.16),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+:root[data-theme="dark"] body:has(#view.screen-tx) .tabbar,:root[data-theme="dark"] body:has(#view.screen-bills) .tabbar{
+  background-color:rgba(23,27,38,.88);
+  background-image:linear-gradient(180deg,rgba(27,34,48,.92),rgba(18,21,29,.88));
+  border-color:rgba(217,180,84,.35);
+  box-shadow:0 12px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+body:has(#view.screen-tx) .tabbar .nav-glass-lens{
+  background-color:#10294E;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 52%),
+    linear-gradient(150deg,#17365E 0%,#10294E 48%,#081426 100%);
+  border-color:#D9B454;
+  box-shadow:0 8px 20px rgba(8,20,38,.30),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.18);
+}
+body:has(#view.screen-tx) .tabbar .nav-rest-pill{
+  background-color:#10294E;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 52%),
+    linear-gradient(150deg,#17365E 0%,#10294E 48%,#081426 100%);
+  border:1px solid #D9B454;
+  box-shadow:0 8px 20px rgba(8,20,38,.30),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.18);
+}
+body:has(#view.screen-tx) .tabbar a[aria-current="page"]{color:#FFF8E6!important}
+@media(prefers-reduced-transparency:reduce){
+  body:has(#view.screen-tx),body:has(#view.screen-bills){background-image:none}
+  :root[data-theme="dark"] body:has(#view.screen-tx),:root[data-theme="dark"] body:has(#view.screen-bills){background-image:none}
+  #view.screen-tx .iconbtn.glass,#view.screen-bills .iconbtn.glass,#view.screen-tx .search.glass,
+  #view.screen-tx .banner.glass,#view.screen-bills .banner.glass,#view.screen-tx .empty.glass,#view.screen-bills .empty.glass,
+  #view.screen-tx .dayhead,#view.screen-tx .daygroup,#view.screen-bills .list.glass,
+  #view.screen-tx .daygroup .swipe .item,#view.screen-bills .btn{
+    background-color:#FBF4E0;background-image:none;
+  }
+  :root[data-theme="dark"] #view.screen-tx .iconbtn.glass,:root[data-theme="dark"] #view.screen-bills .iconbtn.glass,
+  :root[data-theme="dark"] #view.screen-tx .search.glass,:root[data-theme="dark"] #view.screen-tx .banner.glass,
+  :root[data-theme="dark"] #view.screen-bills .banner.glass,:root[data-theme="dark"] #view.screen-tx .empty.glass,
+  :root[data-theme="dark"] #view.screen-bills .empty.glass,:root[data-theme="dark"] #view.screen-tx .dayhead,
+  :root[data-theme="dark"] #view.screen-tx .daygroup,:root[data-theme="dark"] #view.screen-bills .list.glass,
+  :root[data-theme="dark"] #view.screen-tx .daygroup .swipe .item{
+    background-color:#171B26;background-image:none;
+  }
+  #view.screen-tx .tx-tabs button[aria-pressed="true"],#view.screen-bills .seg-tabs button[aria-pressed="true"]{background-image:none!important}
+  #view.screen-bills .hero.glass{background-color:#0A1B33;background-image:none}
+  :root[data-theme="dark"] #view.screen-bills .hero.glass{background-color:#081830}
+  #view.screen-bills .btn.primary{background-color:#F7ECC8;background-image:none}
+  :root[data-theme="dark"] #view.screen-bills .btn.primary{background-color:#E9C979}
+  body:has(#view.screen-tx) .tabbar .nav-glass-lens{background-image:none}
+  body:has(#view.screen-tx) .tabbar .nav-rest-pill{background-image:none}
+}

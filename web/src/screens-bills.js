@@ -63,6 +63,7 @@
       <div class="seg seg-tabs" role="group" aria-label="Bill status" style="margin:12px 0">${TABS.map(([k, l]) => `<button type="button" data-act="billTab" data-v="${k}" aria-pressed="${tab === k}">${l}${by[k].length ? ` (${by[k].length})` : ""}</button>`).join("")}</div>
       <div id="bills-content" aria-live="polite">${tabContent(bills, by, tab)}</div>`;
     },
+    mount(root) { root.classList.add("screen-bills"); },
   });
   GF.acts.billTab = (el) => {
     const next = el.dataset.v;

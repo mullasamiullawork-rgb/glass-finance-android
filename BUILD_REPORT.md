@@ -32,6 +32,32 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.6 (versionCode 80206) — ivory/gold Transactions and Bills screens
+
+Transactions and Bills screens only; the Home navy-gold cards, ivory quick actions, Add transaction
+sheet (8.2.5), account detail card, investment portfolio card, other screens/tabs and every Save
+button are unchanged. Backgrounds/material only: layout, typography, icons, counts, dates, amounts,
+grouping, sticky day heads, scrolling, search/filter/sort, bill tabs, Mark as paid/Edit/add handlers
+and the in-place no-blink refresh paths are preserved. Both screens are scoped by a class the router
+view receives in each screen's `mount` (`screen-tx` / `screen-bills`), so nothing leaks elsewhere.
+
+| Area | Treatment |
+|---|---|
+| Page | Warm ivory gradient ground (deep charcoal-navy in dark mode) with warm orbs, set on `body` only while one of these two views is mounted (`body:has(#view.screen-tx/screen-bills)`), so the sticky headers blend into the page and the class clears itself on navigation. |
+| Transactions controls | Round sort/filter buttons and the search bar are cream frosted glass with gold-tinged rims. The type tabs sit on a cream glass track; unselected labels are dark ink, and the selected tab is a deep navy pill with a gold rim and cream-white text in both modes, overriding the global static white `.seg-tabs` selection for this track only. |
+| Transactions list | Today/Yesterday (and sorted) groups are cream frosted glass cards with gold-tinged rims and warm shadows in light mode, deep charcoal-navy glass with the same gold rim in dark mode. Colourful category icon tiles and their red down / green up badges are kept; income stays green and expense red in amounts and day totals, transfers blue. |
+| Bills hero (`Due now`) | The same navy-gold treatment as the Home main and account-detail balance heroes: deep navy Liquid Glass ground, gold trim/rings, gold amount (pink when money is due now), with the Overdue / Next 30 days tiles near-white in light mode and dark glass in dark mode so both stay readable. |
+| Bills controls + list | Round back/+ buttons, the status track (Upcoming selected as the same navy-gold pill; Due today / Overdue / Paid (n) cream glass), grouped bill cards, the Due-in/state badges and the Mark as paid / Edit buttons all take the coordinated cream glass with gold-tinged rims in light mode (deep charcoal-navy glass with the gold rim in dark mode; Mark as paid / Edit stay cream glass with dark ink in dark mode, matching the 8.2.5 sheet keys). |
+| Bottom bar | On Transactions only, the travelling lens takes the reference navy-gold pill with cream-white selected label over a warm cream bar (the WebGL rim canvas still paints over the navy DOM lens). On Bills the bar keeps its frosted lens as-is, warmed to the page. Motion, hit targets and tab behaviour are unchanged. |
+
+Screenshot-checked (headless Chromium, 412px, real Transactions and Bills renders with seeded sample
+data): light and dark — selected navy-gold pills, cream grouped cards/search/buttons, navy-gold Due now
+hero, green income / red expense amounts and day totals, and readable labels throughout. Three
+first-pass contrast/override defects were caught in screenshot checks and fixed before commit (the
+global `.seg-tabs` `!important` white selection and grey unselected labels, the Bills hero Overdue
+value inheriting cream on its light tile, and the bottom bar's light resting pill on Transactions,
+which the screen-scoped rules now override). Web suite and the colour audit pass locally; CI builds and verifies the APK.
+
 ## 8.2.5 (versionCode 80205) — ivory/gold Add transaction sheet, semantic type tabs, slide-only save
 
 Add/Edit transaction sheet only (`.qa-sheet`, added by `sheet-add.js` to this sheet alone); the Home

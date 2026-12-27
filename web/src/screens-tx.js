@@ -63,6 +63,7 @@
       <div id="txlist">${listHTML()}</div>`;
     },
     mount(root) {
+      root.classList.add("screen-tx");
       let tm;
       $("#txq", root).addEventListener("input", (e) => { clearTimeout(tm); tm = setTimeout(() => { GF.txState.q = e.target.value; GF.refreshTxList(); }, 120); });
     },
