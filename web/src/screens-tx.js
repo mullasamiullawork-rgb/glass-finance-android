@@ -3,6 +3,8 @@
   const GF = window.GF, D = GF.D, esc = GF.esc, $ = GF.$, $$ = GF.$$;
   const blank = () => ({ q: "", type: "all", cats: [], accs: [], pms: [], from: "", to: "", min: "", max: "", sort: "newest" });
   GF.txState = blank();
+  const TYPE_TABS = [["all", "All"], ["income", "Income"], ["expense", "Expense"], ["transfer", "Transfers"]];
+  GF.TX_TYPE_TABS = TYPE_TABS;
   const SORTS = { newest: "Newest first", oldest: "Oldest first", highest: "Highest amount", lowest: "Lowest amount" };
 
   GF.filterTx = (st = GF.txState) => {
@@ -27,13 +29,13 @@
     out.sort((a, b) => s === "oldest" ? (a.dateTime < b.dateTime ? -1 : 1) : s === "highest" ? b.amount - a.amount : s === "lowest" ? a.amount - b.amount : a.dateTime < b.dateTime ? 1 : -1);
     return out;
   };
-  const activeCount = (st) => (st.type !== "all") + !!st.cats.length + !!st.accs.length + !!st.pms.length + !!(st.from || st.to) + !!(st.min || st.max);
+  const activeCount = (st) => !!st.cats.length + !!st.accs.length + !!st.pms.length + !!(st.from || st.to) + !!(st.min || st.max);
 
   function listHTML() {
     const st = GF.txState, txs = GF.filterTx();
-    if (!txs.length) return `<div class="empty glass card"><div class="e">🔍</div><p>${GF.store.data.transactions.length ? "No transactions match." : "No transactions yet. Use the + on Home to add one."}</p>${activeCount(st) || st.q ? '<button class="btn" data-act="txClear">Clear search and filters</button>' : ""}</div>`;
+    if (!txs.length) return `<div class="empty glass card"><div class="e">🔍</div><p>${GF.store.data.transactions.length ? "No transactions match." : "No transactions yet. Use the + on Home to add one."}</p>${activeCount(st) || st.q || st.type !== "all" ? '<button class="btn" data-act="txClear">Clear search and filters</button>' : ""}</div>`;
     const t = GF.calc.totals(txs);
-    const summary = `<p class="small muted" style="margin:4px 4px 0">${txs.length} transaction${txs.length > 1 ? "s" : ""} · <span class="inc">↑ ${GF.fmt(t.income)}</span> · <span class="exp">↓ ${GF.fmt(t.expense)}</span></p>`;
+    const summary = `<p class="small muted tx-summary" style="margin:4px 4px 0">${txs.length} transaction${txs.length > 1 ? "s" : ""} · <span class="inc">↑ ${GF.fmt(t.income)}</span> · <span class="exp">↓ ${GF.fmt(t.expense)}</span><button type="button" class="infobtn" data-act="txSummaryInfo" aria-label="Totals breakdown">i</button></p>`;
     if (st.sort === "highest" || st.sort === "lowest") return summary + `<div class="daygroup" style="margin-top:10px">${txs.map((x) => GF.txRow(x, { swipe: true, showDate: true })).join("")}</div>`;
     const groups = [];
     txs.forEach((x) => { const k = x.dateTime.slice(0, 10); const g = groups.at(-1); if (g && g.k === k) g.items.push(x); else groups.push({ k, items: [x] }); });
@@ -55,6 +57,7 @@
         <button class="iconbtn glass" data-act="txSort" aria-label="Sort: ${SORTS[st.sort]}">${GF.icon("sort")}</button>
         <button class="iconbtn glass" data-act="txFilter" aria-label="Filters" style="position:relative">${GF.icon("filter")}<span id="fcount" class="dir trf" style="position:absolute;top:-2px;right:-2px;width:18px;height:18px;border-radius:50%;font-size:11px;color:#fff;display:grid;place-items:center" ${n ? "" : "hidden"}>${n || ""}</span></button>
         <label class="search glass" style="flex-basis:100%">${GF.icon("search")}<span class="sr">Search transactions</span><input id="txq" type="search" placeholder="Search merchant, note, category, amount" value="${esc(st.q)}" autocomplete="off"></label>
+      <div class="seg seg-tabs tx-tabs" role="group" aria-label="Transaction type" style="flex-basis:100%">${TYPE_TABS.map(([k, l]) => `<button type="button" data-act="txType" data-v="${k}" aria-pressed="${st.type === k}">${l}</button>`).join("")}</div>
       </header>
       ${GF.sampleBanner()}
       <div id="txlist">${listHTML()}</div>`;
@@ -64,6 +67,29 @@
       $("#txq", root).addEventListener("input", (e) => { clearTimeout(tm); tm = setTimeout(() => { GF.txState.q = e.target.value; GF.refreshTxList(); }, 120); });
     },
   });
+  /* v8.1 GlassTabs: All / Income / Expense / Transfers on the screen itself (same txState.type the
+     Filters sheet edits; the list refreshes in place so the lens glides instead of re-rendering). */
+  GF.acts.txType = (el) => {
+    const v = el.dataset.v;
+    if (!TYPE_TABS.some(([k]) => k === v) || GF.txState.type === v) return;
+    GF.txState.type = v;
+    const track = el.closest(".tx-tabs");
+    if (track) track.querySelectorAll("button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    GF.refreshTxList();
+    GF.haptic();
+  };
+  GF.syncTxTabs = () => { document.querySelectorAll(".tx-tabs button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === GF.txState.type))); };
+  /* v8.1 GlassPopover: totals breakdown for the filtered list. */
+  GF.acts.txSummaryInfo = (el) => {
+    const txs = GF.filterTx(), t = GF.calc.totals(txs);
+    const n = (k) => txs.filter((x) => x.type === k).length;
+    const trf = txs.filter((x) => x.type === "transfer").reduce((s, x) => s + x.amount, 0);
+    const row = (k, v, cls) => `<div class="gp-row"><span>${k}</span><b class="${cls || ""}">${v}</b></div>`;
+    GF.glassPopover(el, {
+      title: "Totals for this list",
+      html: row(`Income (${n("income")})`, GF.fmt(t.income), "inc") + row(`Expense (${n("expense")})`, GF.fmt(t.expense), "exp") + row("Net", GF.fmt(t.income - t.expense, { force: true })) + row(`Transfers (${n("transfer")})`, GF.fmt(trf)) + '<p class="tiny muted" style="margin:6px 0 0">Transfers move money between your accounts and are not counted as income or expense.</p>',
+    });
+  };
   GF.acts.txClear = () => { const s = GF.txState.sort; GF.txState = { ...blank(), sort: s }; GF.render(); };
 
   GF.acts.txSort = (el) => {
@@ -89,9 +115,11 @@
     GF.sheet({
       title: "Filters",
       body: `<label class="field"><span>Type</span></label><div class="seg type" data-group="type" style="margin-bottom:14px">${[["all", "All"], ["income", "↑ Income"], ["expense", "↓ Expense"], ["transfer", "⇄ Transfer"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${st.type === v}">${l}</button>`).join("")}</div>
-      <label class="field"><span>Category</span></label>${chipSet("cats", d.categories.map((c) => [c.id, c.icon + " " + esc(c.name)]), st.cats)}
-      <label class="field" style="margin-top:14px"><span>Account</span></label>${chipSet("accs", d.accounts.map((a) => [a.id, GF.accChipHTML(a) + " " + esc(a.name)]), st.accs)}
-      <label class="field" style="margin-top:14px"><span>Payment method</span></label>${chipSet("pms", GF.PAYMENT_METHODS.map((p) => [p, p]), st.pms)}
+      ${GF.accordionHTML([
+        { label: "Category", badge: st.cats.length || "", open: !!st.cats.length, html: chipSet("cats", d.categories.map((c) => [c.id, c.icon + " " + esc(c.name)]), st.cats) },
+        { label: "Account", badge: st.accs.length || "", open: !st.cats.length && !!st.accs.length, html: chipSet("accs", d.accounts.map((a) => [a.id, GF.accChipHTML(a) + " " + esc(a.name)]), st.accs) },
+        { label: "Payment method", badge: st.pms.length || "", html: chipSet("pms", GF.PAYMENT_METHODS.map((p) => [p, p]), st.pms) },
+      ], { multiple: true })}
       <div class="grid2" style="margin-top:14px"><label class="field"><span>From date</span><input class="input" type="date" id="f-from" value="${st.from}"></label><label class="field"><span>To date</span><input class="input" type="date" id="f-to" value="${st.to}"></label></div>
       <div class="grid2"><label class="field"><span>Min amount (₹)</span><input class="input" inputmode="decimal" id="f-min" value="${esc(st.min)}" placeholder="0"></label><label class="field"><span>Max amount (₹)</span><input class="input" inputmode="decimal" id="f-max" value="${esc(st.max)}" placeholder="Any"></label></div>
       <div class="grid2" style="margin-top:6px"><button class="btn" id="f-reset">Reset</button><button class="btn primary" id="f-apply">Show results</button></div>`,
@@ -101,11 +129,13 @@
           const v = b.dataset.v, on = st[g].includes(v);
           st[g] = on ? st[g].filter((x) => x !== v) : [...st[g], v];
           b.setAttribute("aria-pressed", !on);
+          const badge = b.closest(".g-acc-item") && b.closest(".g-acc-item").querySelector(".g-acc-badge");
+          if (badge) badge.textContent = st[g].length || "";
         })));
-        $("#f-reset", el).onclick = () => { GF.txState = { ...blank(), q: GF.txState.q, sort: GF.txState.sort }; GF.closeSheet(); GF.refreshTxList(); };
+        $("#f-reset", el).onclick = () => { GF.txState = { ...blank(), q: GF.txState.q, sort: GF.txState.sort }; GF.closeSheet(); GF.refreshTxList(); GF.syncTxTabs(); };
         $("#f-apply", el).onclick = () => {
           Object.assign(st, { from: $("#f-from", el).value, to: $("#f-to", el).value, min: $("#f-min", el).value.trim(), max: $("#f-max", el).value.trim() });
-          GF.txState = st; GF.closeSheet(); GF.refreshTxList();
+          GF.txState = st; GF.closeSheet(); GF.refreshTxList(); GF.syncTxTabs();
         };
       },
     });

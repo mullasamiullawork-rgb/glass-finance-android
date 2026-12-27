@@ -643,7 +643,9 @@
     if (overCenter) root.classList.add("gm-over-center");
     root.dataset.tempo = quick ? "quick" : "";
     root.dataset.over = overCenter ? "center" : "";
-    root.setAttribute("role", "menu");
+    root.setAttribute("role", opts.role || "menu");
+    if (opts.className) root.classList.add(opts.className);
+    if (opts.role === "dialog") root.tabIndex = -1;
     root.setAttribute("aria-label", opts.label || "Menu");
     const itemsWrap = document.createElement("div");
     itemsWrap.className = "gm-items";
@@ -772,6 +774,10 @@
         if (!item) return;
         if (item.type === "separator" || item.separator) {
           const sep = document.createElement("div"); sep.className = "gm-sep"; sep.setAttribute("role", "separator"); parent.appendChild(sep); return;
+        }
+        if (item.type === "content") {
+          // v8.1 GlassPopover: free content inside the same pour-glass surface (no menu row).
+          const box = document.createElement("div"); box.className = "gm-content"; box.innerHTML = item.html || ""; parent.appendChild(box); return;
         }
         if (item.type === "label") {
           const lab = document.createElement("div"); lab.className = "gm-label"; lab.textContent = item.label || ""; parent.appendChild(lab); return;
@@ -977,7 +983,7 @@
     window.addEventListener("scroll", onScrollResize, true);
     window.addEventListener("resize", onScrollResize);
     window.addEventListener("hashchange", onHash);
-    focusRow(firstRow(mainLevel));
+    if (firstRow(mainLevel)) focusRow(firstRow(mainLevel)); else { try { root.focus({ preventScroll: true }); } catch (e) {} }
     // A programmatic .click() can apply trigger focus AFTER handlers run (JSDOM);
     // real taps focus on pointerdown before click. Re-assert row focus if so.
     try { queueMicrotask(() => { if (!cleaned && !closing && document.activeElement === trigger) focusRow(firstRow(mainLevel)); }); } catch (e) {}

@@ -1,4 +1,6 @@
-// v7.5 tap-to-save: no arrow droplet on submit buttons, no slide/swipe-to-confirm in Add transaction.
+// v7.5 tap-to-save (updated for v8.1): no arrow droplet on submit buttons. From v8.1 the Add sheet also
+// carries GlassSlideToConfirm (Sami's v8 spec); the plain tap Save stays as the fallback, and turning
+// "Slide to save" off in Settings returns to the 7.5 tap-only sheet, which these tests still check.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,12 +24,12 @@ function boot() {
   return w;
 }
 
-test("v7.5 sources contain no slide/swipe control and no arrow droplet", () => {
+test("sources keep no arrow droplet; the old 6.11 slide-confirm code is not back", () => {
   const sheetAdd = readFileSync("web/src/sheet-add.js", "utf8");
   const glass = readFileSync("web/src/glass.js", "utf8");
   const css = readFileSync("web/src/styles.css", "utf8");
   for (const src of [sheetAdd, glass, css]) {
-    assert.doesNotMatch(src, /qa-slide|slide-confirm|Slide to|bindSlideConfirm/);
+    assert.doesNotMatch(src, /slide-confirm|bindSlideConfirm/);
     assert.doesNotMatch(src, /ga-drop|ga-div/);
   }
   assert.doesNotMatch(glass, /M4 12h14/, "arrow icon path removed");
@@ -35,10 +37,12 @@ test("v7.5 sources contain no slide/swipe control and no arrow droplet", () => {
   assert.match(sheetAdd, /if \(saving\) return false;/, "exactly-once guard remains");
 });
 
-test("Add expense/income sheets show a plain tap button and no slide control", async () => {
+test("with Slide to save off, Add expense/income sheets show a plain tap button and no slide control", async () => {
   const w = boot(), { GF } = w;
+  GF.store.data.settings.saveSlide = false;
   const tick = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const type of ["expense", "income"]) {
+    GF.store.data.settings.saveSlide = false;
     GF.openAdd({ type });
     const bodies = w.document.querySelectorAll(".sheet .sbody");
     const body = bodies[bodies.length - 1];

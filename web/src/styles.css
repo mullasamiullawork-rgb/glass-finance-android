@@ -1965,6 +1965,7 @@ html.gf-sheet-lock,html.gf-sheet-lock body{overflow:hidden;overscroll-behavior:n
 .sheet .sbody{flex:1 1 auto;min-height:0;touch-action:auto;overscroll-behavior:contain}
 .sheet .chip,.sheet .catgrid button,.sheet .seg{-webkit-backdrop-filter:none;backdrop-filter:none}
 
+<<<<<<< HEAD
 /* ===== v8.0.2: selected chip/tab in sheets is unmistakable =====
    On-device (New bill, 8.0.1): every Category / frequency / Usually-paid-from
    pill looked identical, so the selection could not be seen. The tap handlers
@@ -2081,3 +2082,110 @@ html.gf-sheet-lock,html.gf-sheet-lock body{overflow:hidden;overscroll-behavior:n
 @media (prefers-reduced-transparency:reduce){
   .sheet .chip[aria-pressed=true],.sheet .catgrid button[aria-pressed=true],.sheet .seg button[aria-pressed=true]{background-image:none!important}
 }
+=======
+/* ===== v8.1 Liquid Glass controls (glass-controls.js, adapted from bilalgursen/liquid-glass, MIT) ===== */
+/* GlassTabs: one gliding lens per segmented control. The selected button lends its look to the lens and
+   stays transparent itself; the label under the lens is magnified (--gt-s). Static pill when the lens is off. */
+.seg.gt-host{position:relative;isolation:isolate}
+.seg.gt-host .gt-lens{position:absolute;left:0;top:4px;bottom:4px;z-index:0;border-radius:999px;pointer-events:none;will-change:transform,width;
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.80));border:1px solid rgba(28,30,36,.20);
+  box-shadow:0 2px 8px rgba(28,30,36,.14),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(28,30,36,.06)}
+:root[data-theme=dark] .seg.gt-host .gt-lens{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.14));border-color:rgba(255,255,255,.34);box-shadow:0 2px 8px rgba(0,0,0,.36),inset 0 1px 1px rgba(255,255,255,.28)}
+.seg.gt-host[data-gt-moving] .gt-lens{box-shadow:0 6px 16px rgba(28,30,36,.18),inset 0 1px 1px rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.4)}
+.seg-tabs.gt-host button,.seg.type.gt-host button{position:relative;z-index:1;transform:scale(var(--gt-s,1))!important;transition:color .2s var(--ease)!important}
+.seg-tabs.gt-host button[aria-pressed=true],.seg.type.gt-host button[aria-pressed=true],:root[data-theme=dark] .seg-tabs.gt-host button[aria-pressed=true],:root[data-theme=dark] .seg.type.gt-host button[aria-pressed=true]{background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important}
+.seg.gt-host button:before,.seg.gt-host button:after{display:none!important}
+.seg.gt-host[data-gt-moving] button{transition:none!important}
+.tx-tabs{margin:10px 0 2px}
+html[data-fx=reduced] .seg.gt-host .gt-lens{box-shadow:none}
+
+/* GlassSlideToConfirm: grey bed, the label with a short shimmer, the accent fill the thumb pulls,
+   and a white glass thumb whose chevron bends into a check on success. */
+.gsc{position:relative;isolation:isolate;display:block;width:100%;height:56px;border-radius:999px;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent;font-weight:600;font-size:15px;color:var(--text2)}
+.gsc-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.gsc:has(.gsc-range:focus-visible){outline:2px solid var(--lg-focus);outline-offset:2px}
+.gsc-bed{position:absolute;inset:0;border-radius:inherit;background:rgba(28,30,36,.07);box-shadow:inset 0 1px 2px rgba(28,30,36,.10),inset 0 -1px 0 rgba(255,255,255,.7)}
+:root[data-theme=dark] .gsc-bed{background:rgba(255,255,255,.10);box-shadow:inset 0 1px 2px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.08)}
+.gsc-label{position:absolute;top:0;bottom:0;left:56px;right:0;display:flex;align-items:center;justify-content:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.gsc-text{background:linear-gradient(90deg,var(--text2) 0,var(--text2) 40%,var(--text) 50%,var(--text2) 60%,var(--text2) 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gsc-shimmer 2s linear 3}
+@keyframes gsc-shimmer{from{background-position:100% 0}to{background-position:0 0}}
+.gsc-failed .gsc-text{color:var(--expense);background:none}
+.gsc-fill{position:absolute;top:4px;left:4px;height:48px;width:48px;border-radius:999px;overflow:hidden;opacity:0;background:#1f6feb;color:#fff;pointer-events:none}
+:root[data-theme=dark] .gsc-fill{background:#3b82f6}
+.gsc-copy{position:absolute;top:0;bottom:0;left:48px;display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 10px}
+.gsc-thumb{position:absolute;top:4px;left:4px;width:48px;height:48px;z-index:4;display:grid;place-items:center;color:#14161a;will-change:transform}
+.gsc-disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(120% 120% at 30% 20%,#fff 0,rgba(255,255,255,.92) 55%,rgba(235,238,243,.9) 100%);box-shadow:0 1px 2px rgba(0,0,0,.14),0 3px 8px rgba(0,0,0,.12),inset 0 1px 1px #fff,inset 0 -1px 1px rgba(28,30,36,.10);transition:box-shadow .2s var(--ease)}
+.gsc[data-held] .gsc-disc{box-shadow:0 4px 14px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.9),inset 0 -2px 4px rgba(28,30,36,.10);background:radial-gradient(120% 120% at 30% 20%,rgba(255,255,255,.95) 0,rgba(255,255,255,.72) 60%,rgba(220,226,235,.78) 100%)}
+.gsc-thumb svg{position:relative;width:20px;height:20px}
+.gsc-spin{position:absolute!important;opacity:0}
+.gsc[data-state=pending] .gsc-mark{opacity:0}
+.gsc[data-state=pending] .gsc-spin{opacity:1;animation:gsc-rot .8s linear infinite}
+.gsc[data-state=success] .gsc-disc{background:#1f6feb}
+.gsc[data-state=success] .gsc-thumb{color:#fff}
+@keyframes gsc-rot{to{transform:rotate(360deg)}}
+.gsc[data-state=pending],.gsc[data-state=success]{cursor:default}
+#qa-submit-control .qa-tapsave{margin-top:10px;min-height:44px;font-size:15px}
+#qa-submit-control .gsc + .qa-tapsave{background-color:transparent}
+
+/* GlassPopover: the pour-glass menu surface with free content. */
+.glass-menu.glass-popover{padding:14px 16px;min-width:220px;max-width:min(320px,calc(100vw - 32px))}
+.glass-popover .gp-title{margin:0 0 6px;font-weight:700;font-size:15px;color:var(--text)}
+.glass-popover .gm-content{font-size:14px;color:var(--text)}
+.glass-popover .gp-row{display:flex;justify-content:space-between;gap:16px;padding:4px 0;font-variant-numeric:tabular-nums}
+.glass-popover .gp-row span:first-child{color:var(--text2)}
+.glass-popover .gm-row{margin-top:8px}
+.infobtn{display:inline-grid;place-items:center;width:28px;height:28px;min-width:28px;border-radius:50%;vertical-align:middle;color:var(--text2);background:rgba(127,127,127,.12);border:1px solid var(--line);font-size:13px;font-weight:700;margin-left:6px}
+.infobtn{position:relative}
+.infobtn:after{content:"";position:absolute;inset:-8px}
+
+/* GlassSelect: a glass field trigger over the hidden native select. */
+select.gs-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}
+.input.gselect{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;cursor:pointer}
+.gselect .gs-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gselect .gs-chev{width:18px;height:18px;flex:none;color:var(--text2);transition:transform .25s var(--spring)}
+.gselect.gm-open .gs-chev{transform:rotate(180deg)}
+
+/* GlassSlider: neutral track, accent fill to --p, white glass thumb that swells into a lens while held. */
+input[type=range].gslider{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:4px 0;touch-action:pan-y}
+input[type=range].gslider::-webkit-slider-runnable-track{height:12px;border-radius:999px;background:linear-gradient(90deg,#1f6feb 0,#1f6feb var(--p,0%),rgba(28,30,36,.10) var(--p,0%));box-shadow:inset 0 1px 2px rgba(28,30,36,.12)}
+:root[data-theme=dark] input[type=range].gslider::-webkit-slider-runnable-track{background:linear-gradient(90deg,#3b82f6 0,#3b82f6 var(--p,0%),rgba(255,255,255,.14) var(--p,0%))}
+input[type=range].gslider::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:26px;margin-top:-7px;border-radius:999px;background:radial-gradient(120% 120% at 30% 20%,#fff,rgba(255,255,255,.9) 60%,rgba(232,236,242,.92));border:0;box-shadow:0 1px 2px rgba(0,0,0,.16),0 3px 8px rgba(0,0,0,.12),inset 0 -1px 1px rgba(28,30,36,.1);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .2s var(--ease)}
+input[type=range].gslider[data-held]::-webkit-slider-thumb{transform:scale(1.45,1.3);background:radial-gradient(120% 120% at 30% 20%,rgba(255,255,255,.9),rgba(255,255,255,.55) 60%,rgba(220,226,235,.6));box-shadow:0 6px 16px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.9)}
+input[type=range].gslider::-moz-range-track{height:12px;border-radius:999px;background:rgba(28,30,36,.10)}
+input[type=range].gslider::-moz-range-progress{height:12px;border-radius:999px;background:#1f6feb}
+input[type=range].gslider::-moz-range-thumb{width:44px;height:26px;border-radius:999px;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outline-offset:4px;border-radius:999px}
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-row .gslider{flex:1}
+.slider-row output{min-width:64px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* GlassAccordion (tiles): glass tiles that part to let one open; grid rows animate 0fr→1fr. */
+.g-acc{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+.g-acc-item{border-radius:20px;background:var(--lg-field-bg);border:1px solid var(--lg-rim-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 8px rgba(28,30,36,.06);transition:margin .45s cubic-bezier(.34,1.25,.64,1),border-radius .3s var(--ease)}
+:root[data-theme=dark] .g-acc-item{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.3)}
+.g-acc-item[data-open]{margin:4px 0;border-radius:24px}
+.g-acc-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 16px;font-weight:600;font-size:15px;color:var(--text);text-align:left;background:transparent;border-radius:inherit}
+.g-acc-trigger:focus-visible{outline:2px solid var(--lg-focus);outline-offset:-2px}
+.g-acc-label{flex:1}
+.g-acc-badge{min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:inline-grid;place-items:center;font-size:12px;font-weight:700;background:rgba(127,127,127,.16)}
+.g-acc-chev{width:18px;height:18px;color:var(--text2);transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
+.g-acc-item[data-open] .g-acc-chev{transform:rotate(180deg)}
+.g-acc-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.34,1.18,.64,1)}
+.g-acc-item[data-open] .g-acc-panel{grid-template-rows:1fr}
+.g-acc-inner{overflow:hidden;min-height:0;padding:0 12px;opacity:0;transition:opacity .2s var(--ease),padding .3s var(--ease)}
+.g-acc-item[data-open] .g-acc-inner{opacity:1;padding:2px 12px 12px;transition-delay:.08s}
+
+/* GlassToast: type icon, message, action, close; rises on a spring, swipes away. */
+.toast{gap:10px;padding:8px 8px 8px 14px;transform:translate(-50%,24px) scale(.96);transition:opacity .28s var(--ease),transform .5s cubic-bezier(.34,1.45,.64,1);touch-action:pan-y}
+.toast.on{transform:translate(-50%,0) scale(1)}
+.toast.t-drag{transition:none}
+.toast .t-ic{width:20px;height:20px;flex:none}
+.toast[data-type=success] .t-ic{color:var(--income)}
+.toast[data-type=error] .t-ic{color:var(--expense)}
+.toast[data-type=info] .t-ic{color:var(--text2)}
+.toast .t-msg{flex:1;min-width:0}
+.toast .t-close{min-height:32px;min-width:32px;padding:0;font-size:18px;line-height:1;background:transparent!important;color:var(--text2)}
+.toast:not(.on){pointer-events:none}
+@media(prefers-reduced-motion:reduce){.gsc-text{animation:none}.toast{transition:opacity .2s}.g-acc-panel,.g-acc-inner,.g-acc-chev{transition:none}}
+.g-acc-badge:empty{display:none}
+>>>>>>> ffe1ca5 (8.1.0: Liquid Glass controls (gliding tabs, slide-to-save with tap fallback, popover/select/slider/accordion/toast), Transactions tabs, Preferences toggles)

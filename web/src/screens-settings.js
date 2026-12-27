@@ -17,6 +17,8 @@
         <div class="seg" role="group" aria-label="Visual effects" aria-describedby="st-fx-desc">${[["auto", "Auto"], ["smooth", "Smooth"], ["glass", "Glass"], ["reduced", "Reduced"]].map(([k, l]) => `<button type="button" data-act="setEffects" data-v="${k}" aria-pressed="${(s.effects || "auto") === k}">${l}</button>`).join("")}</div></div>
       <h2 class="h2">Preferences</h2><div class="list glass">
         ${row("Haptics", "Small vibrations on taps, where supported", toggle("st-hap", s.haptics, "Haptics", "st-hap-desc"), undefined, "st-hap-desc")}
+        ${row("Gliding tab lens", "The selection in tabs like All / Income / Expense glides as a glass lens. Off: a still highlight", `<button class="toggle" role="switch" id="st-glide" data-k="tabGlide" aria-checked="${s.tabGlide !== false}" aria-label="Gliding tab lens" aria-describedby="st-glide-desc"></button>`, undefined, "st-glide-desc")}
+        ${row("Slide to save", "Add transaction saves with a slide; the Save button stays as a tap fallback. Off: tap Save only", `<button class="toggle" role="switch" id="st-slide" data-k="saveSlide" aria-checked="${s.saveSlide !== false}" aria-label="Slide to save" aria-describedby="st-slide-desc"></button>`, undefined, "st-slide-desc")}
         ${row("Hide balances by default", "Show ₹•••• until you tap the eye", toggle("st-hide", s.hideBalances, "Hide balances by default", "st-hide-desc"), undefined, "st-hide-desc")}
         ${row("Categories", GF.store.data.categories.length + " categories", "", "catManager")}
       </div>
@@ -39,6 +41,10 @@
       { const rEl = $("#st-mtf-rate", root); if (rEl) rEl.onchange = () => { const v = parseFloat(rEl.value); if (isFinite(v) && v >= 0) { GF.store.setSettings({ mtfRatePctPerDay: v }); GF.toast("MTF rate saved"); } }; }
       { const pEl = $("#st-mtf-pledge", root); if (pEl) pEl.onchange = () => { const v = GF.toPaise(pEl.value); if (v >= 0) { GF.store.setSettings({ mtfPledgeCharge: v }); GF.toast("Pledge charge saved"); } }; }
       { const saveEl = $("#st-eodhd-save", root), clearEl = $("#st-eodhd-clear", root), keyEl = $("#st-eodhd-key", root), statusEl = $("#st-eodhd-status", root); const drawStatus = (has) => { if (statusEl) statusEl.textContent = has ? "A key is saved on this phone. EODHD will be tried first, Yahoo is the fallback." : "No key saved — Yahoo prices are being used."; if (keyEl) keyEl.placeholder = has ? "Saved on this phone" : "Optional — the app works without one"; }; if (saveEl) saveEl.onclick = () => { const tk = GF.mktSetEodhdKey(keyEl ? keyEl.value : ""); if (keyEl) keyEl.value = ""; drawStatus(!!tk); GF.toast(tk ? "EODHD key saved on this phone" : "Key cleared"); if (tk && GF.mktRefresh) GF.mktRefresh({ force: true }).catch(() => {}); }; if (clearEl) clearEl.onclick = () => { GF.mktSetEodhdKey(""); if (keyEl) keyEl.value = ""; drawStatus(false); GF.toast("EODHD key removed"); }; }
+      [["st-glide", "tabGlide"], ["st-slide", "saveSlide"]].forEach(([id, k]) => {
+        const el = $("#" + id, root);
+        if (el) el.onclick = () => { const next = GF.store.data.settings[k] === false; GF.store.setSettings({ [k]: next }, true); el.setAttribute("aria-checked", String(next)); GF.haptic(); };
+      });
       [["st-hap", "haptics"], ["st-hide", "hideBalances"]].forEach(([id, k]) => {
         const el = $("#" + id, root);
         el.onclick = () => {

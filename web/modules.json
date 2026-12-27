@@ -7,6 +7,7 @@
   "effects.js",
   "brands.js",
   "glass.js",
+  "glass-controls.js",
   "screens-home.js",
   "screens-tx.js",
   "sheet-add.js",

@@ -164,9 +164,9 @@ Honest fallbacks (nothing below is the verbatim upstream component):
   renders while animations are idle.
 - GlassSelect: the app has one native select (CSV column mapping). It keeps the
   native popup behind a glass field with a neutral chevron.
-- GlassSlideToConfirm: not used for saving. Add/edit flows keep the established
-  tap-to-save button with duplicate submission blocked in code, because slide or
-  swipe saving was removed on device feedback.
+- GlassSlideToConfirm: used for saving from v8.1 (Add transaction), with the tap
+  Save button kept as the fallback; see the v8.1 addendum. (7.0.54–8.0.1 kept
+  tap-to-save only after device feedback; Settings → "Slide to save" restores that.)
 - GlassAccordion and GlassPopover: no finance screen uses an accordion or a
   button-anchored popover today, so neither is shipped. Menus use the existing
   pour glass menu; sheets are the dialog surface.

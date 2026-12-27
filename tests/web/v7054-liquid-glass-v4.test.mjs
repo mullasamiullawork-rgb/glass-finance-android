@@ -68,15 +68,16 @@ test("keypad speed rules from earlier releases are untouched", () => {
   assert.match(css, /\.keypad button:before,\.keypad button:after\{display:none!important/);
 });
 
-test("finance behaviour is unchanged: tap-to-save stays, no slide save in add flow", () => {
+test("finance behaviour is unchanged: v8.1 slide-to-confirm and the tap Save fallback share one guarded save()", () => {
   const sheet = readFileSync("web/src/sheet-add.js", "utf8");
-  assert.match(sheet, /plain tap-to-save/);
-  assert.doesNotMatch(sheet, /slideToConfirm|SlideToConfirm/);
+  assert.match(sheet, /GlassSlideToConfirm saves/);
+  assert.match(sheet, /"Save" button stays as the accessible fallback/);
+  assert.match(sheet, /if \(saving\) return false;/);
 });
 
 test("THIRD_PARTY notice records the v4 adaptation and its fallbacks honestly", () => {
   const notice = readFileSync("THIRD_PARTY_NOTICE-liquid-glass.md", "utf8");
   assert.match(notice, /v4\.0 complete application-wide adaptation \(7\.0\.54\)/);
   assert.match(notice, /cannot\s+run inside this vanilla Capacitor WebView/);
-  assert.match(notice, /GlassSlideToConfirm: not used for saving/);
+  assert.match(notice, /GlassSlideToConfirm: used for saving from v8\.1/);
 });

@@ -47,14 +47,22 @@
     }
     const day = s.dateTime.slice(0, 10);
 
-    // v7.5: plain tap-to-save button for every type (no slide/swipe-to-confirm).
+    // v8.1: GlassSlideToConfirm saves (reverses the 7.5 tap-only rule at Sami's v8 spec); the plain tap
+    // "Save" button stays as the accessible fallback. Settings → Appearance → "Slide to save" off
+    // returns to the tap button alone. Both paths call the same save(), which runs exactly once.
+    const slideText = () => dupOk ? "Slide to save anyway" : editing ? "Slide to save changes" : "Slide to save";
+    const tapText = () => dupOk ? "Save anyway" : editing ? "Save changes" : "Save";
+    let slideApi = null;
     function submitMarkup() {
-      return `<button class="btn primary block" id="qa-save" style="min-height:52px;font-size:17px">${dupOk ? "Save anyway" : editing ? "Save changes" : "Save"}</button>`;
+      const slide = GF.slideSaveOn && GF.slideSaveOn() && GF.slideMarkup;
+      return (slide ? GF.slideMarkup("qa-slide", slideText()) : "")
+        + `<button class="btn ${slide ? "" : "primary "}block${slide ? " qa-tapsave" : ""}" id="qa-save" style="min-height:${slide ? 44 : 52}px;font-size:${slide ? 15 : 17}px">${tapText()}</button>`;
     }
     function syncSaveButton(el) {
       const button = $("#qa-save", el);
+      if (slideApi) slideApi.setLabel(slideText());
       if (!button) return;
-      const text = dupOk ? "Save anyway" : editing ? "Save changes" : "Save";
+      const text = tapText();
       const labelEl = button.querySelector(".ga-label");
       if (labelEl) labelEl.textContent = text;
       else button.textContent = text;
@@ -191,9 +199,14 @@
       $$("#qa-pm .chip", sb).forEach((b) => (b.onclick = () => { s.paymentMethod = b.dataset.v; $$("#qa-pm .chip", sb).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
       const saveButton = $("#qa-save", sb);
       if (saveButton) saveButton.onclick = () => save(el);
+      const slideEl = $("#qa-slide", sb);
+      slideApi = slideEl && GF.bindSlide ? GF.bindSlide(slideEl, {
+        label: slideText(), pendingLabel: "Saving", successLabel: "Saved", errorLabel: "Check the details above",
+        onConfirm: () => (saving ? true : save(el, { delay: GF.reducedMotion() ? 0 : 260 })),
+      }) : null;
       syncSaveButton(el);
     }
-    function save(el) {
+    function save(el, how) {
       if (saving) return false;
       readInputs(el);
       const amount = GF.toPaise(s.amountStr);
@@ -225,7 +238,8 @@
         GF.toast(notice);
         (GF.hooks.afterTxSave || []).forEach((f) => f(tx));
       };
-      GF.closeAll(persist);
+      const delay = how && how.delay;
+      if (delay) setTimeout(() => GF.closeAll(persist), delay); else GF.closeAll(persist);
       return true;
     }
     GF.sheet({

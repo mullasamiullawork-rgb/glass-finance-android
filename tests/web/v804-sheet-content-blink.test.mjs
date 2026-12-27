@@ -15,12 +15,12 @@ import { readFileSync } from "node:fs";
 const css = readFileSync("web/src/styles.css", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const persist = readFileSync("web/src/persist.js", "utf8");
-const v804 = css.slice(css.indexOf("v8.0.4:"));
+const v804 = css.slice(css.indexOf("v8.0.4:"), css.indexOf("===== v8.1") > 0 ? css.indexOf("===== v8.1") : undefined);
 
-test("v8.0.4 version follows package.json (code 80004 by derivation)", () => {
-  assert.equal(pkg.version, "8.0.4");
+test("v8.x version follows package.json (code above 8.0.4 = 80004 by derivation)", () => {
   const [major, minor, patch] = pkg.version.split(".").map(Number);
-  assert.equal(major * 10000 + minor * 100 + patch, 80004);
+  assert.equal(major, 8);
+  assert.ok(major * 10000 + minor * 100 + patch >= 80004);
   assert.match(persist, /8\.0\.4: tapping a category no longer blanks the pill/);
 });
 

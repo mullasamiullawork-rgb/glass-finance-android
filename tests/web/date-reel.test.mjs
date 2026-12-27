@@ -22,6 +22,11 @@ function boot(storage = {}) {
   return w;
 }
 const tick = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+// The reel settles on animation frames; under a loaded CI box a fixed wait can be too short, so poll.
+async function settle(w, re, max = 6000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < max) { const s = w.document.querySelector("#dr-summary"); if (s && re.test(s.textContent)) return; await tick(50); }
+}
 function pointer(w, el, type, y) {
   const e = new w.MouseEvent(type, { bubbles: true, cancelable: true, clientY: y });
   el.dispatchEvent(e);
@@ -58,7 +63,7 @@ test("reel opens with the field value, drag clamps Feb and writes only on Confir
   pointer(w, monthWheel, "pointerdown", 200);
   pointer(w, monthWheel, "pointermove", 158);
   pointer(w, monthWheel, "pointerup", 158);
-  await tick(900);
+  await settle(w, /28 Feb.*2026/);
   assert.match(w.document.querySelector("#dr-summary").textContent, /28 Feb.*2026/, "clamped to Feb 28");
   assert.equal(inp.value, "2026-01-31T10:30", "drag alone never writes the field");
   w.document.querySelector("#dr-confirm").click();
@@ -75,7 +80,7 @@ test("cancel preserves the field value after keyboard changes", async () => {
   inp.click(); await tick(120);
   const dayWheel = w.document.querySelector(".dr-wheel");
   dayWheel.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-  await tick(900);
+  await settle(w, /11 Dec.*2026/);
   assert.match(w.document.querySelector("#dr-summary").textContent, /11 Dec.*2026/);
   w.document.querySelector("#dr-cancel").click();
   await tick(120);
