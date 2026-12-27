@@ -77,7 +77,7 @@ async function openAddWithAmount(w, type = "expense") {
   return el;
 }
 
-test("GlassSlideToConfirm on Add transaction saves exactly once (slide + repeat + tap fallback)", async () => {
+test("GlassSlideToConfirm on Add transaction saves exactly once (slide is the only save control, v8.2.5)", async () => {
   const w = await boot(), { GF } = w;
   const before = GF.store.data.transactions.length;
   let upserts = 0; const orig = GF.store.upsert.bind(GF.store);
@@ -85,15 +85,13 @@ test("GlassSlideToConfirm on Add transaction saves exactly once (slide + repeat 
   const el = await openAddWithAmount(w);
   const slide = el.querySelector("#qa-slide.gsc");
   assert.ok(slide, "slide control present");
-  const tap = el.querySelector("#qa-save");
-  assert.ok(tap && !tap.hidden && tap.textContent.trim() === "Save", "tap Save fallback present");
+  assert.equal(el.querySelector("#qa-save"), null, "v8.2.5: no tap Save button underneath the slide");
   const range = slide.querySelector(".gsc-range");
   assert.equal(range.getAttribute("aria-label"), "Slide to save");
   const ev = (k) => new w.KeyboardEvent("keydown", { key: k, bubbles: true });
   range.dispatchEvent(ev("End"));
   range.dispatchEvent(ev("End"));
   await tick(900);
-  tap.click(); tap.click();
   assert.ok(slide._gsc.fired, "confirm fired");
   slide._gsc.confirmNow();
   await tick(800);

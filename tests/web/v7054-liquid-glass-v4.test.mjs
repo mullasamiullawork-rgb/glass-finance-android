@@ -68,10 +68,10 @@ test("keypad speed rules from earlier releases are untouched", () => {
   assert.match(css, /\.keypad button:before,\.keypad button:after\{display:none!important/);
 });
 
-test("finance behaviour is unchanged: v8.1 slide-to-confirm and the tap Save fallback share one guarded save()", () => {
+test("finance behaviour is unchanged: v8.1 slide-to-confirm (only save control from v8.2.5 when on; tap Save only when slide is off) shares one guarded save()", () => {
   const sheet = readFileSync("web/src/sheet-add.js", "utf8");
   assert.match(sheet, /GlassSlideToConfirm saves/);
-  assert.match(sheet, /"Save" button stays as the accessible fallback/);
+  assert.match(sheet, /when slide is on it is the only save control/);
   assert.match(sheet, /if \(saving\) return false;/);
 });
 

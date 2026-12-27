@@ -2492,3 +2492,188 @@ input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outlin
   .acct-hero.glass{background-color:#0A1B33;background-image:none}
   :root[data-theme="dark"] .acct-hero.glass{background-color:#081830}
 }
+
+/* ===== v8.2.5: Add transaction sheet takes the approved ivory/gold Liquid Glass
+   theme (reference A2382896; Samiulla's 27 Dec correction: Expense red, Income
+   green, Transfer blue). Scoped to .qa-sheet, which sheet-add.js adds to this
+   sheet only, so every other sheet and screen is untouched. Within this sheet:
+   warm ivory frosted sheet with a gold-tinged rim; the Income / Expense /
+   Transfer tabs are semantic (Income green, Expense red, Transfer blue) with
+   the selected tab filled in its own colour, and the amount follows the
+   selected type colour (Income green +, Expense red -, Transfer blue);
+   quick chips and numpad keys are cream frosted glass; category tiles are
+   cream glass with deep navy gold-ringed circular icon badges and a
+   gold-ringed selected tile, so the selection stays unmistakable. Bottom:
+   with slide-to-save on, the slide is the only save control (no tap Save
+   underneath) and carries a cream-gold frosted track with a deep navy
+   gold-ringed circular handle and chevron; it still drives the same save
+   handler, validation and completion states. Dark mode keeps the sheet deep
+   and readable with the same cream keys, tiles and slide track.
+   Material/background only: layout, handlers, fast numpad entry, sheet
+   scroll-lock and the no-blink visible-selection fixes are unchanged. ===== */
+.sheet.qa-sheet{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0) 40%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.20),transparent 70%),
+    linear-gradient(165deg,#FFFDF6 0%,#F8F0DA 55%,#F1E3BC 100%);
+  border-color:rgba(180,145,60,.45);
+  box-shadow:0 -12px 44px rgba(90,70,20,.18),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(217,180,84,.12);
+  color:#211A0C;
+}
+.sheet.qa-sheet .grab i{background:linear-gradient(180deg,#D9B454,#B98A2F);border-color:rgba(120,95,30,.35)}
+:root[data-theme=dark] .sheet.qa-sheet{
+  background-color:#12151D;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.14),transparent 70%),
+    linear-gradient(165deg,#171B26 0%,#12151D 55%,#0D1017 100%);
+  border-color:rgba(217,180,84,.35);
+  box-shadow:0 -12px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(217,180,84,.10);
+  color:#F5F1E6;
+}
+.sheet.qa-sheet .seg.type{
+  background-color:rgba(255,253,246,.72);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.25));
+  border-color:rgba(180,145,60,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.10),0 4px 14px rgba(90,70,20,.08);
+}
+:root[data-theme=dark] .sheet.qa-sheet .seg.type{
+  background-color:rgba(255,255,255,.08);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 60%);
+  border-color:rgba(217,180,84,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
+}
+.sheet.qa-sheet .seg.type button{border:1px solid transparent}
+.sheet.qa-sheet .seg.type button[data-v=income]{color:var(--income)}
+.sheet.qa-sheet .seg.type button[data-v=expense]{color:var(--expense)}
+.sheet.qa-sheet .seg.type button[data-v=transfer]{color:var(--transfer)}
+.sheet.qa-sheet .seg.type button[data-v=income][aria-pressed=true]{
+  background-color:#DFF3E8!important;
+  background-image:linear-gradient(180deg,#E9F8F0,#BEE8D2)!important;
+  border-color:rgba(10,122,75,.5)!important;color:#065F3A;font-weight:800;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(10,122,75,.22)!important;
+}
+.sheet.qa-sheet .seg.type button[data-v=expense][aria-pressed=true]{
+  background-color:#FDE7E2!important;
+  background-image:linear-gradient(180deg,#FDECE8,#F9CBBB)!important;
+  border-color:rgba(176,48,31,.55)!important;color:#8F2415;font-weight:800;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(176,48,31,.22)!important;
+}
+.sheet.qa-sheet .seg.type button[data-v=transfer][aria-pressed=true]{
+  background-color:#E1EBFD!important;
+  background-image:linear-gradient(180deg,#EAF1FE,#BFD4F8)!important;
+  border-color:rgba(36,89,196,.55)!important;color:#1D4FA3;font-weight:800;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(36,89,196,.22)!important;
+}
+:root[data-theme=dark] .sheet.qa-sheet .seg.type button[data-v=income][aria-pressed=true]{
+  background-color:color-mix(in srgb,var(--income) 24%,transparent)!important;
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--income) 32%,transparent),color-mix(in srgb,var(--income) 16%,transparent))!important;
+  border-color:color-mix(in srgb,var(--income) 55%,transparent)!important;color:var(--income);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.3)!important;
+}
+:root[data-theme=dark] .sheet.qa-sheet .seg.type button[data-v=expense][aria-pressed=true]{
+  background-color:color-mix(in srgb,var(--expense) 24%,transparent)!important;
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--expense) 32%,transparent),color-mix(in srgb,var(--expense) 16%,transparent))!important;
+  border-color:color-mix(in srgb,var(--expense) 55%,transparent)!important;color:var(--expense);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.3)!important;
+}
+:root[data-theme=dark] .sheet.qa-sheet .seg.type button[data-v=transfer][aria-pressed=true]{
+  background-color:color-mix(in srgb,var(--transfer) 24%,transparent)!important;
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--transfer) 32%,transparent),color-mix(in srgb,var(--transfer) 16%,transparent))!important;
+  border-color:color-mix(in srgb,var(--transfer) 55%,transparent)!important;color:var(--transfer);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.3)!important;
+}
+.sheet.qa-sheet .amountbox .v.amt.inc{color:var(--income);-webkit-text-fill-color:var(--income)}
+.sheet.qa-sheet .amountbox .v.amt.exp{color:var(--expense);-webkit-text-fill-color:var(--expense)}
+.sheet.qa-sheet .amountbox .v.amt.trf{color:var(--transfer);-webkit-text-fill-color:var(--transfer)}
+.sheet.qa-sheet #qa-quick .chip,.sheet.qa-sheet .keypad button{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.18)),
+    linear-gradient(165deg,#FFFDF6 0%,#F6ECD2 100%);
+  border-color:rgba(180,145,60,.38);
+  color:#17130A;
+  box-shadow:0 3px 10px rgba(90,70,20,.10),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.08);
+}
+:root[data-theme=dark] .sheet.qa-sheet #qa-quick .chip,:root[data-theme=dark] .sheet.qa-sheet .keypad button{
+  background-color:#F3E9CF;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.12)),
+    linear-gradient(165deg,#FBF3DE 0%,#E7D5A9 100%);
+  border-color:rgba(180,145,60,.5);
+  color:#17130A;
+  box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(120,95,30,.10);
+}
+.sheet.qa-sheet #qa-type-fields .catgrid button{
+  background-color:#FDFAF0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.15)),
+    linear-gradient(165deg,#FFFDF6 0%,#F7EFD8 100%);
+  border-color:rgba(180,145,60,.28);
+  color:#2A2110;
+  box-shadow:0 3px 10px rgba(90,70,20,.08),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(120,95,30,.06);
+}
+:root[data-theme=dark] .sheet.qa-sheet #qa-type-fields .catgrid button{color:#2A2110}
+.sheet.qa-sheet #qa-type-fields .catgrid button .cat{
+  background-color:#0A1B33!important;
+  background-image:linear-gradient(150deg,#17365E 0%,#10294E 45%,#081426 100%)!important;
+  border:1px solid #D9B454;border-radius:50%;color:#F1DFAC;
+  box-shadow:0 4px 10px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.25);
+}
+.sheet.qa-sheet #qa-type-fields .catgrid button[aria-pressed=true]{
+  background-color:#F7ECC8!important;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.2)),
+    linear-gradient(165deg,#FFF6DE 0%,#F1DFAC 100%)!important;
+  border-color:#B98A2F!important;color:#17130A;font-weight:800;
+  box-shadow:0 6px 16px rgba(140,105,25,.25),inset 0 0 0 1px #D9B454,inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+.sheet.qa-sheet .gsc{color:#6B5518}
+.sheet.qa-sheet .gsc-bed{
+  background-color:#F8EDCB;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.15)),
+    linear-gradient(165deg,#FFF9E9 0%,#F0DFAE 100%);
+  border:1px solid rgba(180,145,60,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.15),0 4px 14px rgba(90,70,20,.12);
+}
+.sheet.qa-sheet .gsc-text{background:none;color:#6B5518;-webkit-text-fill-color:#6B5518;animation:none}
+.sheet.qa-sheet .gsc.gsc-failed .gsc-text{background:none;color:var(--expense);-webkit-text-fill-color:var(--expense)}
+.sheet.qa-sheet .gsc-fill{
+  background-color:#0A1B33;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 55%),linear-gradient(150deg,#17365E 0%,#081426 100%);
+  color:#F7F0DD;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(217,180,84,.25);
+}
+.sheet.qa-sheet .gsc-copy{color:#F7F0DD}
+.sheet.qa-sheet .gsc-thumb{color:#F1DFAC}
+.sheet.qa-sheet .gsc-disc{
+  background-color:#0A1B33;
+  background-image:linear-gradient(150deg,#17365E 0%,#10294E 45%,#081426 100%);
+  border:1px solid #D9B454;
+  box-shadow:0 5px 14px rgba(8,20,38,.35),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.15);
+}
+.sheet.qa-sheet .gsc[data-held] .gsc-disc{
+  background-color:#12325E;
+  background-image:linear-gradient(150deg,#1E4470 0%,#0A1B33 100%);
+  border-color:#E9C979;
+  box-shadow:0 7px 18px rgba(8,20,38,.4),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.sheet.qa-sheet .gsc[data-state=success] .gsc-disc{
+  background-color:#E9C979;
+  background-image:linear-gradient(150deg,#F6E3AC 0%,#C9A44A 100%);
+  border-color:#8A6D1F;
+}
+.sheet.qa-sheet .gsc[data-state=success] .gsc-thumb{color:#0A1B33}
+.sheet.qa-sheet .gsc:has(.gsc-range:focus-visible){outline:2px solid #8A6D1F;outline-offset:2px}
+.sheet.qa-sheet .gsc[data-disabled]{opacity:.55}
+@media(prefers-reduced-transparency:reduce){
+  .sheet.qa-sheet{background-color:#FBF4E0;background-image:none}
+  :root[data-theme=dark] .sheet.qa-sheet{background-color:#141821}
+  .sheet.qa-sheet .seg.type button[aria-pressed=true]{background-image:none}
+  .sheet.qa-sheet #qa-quick .chip,.sheet.qa-sheet .keypad button,.sheet.qa-sheet #qa-type-fields .catgrid button{background-image:none}
+  .sheet.qa-sheet #qa-type-fields .catgrid button .cat{background-image:none!important}
+  .sheet.qa-sheet .gsc-bed{background-image:none}
+  .sheet.qa-sheet .gsc-disc,.sheet.qa-sheet .gsc-fill{background-image:none}
+}

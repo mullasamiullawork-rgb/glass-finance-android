@@ -47,16 +47,20 @@
     }
     const day = s.dateTime.slice(0, 10);
 
-    // v8.1: GlassSlideToConfirm saves (reverses the 7.5 tap-only rule at Sami's v8 spec); the plain tap
-    // "Save" button stays as the accessible fallback. Settings → Appearance → "Slide to save" off
-    // returns to the tap button alone. Both paths call the same save(), which runs exactly once.
+    // v8.1: GlassSlideToConfirm saves (reverses the 7.5 tap-only rule at Sami's v8 spec).
+    // v8.2.5: when slide is on it is the only save control here — no tap button underneath.
+    // Settings → Appearance → "Slide to save" off returns to the plain tap button alone.
+    // Both paths call the same save(), which runs exactly once.
     const slideText = () => dupOk ? "Slide to save anyway" : editing ? "Slide to save changes" : "Slide to save";
     const tapText = () => dupOk ? "Save anyway" : editing ? "Save changes" : "Save";
     let slideApi = null;
     function submitMarkup() {
       const slide = GF.slideSaveOn && GF.slideSaveOn() && GF.slideMarkup;
-      return (slide ? GF.slideMarkup("qa-slide", slideText()) : "")
-        + `<button class="btn ${slide ? "" : "primary "}block${slide ? " qa-tapsave" : ""}" id="qa-save" style="min-height:${slide ? 44 : 52}px;font-size:${slide ? 15 : 17}px">${tapText()}</button>`;
+      // v8.2.5: with slide-to-save on, the slide is the only save control in this sheet (no tap
+      // button underneath it). The plain tap Save remains only when the user has turned
+      // "Slide to save" off in Settings — the same fallback the v7.5 tap-only sheet used.
+      return slide ? GF.slideMarkup("qa-slide", slideText())
+        : `<button class="btn primary block" id="qa-save" style="min-height:52px;font-size:17px">${tapText()}</button>`;
     }
     function syncSaveButton(el) {
       const button = $("#qa-save", el);
@@ -92,7 +96,10 @@
     function setAmount(el) {
       const sign = s.type === "income" ? "+" : s.type === "expense" ? "−" : "⇄ ";
       const amount = $("#qa-amt", el);
-      if (amount) amount.textContent = amountLabel(s.amountStr, sign);
+      if (!amount) return;
+      amount.textContent = amountLabel(s.amountStr, sign);
+      // v8.2.5: keep the amount colour class in step with the selected type (green / red / blue).
+      amount.className = "v amt " + (s.type === "income" ? "inc" : s.type === "expense" ? "exp" : "trf");
     }
     function key(k, el) {
       let v = s.amountStr;
@@ -246,6 +253,7 @@
       title: editing ? "Edit transaction" : "Add transaction",
       body: "",
       mount(el) {
+        el.classList.add("qa-sheet"); // v8.2.5: scopes the ivory/gold Add-transaction theme to this sheet only
         draw(el);
         el.addEventListener("keydown", (e) => {
           if (e.target.matches("input,textarea")) return;

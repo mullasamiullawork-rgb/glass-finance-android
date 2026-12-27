@@ -32,6 +32,27 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.5 (versionCode 80205) — ivory/gold Add transaction sheet, semantic type tabs, slide-only save
+
+Add/Edit transaction sheet only (`.qa-sheet`, added by `sheet-add.js` to this sheet alone); the Home
+navy-gold cards, ivory quick actions, account detail card, investment portfolio card, tabs, other
+sheets and their Save buttons are unchanged. Backgrounds/material and the bottom save control only:
+layout, handlers, fast numpad entry, sheet scroll-lock and the no-blink visible-selection fixes are
+preserved.
+
+| Area | Treatment |
+|---|---|
+| Sheet | Warm ivory/cream frosted Liquid Glass with a gold-tinged rim and gold grab handle in light mode; deep charcoal-navy glass with the same gold rim in dark mode. |
+| Type tabs + amount | Samiulla's semantic colours (reference A2382896): Income green, Expense red, Transfer blue. Unselected tabs show their semantic-colour icon/text; the selected tab gets its own semantic-colour pill fill and rim (soft tints in light, translucent colour-mix fills in dark). The amount follows the selected type (Income green +, Expense red −, Transfer blue ⇄); `setAmount` now also syncs the amount colour class on a type switch (previously only the text changed). |
+| Quick chips + numpad | Cream frosted glass with dark ink and gold-tinged borders in both modes. The existing fast-keypad speed rules still govern press/transition behaviour. |
+| Categories | Cream glass tiles with category icons in deep navy circular gold-ring badges; the selected tile is deeper cream with a gold border and ring, clearly visible in light and dark (labels stay dark ink on the cream tiles in dark mode too). |
+| Bottom save | With Slide to save on (the default), the slide is now the only save control in this sheet — the standalone tap Save underneath it is removed. The slide is restyled to the sheet theme: cream-gold frosted track with a gold rim, deep navy trailing fill, navy gold-ringed circular handle with a cream chevron, and a readable dark-gold "Slide to save" label. It drives the exact same `save()` handler, validation, duplicate warning and exactly-once guard; held, pending, success (gold disc), failed (red label), disabled and focus states are preserved. Turning "Slide to save" off in Settings still falls back to the plain tap Save alone (unchanged v7.5 behaviour). The v81/v7054 web tests were updated to this slide-only spec; the slide-off tap-only test is unchanged. |
+
+Screenshot-checked (headless Chromium, 412px, real Add transaction render): light and dark with each
+tab selected (semantic pill fill/rim and amount colour verified per type), a selected category tile,
+and the sheet bottom showing only the gold slide with no tap Save underneath. Web suite (228/228) and
+the colour audit pass locally; CI builds and verifies the APK.
+
 ## 8.2.4 (versionCode 80204) — navy-gold account detail Balance card
 
 Backgrounds/material only, on the 8.2.3 base; no layout, typography, icons, logos, labels, handlers or other
