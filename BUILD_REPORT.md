@@ -32,6 +32,24 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.8 (versionCode 80208) — app launcher logo from Samiulla's supplied image
+
+Samiulla picked his own logo over generated references ("use this"): a deep navy tile with a clear
+liquid-glass pyramid, a gold rupee symbol and a gold rising arrow. Logo only — no UI, theme (Gold/Normal),
+layout, handler or data change in this build.
+
+| Area | Treatment |
+|---|---|
+| Derivation | `scripts/make-icons.py` now builds from the committed supplied image `resources/logo-source.jpg` (1500×1500). The navy tile is found with a blue-dominant mask and cropped tight (source box 147,146 to 1353,1353), so the black background and the small sparkle outside the tile (1383–1452) never appear in the icon. Near-black corner triangles inside the crop are filled from the tile pixel sampled 48px inward, making the square full-bleed navy with no black corners. |
+| Android icons | Legacy `ic_launcher` and `ic_launcher_round` regenerated at mdpi–xxxhdpi (48–192px) from the cropped tile with the previous rounded-square and circle masks. Adaptive icon: background is the tile's own navy gradient blurred; foreground is the tile at 88% of the 108dp canvas with transparent rounded corners (pyramid apex stays inside the safe zone; circle and squircle mask simulations checked, no clipping of pyramid, rupee or arrow). The monochrome layer is now a solid silhouette of the pyramid and arrow (luminance ≥75 plus a morphology close) instead of the previous foreground, which would have tinted as a solid square under Android 13+ themed icons. `resources/icon-1024.png` is the new 1024 master. |
+| Splash | The app already reuses the launcher mark on the splash screen (the Android 12+ animated splash icon is the launcher foreground, and the legacy splash images carry the old mark), so the splash screens are regenerated too: deep navy gradient sampled from the tile edges, the new tile centered, "Finance Tracker" text below, in every density, portrait and landscape. The notification status icon (`ic_stat_glass`) is unchanged. |
+| Preserved | Everything else exactly as 8.2.7: Gold/Normal app themes and all screens, layout, typography, bank/stock logos, handlers, scrolling, sheet scroll-lock, no-blink fixes, plain Save (slide-only in Add transaction), fast numpad, the 7.0.56 bottom tabs, and all data. The deleted 7.0.58 tabs are not reintroduced. |
+
+Verified here: the derived master, adaptive circle/squircle simulations, legacy icons at 48–192px, the
+monochrome silhouette and the splash were rendered and inspected — the pyramid, gold rupee and arrow stay
+recognisable down to 48px and no black background or sparkle appears anywhere. Web suite passes locally
+228/228 after `npm run build`; CI builds and verifies the APK (package, versionCode 80208, fixed signing key).
+
 ## 8.2.7 (versionCode 80207) — whole-app ivory/gold rollout + Gold/Normal app-theme switch in Settings
 
 Samiulla approved adding the ivory gold theme to the whole app, then asked for a Settings switch so he can
