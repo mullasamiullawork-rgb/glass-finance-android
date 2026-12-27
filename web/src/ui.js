@@ -47,7 +47,11 @@
     const t = GF.store.data.settings.theme;
     const dark = t === "dark" || (t === "system" && mq.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    const m = $('meta[name="theme-color"]'); if (m) m.content = dark ? "#05070d" : "#eef1f8";
+    // v8.2.7: app theme (Gold ivory/gold rollout vs Normal = pre-rollout look),
+    // independent of light/dark. Default gold; persisted in settings.appTheme.
+    const gold = GF.store.data.settings.appTheme !== "normal";
+    document.documentElement.dataset.apptheme = gold ? "gold" : "normal";
+    const m = $('meta[name="theme-color"]'); if (m) m.content = dark ? (gold ? "#12151D" : "#05070d") : (gold ? "#FAF3E2" : "#eef1f8");
   };
   mq.addEventListener && mq.addEventListener("change", () => GF.applyTheme());
 
@@ -312,6 +316,9 @@
     view.className = same ? "" : "view";
     view.innerHTML = def.render(param, name);
     if (def.mount) def.mount(view, param, same);
+    // v8.2.7: every routed view carries its screen-<route> class (the tx/bills
+    // mounts add theirs too; classList ignores the duplicate).
+    view.classList.add("screen-" + name);
     // Route changes replace the page before scrolling. The global smooth-scroll rule can
     // otherwise animate from an old, now-invalid offset through a short destination and
     // expose a blank WebView frame. Navigation restores/preserves scroll position instantly.

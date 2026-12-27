@@ -13,6 +13,8 @@
       return `${GF.topbar("Settings", { back: true })}
       <h2 class="h2">Profile</h2><div class="card glass"><label class="field" style="margin:0"><span>Your name</span><input class="input" id="st-name" value="${esc(s.name)}" maxlength="30" autocomplete="given-name"></label></div>
       <h2 class="h2">Appearance</h2><div class="card glass"><div class="seg" role="group" aria-label="Theme">${[["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => `<button type="button" data-act="setTheme" data-v="${k}" aria-pressed="${s.theme === k}">${l}</button>`).join("")}</div>
+        <p class="tiny muted" style="margin:12px 0 6px" id="st-apptheme-desc">App theme for the whole app. Gold gives every screen the warm ivory and gold look; Normal keeps the classic clear look. Light or Dark above still applies either way.</p>
+        <div class="seg apptheme-seg" role="group" aria-label="App theme" aria-describedby="st-apptheme-desc">${[["gold", "Gold theme"], ["normal", "Normal theme"]].map(([k, l]) => `<button type="button" data-act="setAppTheme" data-v="${k}" aria-pressed="${(s.appTheme || "gold") === k}">${l}</button>`).join("")}</div>
         <p class="tiny muted" style="margin:12px 0 6px" id="st-fx-desc">Visual effects. Auto keeps the background still behind the glass so scrolling stays smooth; Smooth uses lighter blur; Glass lets the background drift briefly after you change screens; Reduced turns blur and motion off.</p>
         <div class="seg" role="group" aria-label="Visual effects" aria-describedby="st-fx-desc">${[["auto", "Auto"], ["smooth", "Smooth"], ["glass", "Glass"], ["reduced", "Reduced"]].map(([k, l]) => `<button type="button" data-act="setEffects" data-v="${k}" aria-pressed="${(s.effects || "auto") === k}">${l}</button>`).join("")}</div></div>
       <h2 class="h2">Preferences</h2><div class="list glass">
@@ -73,6 +75,13 @@
   GF.acts.setTheme = (el) => { GF.store.setSettings({ theme: el.dataset.v }, true); GF.applyTheme();
     document.querySelectorAll('[data-act="setTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b === el)));
   };
+  // v8.2.7: Gold/Normal app theme. Saved in settings.appTheme (default gold) and
+  // applied at once via GF.applyTheme (data-apptheme on <html>); no re-render, so
+  // no tab blink, and the choice survives restart and backup restore.
+  GF.acts.setAppTheme = (el) => { const v = el.dataset.v === "normal" ? "normal" : "gold";
+    GF.store.setSettings({ appTheme: v }, true); GF.applyTheme();
+    document.querySelectorAll('[data-act="setAppTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    GF.haptic(); GF.toast(v === "gold" ? "Gold theme on" : "Normal theme on"); };
   GF.acts.settingsMore = (el) => {
     if (!GF.glassMenu || !el) return;
     const s = GF.store.data.settings;
@@ -80,11 +89,19 @@
       GF.store.setSettings({ theme: v }, true); GF.applyTheme();
       document.querySelectorAll('[data-act="setTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
     };
+    const setAppThemeV = (v) => {
+      GF.store.setSettings({ appTheme: v }, true); GF.applyTheme();
+      document.querySelectorAll('[data-act="setAppTheme"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    };
     GF.glassMenu(el, [
       { type: "group", label: "Theme", items: [
         { type: "radio", group: "theme", value: "system", label: "System", checked: s.theme === "system", onValueChange: setTheme },
         { type: "radio", group: "theme", value: "light", label: "Light", checked: s.theme === "light", onValueChange: setTheme },
         { type: "radio", group: "theme", value: "dark", label: "Dark", checked: s.theme === "dark", onValueChange: setTheme },
+      ] },
+      { type: "group", label: "App theme", items: [
+        { type: "radio", group: "apptheme", value: "gold", label: "Gold theme", checked: (s.appTheme || "gold") === "gold", onValueChange: setAppThemeV },
+        { type: "radio", group: "apptheme", value: "normal", label: "Normal theme", checked: s.appTheme === "normal", onValueChange: setAppThemeV },
       ] },
       { type: "separator" },
       { type: "checkbox", label: "Hide balances", icon: "eye", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }, true); GF.hidden = on; if (GF.syncSwitches) GF.syncSwitches(); } },

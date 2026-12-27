@@ -52,6 +52,13 @@ test("no saturated accent colours are introduced by the card layer", () => {
 
 test("menus keep their own 7.0.60 material above this layer", () => {
   const menu = css.slice(css.indexOf("v7.0.60: GlassDropdownMenu visible frosted material"), css.indexOf("v7.0.61: GlassCard clear glass throughout"));
+  const cardLayer = css.slice(css.indexOf("v7.0.61: GlassCard clear glass throughout"), css.indexOf("v8.0 visual effects governor"));
+  const gold = css.slice(css.indexOf("v8.2.7: whole-app ivory/gold rollout"));
   assert.match(menu, /\.glass-menu\{[\s\S]*?blur\(22px\)/);
-  assert.doesNotMatch(gc, /\.glass-menu\{/);
+  assert.doesNotMatch(cardLayer, /\.glass-menu\{/);
+  // v8.2.7 intentionally restyles menus only behind the Gold app-theme gate;
+  // Normal keeps the 7.0.60 material exactly.
+  assert.match(gold, /:root\[data-apptheme="gold"\] \.glass-menu\{/);
+  assert.match(gold, /:root\[data-apptheme="gold"\]\[data-theme="dark"\] \.glass-menu\{/);
+  assert.doesNotMatch(gold, /(^|\n)\.glass-menu\{/);
 });

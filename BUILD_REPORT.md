@@ -32,6 +32,27 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.7 (versionCode 80207) — whole-app ivory/gold rollout + Gold/Normal app-theme switch in Settings
+
+Samiulla approved adding the ivory gold theme to the whole app, then asked for a Settings switch so he can
+flip between the gold theme and the normal theme easily. Both ship in this build.
+
+| Area | Treatment |
+|---|---|
+| App-theme switch | Settings → Appearance gains an "App theme" segmented switch (Gold theme / Normal theme) in a card, plus the same radio choice in the More actions menu. The choice is saved in `settings.appTheme` on the phone (same storage as everything else, so it survives restart, updates and backup restore) and applies instantly on tap by setting `data-apptheme` on `<html>` through `GF.applyTheme` — no re-render, no blink, no data loss. Default is Gold. Light/Dark/System keeps working independently in both app themes. |
+| Gold ON (default) | Every remaining surface takes the approved warm ivory/cream frosted glass with gold-tinged rims (deep charcoal-navy glass in dark mode): page grounds, Home top glass button group, searches and Automatic tracking card, Budget, Analytics, Investments surrounding cards/charts/lists, Goals, Settings, More, the accounts list and account-detail lower Bank/ledger card and History, plain balance heroes (accounts total, net worth, loans, holding detail), all remaining add/edit sheets, glass dropdown menus and the bottom bar (warm cream bar, navy-gold travelling lens/resting pill with cream-white selected label on every screen). Selected segmented tabs, chips and category tiles are the navy-gold pill everywhere (including the gliding GlassTabs lens), primary buttons are cream-gold, inputs are warm cream (dark glass in dark mode). |
+| Normal | Exactly the 8.2.6 look: no v8.2.7 rule matches, so the pre-rollout neutral frosted surfaces return on the newly themed screens, while the already-approved pieces stay as they were in both themes — Home navy-gold main/account cards and cream Expense/Income/Transfer/Bills buttons, account-detail navy-gold hero, the Add transaction ivory sheet with Income green / Expense red / Transfer blue and gold slide-to-save only, and Transactions + Bills with their navy-gold selected pills and the Bills navy-gold Due now hero. The only Normal-mode change is the new switch itself. |
+| Preserved | Layout, typography, logos, counts, dates, amounts, chart data, handlers, grouping, scrolling, sheet scroll-lock, no-blink/visible-selection and Date reel fixes, fixed dropdown menus, plain Save with no tick (slide-only in Add transaction as built), fast numpad, the 7.0.56 bottom tabs with the springy lens only in the main bottom tabs, and all data. The deleted 7.0.58 tabs are not reintroduced. |
+
+Screenshot-checked (headless Chromium, 412px, real renders via the app's own route rendering): every main
+screen (Home, Transactions, Budget, Analytics, Investments, Bills, Goals, More, Settings, account detail)
+in Gold and Normal, light and dark, plus the Add transaction sheet and a generic add sheet, and the
+Gold → Normal → Gold tap sequence in Settings with the choice still applied after a reload. Two first-pass
+defects were caught in these screenshots and fixed before commit (the Goals hero amount inheriting the dark
+text colour on its new navy ground, and selected chips in dark generic sheets showing cream text on cream).
+Web suite and
+the colour audit pass locally; CI builds and verifies the APK.
+
 ## 8.2.6 (versionCode 80206) — ivory/gold Transactions and Bills screens
 
 Transactions and Bills screens only; the Home navy-gold cards, ivory quick actions, Add transaction

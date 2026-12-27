@@ -2993,3 +2993,393 @@ body:has(#view.screen-tx) .tabbar a[aria-current="page"]{color:#FFF8E6!important
   body:has(#view.screen-tx) .tabbar .nav-glass-lens{background-image:none}
   body:has(#view.screen-tx) .tabbar .nav-rest-pill{background-image:none}
 }
+
+/* ===== v8.2.7: whole-app ivory/gold rollout + Settings Gold/Normal app-theme
+   switch. Gate: :root[data-apptheme="gold"], set by GF.applyTheme from
+   settings.appTheme (default gold). "normal" matches nothing in this section,
+   so Normal is exactly the 8.2.6 look. Already-approved scoped pieces are
+   untouched in both themes: Home navy-gold hero/account cards and cream quick
+   buttons, account-detail navy-gold hero, the Add transaction .qa-sheet
+   (semantic tabs, gold slide-only save), and the 8.2.6 Transactions/Bills
+   rules. Gold restyles the generic surfaces they do not own: page ground and
+   theme vars, cards/lists/banners/tiles, plain balance heroes, the Home top
+   glass button group and searches, buttons, chips, segmented tracks, inputs,
+   generic sheets, glass menus and the bottom bar. Material/background only:
+   layout, typography, handlers, scrolling, sheet scroll-lock, the no-blink
+   selection fixes, fixed menus, plain Save and the fast numpad are unchanged. ===== */
+:root[data-apptheme="gold"]{
+  --bg:#FAF3E2;--bg2:#F3E9CF;--text:#211A0C;--text2:#6B5B33;--text3:#8A7A52;
+  --glass:rgba(255,253,246,.62);--glass-2:rgba(255,253,246,.82);--glass-3:rgba(255,250,235,.55);
+  --edge:rgba(255,255,255,.9);--line:rgba(120,95,30,.16);--line2:rgba(120,95,30,.30);
+  --shadow:0 10px 30px rgba(90,70,20,.14),0 1px 2px rgba(90,70,20,.08);
+  --shadow-lg:0 24px 60px rgba(90,70,20,.22);
+  --accent:#8A6D1F;--accent-2:#B98A2F;--on-accent:#FFF8E6;
+  --orb1:#F1E2B8;--orb2:#EAD9A8;--orb3:#F7EDCF;
+}
+:root[data-apptheme="gold"][data-theme="dark"]{
+  --bg:#12151D;--bg2:#171B26;--text:#F5F1E6;--text2:#B7AB8E;--text3:#8E846D;
+  --glass:rgba(27,34,48,.62);--glass-2:rgba(27,34,48,.85);--glass-3:rgba(255,255,255,.06);
+  --edge:rgba(255,255,255,.16);--line:rgba(217,180,84,.16);--line2:rgba(217,180,84,.30);
+  --shadow:0 10px 30px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3);
+  --shadow-lg:0 24px 60px rgba(0,0,0,.55);
+  --accent:#D9B454;--accent-2:#E9C979;--on-accent:#241A05;
+  --orb1:#24304A;--orb2:#1B2436;--orb3:#2A2415;
+}
+:root[data-apptheme="gold"] body{
+  background-color:#FAF3E2;
+  background-image:linear-gradient(180deg,#FFFDF6 0%,#FAF3E2 42%,#F3E9CF 100%);
+}
+:root[data-apptheme="gold"][data-theme="dark"] body{
+  background-color:#12151D;
+  background-image:linear-gradient(180deg,#171B26 0%,#12151D 55%,#0D1017 100%);
+}
+/* Cards, lists, banners, empty states and tiles (never the navy heroes or the
+   Home account cards, which keep their approved grounds). */
+:root[data-apptheme="gold"] .card.glass:not(.hero):not(.acard),
+:root[data-apptheme="gold"] .list.glass,
+:root[data-apptheme="gold"] .banner.glass,
+:root[data-apptheme="gold"] .empty.glass,
+:root[data-apptheme="gold"] .tile.glass{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0) 46%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.16),transparent 70%),
+    linear-gradient(165deg,#FFFDF6 0%,#F8F0DA 58%,#F1E5C6 100%);
+  border-color:rgba(180,145,60,.42);
+  box-shadow:0 10px 26px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .card.glass:not(.hero):not(.acard),
+:root[data-apptheme="gold"][data-theme="dark"] .list.glass,
+:root[data-apptheme="gold"][data-theme="dark"] .banner.glass,
+:root[data-apptheme="gold"][data-theme="dark"] .empty.glass,
+:root[data-apptheme="gold"][data-theme="dark"] .tile.glass{
+  background-color:#171B26;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 46%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.10),transparent 70%),
+    linear-gradient(165deg,#1B2230 0%,#141821 58%,#10131B 100%);
+  border-color:rgba(217,180,84,.35);
+  box-shadow:0 12px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+:root[data-apptheme="gold"] .list.glass .item+.item{border-top-color:rgba(180,145,60,.22)}
+:root[data-apptheme="gold"][data-theme="dark"] .list.glass .item+.item{border-top-color:rgba(217,180,84,.18)}
+/* Plain balance heroes not already navy-approved (accounts total, net worth,
+   loans, holding detail) take the same navy-gold ground as the Bills Due now
+   hero. The Home hero, account-detail hero and portfolio hero keep theirs. */
+:root[data-apptheme="gold"] .hero.glass:not(.home-hero):not(.acct-hero):not(.pf-hero){
+  background-color:#0A1B33;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 44%),
+    radial-gradient(420px 220px at 108% -18%,rgba(217,180,84,.22),transparent 68%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.08) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#081426 0%,#10294E 52%,#0A1E3C 100%);
+  border-color:rgba(217,180,84,.55);
+  box-shadow:0 16px 36px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(217,180,84,.10);
+  color:#F7F0DD;
+}
+:root[data-apptheme="gold"] .hero.glass:not(.home-hero):not(.acct-hero):not(.pf-hero) .lbl{color:rgba(233,201,122,.92)}
+:root[data-apptheme="gold"] .hero.glass:not(.home-hero):not(.acct-hero):not(.pf-hero) .big{color:#E9C979!important;-webkit-text-fill-color:#E9C979!important;background:none!important}
+:root[data-apptheme="gold"] .hero.glass:not(.home-hero):not(.acct-hero):not(.pf-hero) .big.exp{color:#FDA4AF!important;-webkit-text-fill-color:#FDA4AF!important}
+:root[data-apptheme="gold"] .hero.glass:not(.home-hero):not(.acct-hero):not(.pf-hero) .muted{color:rgba(247,240,221,.78)}
+/* Round glass buttons, searches, the Home top button group: cream frosted
+   glass with gold-tinged rims (deep charcoal-navy glass in dark mode). */
+:root[data-apptheme="gold"] .iconbtn.glass,
+:root[data-apptheme="gold"] .search.glass,
+:root[data-apptheme="gold"] .gs.glass,
+:root[data-apptheme="gold"] .glass-bgroup-body{
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,0) 46%),
+    radial-gradient(170px 95px at 50% -35%,rgba(255,255,255,.85),transparent 72%),
+    linear-gradient(165deg,#FFFDF6 0%,#F7EFDA 58%,#F1E5C6 100%);
+  border-color:rgba(180,145,60,.45);
+  color:#17130A;
+  box-shadow:0 8px 22px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(120,95,30,.08);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .iconbtn.glass,
+:root[data-apptheme="gold"][data-theme="dark"] .search.glass,
+:root[data-apptheme="gold"][data-theme="dark"] .gs.glass,
+:root[data-apptheme="gold"][data-theme="dark"] .glass-bgroup-body{
+  background-color:#1B2230;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 46%),
+    linear-gradient(165deg,#1F2736 0%,#171B26 58%,#12151D 100%);
+  border-color:rgba(217,180,84,.38);
+  color:#F5F1E6;
+  box-shadow:0 8px 22px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
+}
+:root[data-apptheme="gold"] .glass-bgroup-plus{
+  background-color:#F7ECC8;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.2)),linear-gradient(165deg,#FFF6DE 0%,#E9C979 100%);
+  border-color:#B98A2F;color:#241A05;
+  box-shadow:0 6px 16px rgba(140,105,25,.22),inset 0 1px 0 rgba(255,255,255,.9);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .glass-bgroup-plus{
+  background-color:#E9C979;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.15)),linear-gradient(165deg,#F6E3AC 0%,#C9A44A 100%);
+  border-color:#8A6D1F;color:#241A05;
+  box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.85);
+}
+:root[data-apptheme="gold"] .glass-bgroup-item[aria-pressed="true"]{
+  background-color:#F1DFAC;color:#17130A;
+  box-shadow:inset 0 0 0 1px rgba(180,145,60,.65),0 2px 8px rgba(140,105,25,.25);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .glass-bgroup-item[aria-pressed="true"]{
+  background-color:rgba(217,180,84,.32);color:#FFF8E6;
+  box-shadow:inset 0 0 0 1px rgba(217,180,84,.6),0 2px 8px rgba(0,0,0,.3);
+}
+:root[data-apptheme="gold"] .search.glass input::placeholder{color:#8A7A52;opacity:1}
+:root[data-apptheme="gold"][data-theme="dark"] .search.glass input::placeholder{color:#A79B7E}
+/* Buttons: cream glass, primary buttons a deeper cream-gold. Danger buttons
+   keep their red ground in both themes. */
+:root[data-apptheme="gold"] .btn:not(.danger){
+  background-color:#FBF4E0;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.18)),linear-gradient(165deg,#FFFDF6 0%,#F6ECD2 100%);
+  border-color:rgba(180,145,60,.48);color:#17130A;
+  box-shadow:0 4px 12px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.08);
+}
+:root[data-apptheme="gold"] .btn.primary{
+  background-color:#F7ECC8;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.2)),linear-gradient(165deg,#FFF6DE 0%,#E9C979 100%);
+  border:1px solid #B98A2F;color:#241A05;font-weight:800;
+  box-shadow:0 6px 16px rgba(140,105,25,.22),inset 0 0 0 1px rgba(217,180,84,.35),inset 0 1px 0 rgba(255,255,255,.9);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .btn:not(.danger){
+  background-color:#F3E9CF;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.12)),linear-gradient(165deg,#FBF3DE 0%,#E7D5A9 100%);
+  border-color:rgba(180,145,60,.55);color:#17130A;
+  box-shadow:0 4px 12px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(120,95,30,.10);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .btn.primary{
+  background-color:#E9C979;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.15)),linear-gradient(165deg,#F6E3AC 0%,#C9A44A 100%);
+  border-color:#8A6D1F;color:#241A05;
+  box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 0 0 1px rgba(217,180,84,.45),inset 0 1px 0 rgba(255,255,255,.85);
+}
+/* Chips on screens: cream glass; the selected chip is the navy-gold pill. */
+:root[data-apptheme="gold"] #view .chip{
+  background-color:#FBF4E0;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.18)),linear-gradient(165deg,#FFFDF6 0%,#F6ECD2 100%);
+  border-color:rgba(180,145,60,.45);color:#17130A;
+  box-shadow:0 3px 10px rgba(90,70,20,.10),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.08);
+}
+:root[data-apptheme="gold"][data-theme="dark"] #view .chip{
+  background-color:#F3E9CF;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.12)),linear-gradient(165deg,#FBF3DE 0%,#E7D5A9 100%);
+  border-color:rgba(180,145,60,.55);color:#17130A;
+  box-shadow:0 3px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(120,95,30,.10);
+}
+/* Segmented tracks on screens and in generic sheets: cream track, dark-ink
+   unselected labels, selected segment as the navy-gold pill. The gliding
+   GlassTabs lens takes the same navy-gold ground. The !important flags beat
+   the global static-white selection and the flat sheet fills on these
+   controls only; the Add transaction sheet keeps its semantic colours. */
+:root[data-apptheme="gold"] #view .seg,
+:root[data-apptheme="gold"] #view .seg-tabs,
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg,
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg-tabs{
+  background-color:rgba(255,253,246,.72);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.25));
+  border-color:rgba(180,145,60,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(120,95,30,.10),0 4px 14px rgba(90,70,20,.08);
+}
+:root[data-apptheme="gold"][data-theme="dark"] #view .seg,
+:root[data-apptheme="gold"][data-theme="dark"] #view .seg-tabs,
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .seg,
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .seg-tabs{
+  background-color:rgba(255,255,255,.08);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 60%);
+  border-color:rgba(217,180,84,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.25);
+}
+:root[data-apptheme="gold"] #view .seg button,
+:root[data-apptheme="gold"] #view .seg-tabs button,
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg button,
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg-tabs button{
+  border:1px solid transparent;color:#4A3F24;font-weight:600;
+}
+:root[data-apptheme="gold"][data-theme="dark"] #view .seg button,
+:root[data-apptheme="gold"][data-theme="dark"] #view .seg-tabs button,
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .seg button,
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .seg-tabs button{color:#D8CFB4}
+:root[data-apptheme="gold"] #view .seg button[aria-pressed="true"],
+:root[data-apptheme="gold"] #view .seg-tabs button[aria-pressed="true"],
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg button[aria-pressed="true"],
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg-tabs button[aria-pressed="true"],
+:root[data-apptheme="gold"] #view .chip[aria-pressed="true"],
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .chip[aria-pressed="true"],
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .catgrid button[aria-pressed="true"]{
+  background-color:#10294E!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0) 48%),linear-gradient(150deg,#17365E 0%,#10294E 48%,#081426 100%)!important;
+  border:1px solid #D9B454!important;
+  color:#FFF8E6!important;-webkit-text-fill-color:#FFF8E6!important;font-weight:800;
+  box-shadow:0 6px 16px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.18)!important;
+}
+:root[data-apptheme="gold"] #view .seg.gt-host .gt-lens,
+:root[data-apptheme="gold"] #view .seg-tabs.gt-host .gt-lens,
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg.gt-host .gt-lens,
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg-tabs.gt-host .gt-lens{
+  background-color:#10294E;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0) 48%),linear-gradient(150deg,#17365E 0%,#10294E 48%,#081426 100%);
+  border-color:#D9B454;
+  box-shadow:0 6px 16px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.18);
+}
+/* Inputs: warm cream fields in light mode, dark glass fields in dark mode. */
+:root[data-apptheme="gold"] .input{
+  background-color:rgba(255,253,246,.88);border-color:rgba(180,145,60,.42);color:#211A0C;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+}
+:root[data-apptheme="gold"] .input::placeholder{color:#8A7A52;opacity:1}
+:root[data-apptheme="gold"] .input:focus{border-color:#B98A2F;box-shadow:0 0 0 3px rgba(185,138,47,.25)}
+:root[data-apptheme="gold"][data-theme="dark"] .input{
+  background-color:rgba(255,255,255,.08);border-color:rgba(217,180,84,.38);color:#F5F1E6;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .input::placeholder{color:#A79B7E}
+:root[data-apptheme="gold"][data-theme="dark"] .input:focus{border-color:#D9B454;box-shadow:0 0 0 3px rgba(217,180,84,.25)}
+/* Generic sheets and menus take the ivory/gold material. The Add transaction
+   sheet (.qa-sheet) is excluded and keeps its 8.2.5 treatment exactly. */
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet){
+  background-color:#FBF4E0;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0) 40%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.20),transparent 70%),
+    linear-gradient(165deg,#FFFDF6 0%,#F8F0DA 55%,#F1E5C6 100%);
+  border-color:rgba(180,145,60,.45);
+  box-shadow:0 -12px 44px rgba(90,70,20,.18),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(217,180,84,.12);
+  color:#211A0C;
+}
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .grab i{background:linear-gradient(180deg,#D9B454,#B98A2F);border-color:rgba(120,95,30,.35)}
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet){
+  background-color:#12151D;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%),
+    radial-gradient(420px 220px at 110% -10%,rgba(217,180,84,.14),transparent 70%),
+    linear-gradient(165deg,#171B26 0%,#12151D 55%,#0D1017 100%);
+  border-color:rgba(217,180,84,.35);
+  box-shadow:0 -12px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(217,180,84,.10);
+  color:#F5F1E6;
+}
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .chip,
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .catgrid button{
+  background-color:#FDFAF0!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.15)),linear-gradient(165deg,#FFFDF6 0%,#F7EFD8 100%)!important;
+  border-color:rgba(180,145,60,.35);color:#2A2110;
+  box-shadow:0 3px 10px rgba(90,70,20,.08),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(120,95,30,.06);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .chip,
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .catgrid button{
+  background-color:#F3E9CF!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.12)),linear-gradient(165deg,#FBF3DE 0%,#E7D5A9 100%)!important;
+  border-color:rgba(180,145,60,.55);color:#17130A;
+  box-shadow:0 3px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(120,95,30,.10);
+}
+/* Selected controls inside generic sheets stay navy-gold over the cream
+   sheet chips (v8.2.7 screenshot fix: in dark mode the later cream chip rule
+   had the same weight as the selected rule and won, leaving cream text on a
+   cream pill). Placed after the sheet chip rules on purpose. */
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .chip[aria-pressed="true"],
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .catgrid button[aria-pressed="true"],
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg button[aria-pressed="true"],
+:root[data-apptheme="gold"] .sheet:not(.qa-sheet) .seg-tabs button[aria-pressed="true"],
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .chip[aria-pressed="true"],
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .catgrid button[aria-pressed="true"],
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .seg button[aria-pressed="true"],
+:root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet) .seg-tabs button[aria-pressed="true"]{
+  background-color:#10294E!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0) 48%),linear-gradient(150deg,#17365E 0%,#10294E 48%,#081426 100%)!important;
+  border:1px solid #D9B454!important;color:#FFF8E6!important;-webkit-text-fill-color:#FFF8E6!important;font-weight:800;
+  box-shadow:0 6px 16px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.18)!important;
+}
+:root[data-apptheme="gold"] .glass-menu{
+  background-color:rgba(255,250,235,.92);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.35)),linear-gradient(165deg,#FFFDF6,#F6ECD2);
+  border-color:rgba(180,145,60,.48);color:#211A0C;
+  box-shadow:0 18px 44px rgba(90,70,20,.20),inset 0 1px 0 rgba(255,255,255,.95);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .glass-menu{
+  background-color:rgba(23,27,38,.95);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 50%),linear-gradient(165deg,#1B2230,#12151D);
+  border-color:rgba(217,180,84,.38);color:#F5F1E6;
+  box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14);
+}
+:root[data-apptheme="gold"] .glass-menu .gm-row.gm-highlight,
+:root[data-apptheme="gold"] .glass-menu .gm-row[data-highlighted="true"]{background:rgba(217,180,84,.20)}
+:root[data-apptheme="gold"][data-theme="dark"] .glass-menu .gm-row.gm-highlight,
+:root[data-apptheme="gold"][data-theme="dark"] .glass-menu .gm-row[data-highlighted="true"]{background:rgba(217,180,84,.22)}
+/* Default badges become readable cream pills; semantic ok/warning/over
+   badges keep their tints. */
+:root[data-apptheme="gold"] .badge:not(.ok):not(.warning):not(.over){
+  background-color:rgba(255,253,246,.85);border-color:rgba(180,145,60,.40);color:#4A3F24;
+}
+:root[data-apptheme="gold"][data-theme="dark"] .badge:not(.ok):not(.warning):not(.over){
+  background-color:rgba(255,255,255,.10);border-color:rgba(217,180,84,.35);color:#EDE3C8;
+}
+/* Bottom bar in Gold: warm cream bar with the navy-gold travelling lens and
+   resting pill on every screen. Normal keeps the 8.2.6 bar exactly (navy lens
+   on Transactions only, frosted lens elsewhere). Motion is unchanged. */
+:root[data-apptheme="gold"] .tabbar{
+  background-color:rgba(255,250,235,.85);
+  background-image:linear-gradient(180deg,rgba(255,253,246,.92),rgba(248,240,218,.86));
+  border-color:rgba(180,145,60,.40);
+  box-shadow:0 12px 34px rgba(90,70,20,.16),inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+:root[data-apptheme="gold"][data-theme="dark"] .tabbar{
+  background-color:rgba(23,27,38,.90);
+  background-image:linear-gradient(180deg,rgba(27,34,48,.92),rgba(18,21,29,.90));
+  border-color:rgba(217,180,84,.35);
+  box-shadow:0 12px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+:root[data-apptheme="gold"] .tabbar .nav-glass-lens,
+:root[data-apptheme="gold"] .tabbar .nav-rest-pill{
+  background-color:#10294E;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 52%),linear-gradient(150deg,#17365E 0%,#10294E 48%,#081426 100%);
+  border:1px solid #D9B454;
+  box-shadow:0 8px 20px rgba(8,20,38,.30),inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(217,180,84,.18);
+}
+:root[data-apptheme="gold"] .tabbar a[aria-current="page"]{color:#FFF8E6!important}
+/* Settings app-theme switcher (both themes): in Normal the selected pill is
+   the neutral frosted-white state; in Gold the rules above turn the same
+   control into the cream track with the navy-gold selected pill. */
+.apptheme-seg{margin-top:2px}
+.apptheme-seg button{border:1px solid transparent}
+.apptheme-seg button[aria-pressed="true"]{
+  background-color:rgba(255,255,255,.95);color:#14161A;font-weight:800;
+  border-color:rgba(28,30,36,.35);
+  box-shadow:0 2px 8px rgba(28,30,36,.14),inset 0 1px 0 #fff;
+}
+:root[data-theme="dark"] .apptheme-seg button[aria-pressed="true"]{
+  background-color:rgba(255,255,255,.30);color:#fff;border-color:rgba(255,255,255,.5);
+}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-apptheme="gold"] body{background-image:none}
+  :root[data-apptheme="gold"][data-theme="dark"] body{background-image:none}
+  :root[data-apptheme="gold"] .card.glass:not(.hero):not(.acard),
+  :root[data-apptheme="gold"] .list.glass,:root[data-apptheme="gold"] .banner.glass,
+  :root[data-apptheme="gold"] .empty.glass,:root[data-apptheme="gold"] .tile.glass,
+  :root[data-apptheme="gold"] .iconbtn.glass,:root[data-apptheme="gold"] .search.glass,
+  :root[data-apptheme="gold"] .gs.glass,:root[data-apptheme="gold"] .glass-bgroup-body,
+  :root[data-apptheme="gold"] .btn:not(.danger),:root[data-apptheme="gold"] #view .chip{
+    background-color:#FBF4E0;background-image:none;
+  }
+  :root[data-apptheme="gold"][data-theme="dark"] .card.glass:not(.hero):not(.acard),
+  :root[data-apptheme="gold"][data-theme="dark"] .list.glass,
+  :root[data-apptheme="gold"][data-theme="dark"] .banner.glass,
+  :root[data-apptheme="gold"][data-theme="dark"] .empty.glass,
+  :root[data-apptheme="gold"][data-theme="dark"] .tile.glass,
+  :root[data-apptheme="gold"][data-theme="dark"] .iconbtn.glass,
+  :root[data-apptheme="gold"][data-theme="dark"] .search.glass,
+  :root[data-apptheme="gold"][data-theme="dark"] .gs.glass,
+  :root[data-apptheme="gold"][data-theme="dark"] .glass-bgroup-body{
+    background-color:#171B26;background-image:none;
+  }
+  :root[data-apptheme="gold"][data-theme="dark"] .btn:not(.danger),
+  :root[data-apptheme="gold"][data-theme="dark"] #view .chip{background-color:#F3E9CF;background-image:none}
+  :root[data-apptheme="gold"] .sheet:not(.qa-sheet){background-color:#FBF4E0;background-image:none}
+  :root[data-apptheme="gold"][data-theme="dark"] .sheet:not(.qa-sheet){background-color:#141821;background-image:none}
+  :root[data-apptheme="gold"] .btn.primary{background-color:#F7ECC8;background-image:none}
+  :root[data-apptheme="gold"][data-theme="dark"] .btn.primary{background-color:#E9C979}
+  :root[data-apptheme="gold"] .hero.glass:not(.home-hero):not(.acct-hero):not(.pf-hero){background-color:#0A1B33;background-image:none}
+  :root[data-apptheme="gold"] .tabbar .nav-glass-lens,
+  :root[data-apptheme="gold"] .tabbar .nav-rest-pill{background-image:none}
+}
