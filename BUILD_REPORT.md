@@ -32,6 +32,21 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.2 (versionCode 80202) — per-bank tinted glass account cards + tinted quick actions
+
+Backgrounds/material only, on the 8.2.1 base; no layout, typography, icons, logos, labels, handlers or other
+screens changed. The investment portfolio card is unchanged from 8.2.1.
+
+| Card | Treatment |
+|---|---|
+| Home total balance (`home-hero`) | The navy-gold look from Samiulla's screenshot: deep navy gradient with soft gold/blue glows and faint gold rings top-right, gold border, gold balance text; KPI tiles near-white in light mode (first/Income tile navy-gold, as in the screenshot) and dark glass in dark mode. |
+| Home account cards (`btint`) | Back to a tint in each bank's own logo colour (`GF.BANK_TINTS`, 33 banks + account-colour fallback; AP Grameen spelling aliases added so that spelling resolves too), mixed *through* the existing translucent frosted Liquid Glass surface — diagonal wash + bottom-right glow under the glass blur/sheen, thin tinted rim, layered shadow. Stronger wash in dark mode. Logos (white tiles), names and balances keep their existing colours, so they stay readable on the frosted tint in both modes. |
+| Home quick actions (Expense / Income / Transfer / Bills) | Same glass material with each action's colour mixed through it: soft red, green, blue, and a muted soft tint for Bills; icon chips and labels unchanged and readable in light and dark. |
+
+Screenshot-checked (headless Chromium, 412px, seeded sample data): Home in light and dark — navy-gold hero,
+per-bank tints (SBI blue, Paytm, HDFC visible), tinted quick actions, all logos/balances/labels readable.
+Web suite and the colour audit pass locally; CI builds and verifies the APK.
+
 ## 8.2.1 (versionCode 80201) — fresh card backgrounds only
 
 Backgrounds only, on three cards; no layout, typography, data, handlers or other screens changed.

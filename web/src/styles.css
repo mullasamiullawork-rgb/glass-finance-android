@@ -2275,3 +2275,89 @@ input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outlin
 :root:not([data-theme="dark"]) .home-hero .kpi b.amt.inc,:root:not([data-theme="dark"]) .pf-hero .kpi b.amt.inc{color:var(--income)}
 :root:not([data-theme="dark"]) .home-hero .kpi b.amt.exp,:root:not([data-theme="dark"]) .pf-hero .kpi b.amt.exp{color:var(--expense)}
 :root[data-theme="dark"] .home-hero .kpi span,:root[data-theme="dark"] .pf-hero .kpi span{color:rgba(237,245,242,.78)}
+
+/* ===== v8.2.2: per-bank tinted Liquid Glass account cards, tinted quick actions,
+   and the navy-gold main balance card from Samiulla's screenshot =====
+   Backgrounds/material only. Account cards and the four Home quick-action
+   buttons keep the translucent frosted glass surface (blur, sheen, thin rim,
+   layered shadow) with each bank's or action's colour mixed through the
+   glass instead of a flat fill. The main balance card keeps the deep navy
+   ground with gold border, glow rings and gold balance text. No layout,
+   typography, icons, logos, labels or handlers change. */
+.home-hero.glass{
+  background-color:#0A1B33;
+  background-image:
+    radial-gradient(520px 280px at 92% -24%,rgba(217,180,84,.24),transparent 62%),
+    radial-gradient(460px 300px at -14% 122%,rgba(59,110,190,.30),transparent 66%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.09) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#081426 0%,#10294E 52%,#0A1E3C 100%);
+  border-color:rgba(217,180,84,.55);
+  box-shadow:0 16px 36px rgba(8,20,38,.30),inset 0 1px 0 rgba(255,255,255,.20),inset 0 0 0 1px rgba(217,180,84,.10);
+  color:#F3E9D2;
+}
+:root[data-theme="dark"] .home-hero.glass{
+  background-image:
+    radial-gradient(520px 280px at 92% -24%,rgba(217,180,84,.20),transparent 62%),
+    radial-gradient(460px 300px at -14% 122%,rgba(59,110,190,.26),transparent 66%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.08) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#060F1E 0%,#0C2142 52%,#081830 100%);
+}
+.home-hero .lbl{color:rgba(233,201,122,.92)}
+.home-hero.glass .big{color:#E9C979!important;-webkit-text-fill-color:#E9C979!important}
+.home-hero.glass .big.exp{color:#FDA4AF!important;-webkit-text-fill-color:#FDA4AF!important}
+:root[data-theme="dark"] .home-hero.glass .big{color:#E9C979!important;-webkit-text-fill-color:#E9C979!important}
+:root[data-theme="dark"] .home-hero.glass .big.exp{color:#FDA4AF!important;-webkit-text-fill-color:#FDA4AF!important}
+.home-hero.glass .muted{color:rgba(243,233,210,.86)!important}
+.home-hero .muted b{color:#E9C979!important}
+.home-hero .muted .inc{color:#5EEAD4!important}
+.home-hero .muted .exp{color:#FDA4AF!important}
+:root:not([data-theme="dark"]) .home-hero .kpi:first-child{background:linear-gradient(150deg,#162E52,#0A1B33);border-color:rgba(217,180,84,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+:root:not([data-theme="dark"]) .home-hero .kpi:first-child span{color:rgba(233,201,122,.92)}
+:root:not([data-theme="dark"]) .home-hero .kpi:first-child b.amt.inc{color:#E9C979}
+/* Home account cards: frosted glass with the bank's own logo colour through it. */
+.acard.btint.glass{
+  background-color:transparent;
+  background-image:
+    radial-gradient(300px 190px at 108% 122%,color-mix(in srgb,var(--bt,#64748b) 42%,transparent),transparent 72%),
+    radial-gradient(240px 160px at -12% -24%,color-mix(in srgb,var(--bt,#64748b) 22%,transparent),transparent 70%),
+    linear-gradient(152deg,color-mix(in srgb,var(--bt,#64748b) 30%,transparent) 0%,color-mix(in srgb,var(--bt,#64748b) 12%,transparent) 52%,transparent 78%);
+  border-color:color-mix(in srgb,var(--bt,#64748b) 38%,rgba(255,255,255,.55));
+  box-shadow:0 10px 28px rgba(15,23,42,.10),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -14px 24px color-mix(in srgb,var(--bt,#64748b) 16%,transparent);
+}
+:root[data-theme="dark"] .acard.btint.glass{
+  background-color:transparent;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.08),transparent 42%),
+    radial-gradient(300px 190px at 108% 122%,color-mix(in srgb,var(--bt,#64748b) 58%,transparent),transparent 72%),
+    radial-gradient(240px 160px at -12% -24%,color-mix(in srgb,var(--bt,#64748b) 30%,transparent),transparent 70%),
+    linear-gradient(152deg,color-mix(in srgb,var(--bt,#64748b) 44%,transparent) 0%,color-mix(in srgb,var(--bt,#64748b) 18%,transparent) 52%,transparent 78%);
+  border-color:color-mix(in srgb,var(--bt,#64748b) 45%,rgba(255,255,255,.18));
+  box-shadow:0 10px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -14px 24px color-mix(in srgb,var(--bt,#64748b) 22%,transparent);
+}
+/* Home quick actions: same glass, each action's colour mixed through it. */
+.quick .qa{--qt:#64748b}
+.quick .qa[data-v="expense"]{--qt:var(--expense)}
+.quick .qa[data-v="income"]{--qt:var(--income)}
+.quick .qa[data-v="transfer"]{--qt:var(--transfer)}
+.quick a.qa{--qt:rgb(155,150,175)}
+.quick .qa.glass{
+  background-image:
+    radial-gradient(150px 90px at 50% -35%,color-mix(in srgb,var(--qt) 36%,transparent),transparent 72%),
+    linear-gradient(165deg,color-mix(in srgb,var(--qt) 20%,transparent) 0%,transparent 58%);
+  border-color:color-mix(in srgb,var(--qt) 30%,rgba(255,255,255,.6));
+  box-shadow:0 8px 22px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -10px 18px color-mix(in srgb,var(--qt) 12%,transparent);
+}
+:root[data-theme="dark"] .quick .qa.glass{
+  background-image:
+    radial-gradient(150px 90px at 50% -35%,color-mix(in srgb,var(--qt) 46%,transparent),transparent 72%),
+    linear-gradient(165deg,color-mix(in srgb,var(--qt) 30%,transparent) 0%,transparent 58%);
+  border-color:color-mix(in srgb,var(--qt) 40%,rgba(255,255,255,.18));
+  box-shadow:0 8px 22px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -10px 18px color-mix(in srgb,var(--qt) 18%,transparent);
+}
+.quick a.qa .qi{background-color:color-mix(in srgb,var(--qt) 30%,transparent)}
+@media(prefers-reduced-transparency:reduce){
+  .home-hero.glass{background-color:#0A1B33;background-image:linear-gradient(135deg,#081426,#10294E)}
+  .acard.btint.glass{background-color:#FFFFFF;background-image:none}
+  :root[data-theme="dark"] .acard.btint.glass{background-color:#171D21}
+  .quick .qa.glass{background-image:none}
+}
