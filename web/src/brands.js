@@ -56,6 +56,17 @@
     return b ? b.name : (a.bankName || "");
   };
   GF.bankDisplayFor = (name) => { const b = GF.bankMatch(name); return b ? b.name : ""; };
+    /* Card background tints derived from each bank's primary logo colour.
+     Display-only; used by Home account cards. Banks without an entry fall
+     back to the account colour. */
+  GF.BANK_TINTS = {"sbi":"#2251A3","apgb":"#2E9E4F","pnb":"#9E1B32","bob":"#E85D1A","canara":"#274690","unionbank":"#005AAA","indianbank":"#1B6AC9","iob":"#0F6B4F","uco":"#C1272D","psb":"#7A1F2B","hdfc":"#004C8F","icici":"#A62B25","axis":"#8E2434","indusind":"#7A1F2B","yes":"#17479E","idfcfirst":"#6E1423","bandhan":"#1E8A4C","federal":"#1D5FA8","rbl":"#0E3A6E","kvb":"#9A6B12","csb":"#B02A30","karnataka":"#1F4E79","tmb":"#7A1E2B","equitas":"#8C2438","ujjivan":"#D92B2B","esaf":"#009444","paytm":"#002E6E","airtelpb":"#D71920","jiopb":"#0B2A5B","fampay":"#E86A17","citi":"#055DAA","hsbc":"#C8102E","scb":"#047A6A"};
+  GF.bankTintForAccount = (a) => {
+    if (!a) return "";
+    const b = GF.bankForAccount(a);
+    if (b && GF.BANK_TINTS[b.id]) return GF.BANK_TINTS[b.id];
+    const c = String(a.color || "").trim();
+    return /^#[0-9a-f]{6}$/i.test(c) ? GF.uiColor(c) : "";
+  };
   GF.bankPickerNames = () => Object.values(GF.BANK_BRANDS).map((b) => b.name).sort((x, y) => x.localeCompare(y));
 
   /* ---- stock matching ---- */

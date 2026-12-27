@@ -105,7 +105,7 @@
           <span style="text-align:right"><b class="amt" data-mkt-cur="${i.id}">${num(hc.current)}</b><br><span class="small" data-mkt-pl="${i.id}">${plSpan(hc.un, hc.pct)}</span></span></a>`;
       };
       return `${GF.topbar("Investments", { back: true, right: `<button class="iconbtn glass" data-act="mktRefresh" aria-label="Refresh prices">${GF.icon("chart")}</button><button class="iconbtn glass" data-act="invEdit" aria-label="Add investment">${GF.icon("plus")}</button>` })}
-        <section class="hero glass"><div class="lbl">Portfolio value <span class="badge" id="pf-badge"${hasLive ? "" : ' style="display:none"'}>${hasLive ? liveBadge : ""}</span></div>
+        <section class="hero glass pf-hero"><div class="lbl">Portfolio value <span class="badge" id="pf-badge"${hasLive ? "" : ' style="display:none"'}>${hasLive ? liveBadge : ""}</span></div>
           <div class="big amt" id="pf-total">${money(st.current)}</div>
           <div class="kpis">
             <div class="kpi"><span>Invested</span><b class="amt" id="pf-invested">${money(st.invested)}</b></div>

@@ -2196,3 +2196,82 @@ input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outlin
 :root[data-lens=webgl][data-theme=dark] .tabbar .nav-glass-lens{border-color:rgba(255,255,255,.14)}
 .tabbar .nav-glass-lens{z-index:0}
 .tabbar a{z-index:2}
+
+/* ===== v8.2.1: fresh card backgrounds (main balance, account cards, portfolio) =====
+   Backgrounds only, scoped to three cards: a deep emerald Home balance card,
+   logo-tint Home account cards and a deep graphite-teal portfolio card.
+   No layout, type scale or content changes; foreground colours inside the two
+   dark cards are lifted only so text stays readable on the new grounds. */
+.home-hero.glass{
+  background-color:#06332E;
+  background-image:
+    radial-gradient(430px 250px at 90% -12%,rgba(94,234,212,.26),transparent 65%),
+    radial-gradient(380px 270px at -12% 118%,rgba(16,185,129,.20),transparent 65%),
+    linear-gradient(135deg,#04211E 0%,#065F54 52%,#0C7A66 100%);
+  border-color:rgba(255,255,255,.16);
+  box-shadow:0 14px 34px rgba(4,40,35,.26),inset 0 1px 0 rgba(255,255,255,.20);
+  color:#EAF7F3;
+}
+:root[data-theme="dark"] .home-hero.glass{
+  background-image:
+    radial-gradient(430px 250px at 90% -12%,rgba(94,234,212,.20),transparent 65%),
+    radial-gradient(380px 270px at -12% 118%,rgba(16,185,129,.16),transparent 65%),
+    linear-gradient(135deg,#031714 0%,#074A42 52%,#0A5F50 100%);
+}
+.home-hero .lbl{color:rgba(234,247,243,.85)}
+.home-hero.glass .big,.home-hero.glass .big.exp{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+:root[data-theme="dark"] .home-hero.glass .big,:root[data-theme="dark"] .home-hero.glass .big.exp{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+.home-hero .kpi{background:rgba(255,255,255,.95);border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.home-hero .kpi span{color:#4A5D58}
+.home-hero.glass .muted{color:rgba(234,247,243,.82)!important}
+.home-hero .muted b{color:#EAF7F3!important}
+.home-hero .muted .inc{color:#5EEAD4!important}
+.home-hero .muted .exp{color:#FDA4AF!important}
+.pf-hero.glass{
+  background-color:#16201D;
+  background-image:
+    radial-gradient(400px 230px at 92% -18%,rgba(250,204,21,.18),transparent 65%),
+    radial-gradient(340px 260px at -12% 122%,rgba(45,212,191,.18),transparent 65%),
+    linear-gradient(140deg,#11191D 0%,#1C2E33 55%,#26514C 100%);
+  border-color:rgba(255,255,255,.14);
+  box-shadow:0 14px 32px rgba(10,18,20,.24),inset 0 1px 0 rgba(255,255,255,.16);
+  color:#EDF5F2;
+}
+:root[data-theme="dark"] .pf-hero.glass{
+  background-image:
+    radial-gradient(400px 230px at 92% -18%,rgba(250,204,21,.14),transparent 65%),
+    radial-gradient(340px 260px at -12% 122%,rgba(45,212,191,.14),transparent 65%),
+    linear-gradient(140deg,#0C1214 0%,#16242A 55%,#1E403C 100%);
+}
+.pf-hero .lbl{color:rgba(237,245,242,.85)}
+.pf-hero.glass .big,.pf-hero.glass .big.exp{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+:root[data-theme="dark"] .pf-hero.glass .big,:root[data-theme="dark"] .pf-hero.glass .big.exp{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}
+.pf-hero .kpi{background:rgba(255,255,255,.95);border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.pf-hero .kpi span{color:#4A5D58}
+.pf-hero.glass .muted{color:rgba(237,245,242,.82)!important}
+.pf-hero .btn{background-color:rgba(255,255,255,.14);background-image:none;color:#FFFFFF;border-color:rgba(255,255,255,.28)}
+.pf-hero .btn.primary{background-color:#E9C46A;background-image:none;color:#241A05;border-color:rgba(255,255,255,.35)}
+.acard.btint.glass{
+  background-color:#FFFFFF;
+  background-image:
+    radial-gradient(260px 170px at 112% 122%,color-mix(in srgb,var(--bt,#64748b) 36%,transparent),transparent 72%),
+    linear-gradient(150deg,color-mix(in srgb,var(--bt,#64748b) 28%,#FFFFFF) 0%,color-mix(in srgb,var(--bt,#64748b) 10%,#FFFFFF) 58%,#FFFFFF 100%);
+}
+:root[data-theme="dark"] .acard.btint.glass{
+  background-color:#171D21;
+  background-image:
+    radial-gradient(260px 170px at 112% 122%,color-mix(in srgb,var(--bt,#64748b) 48%,transparent),transparent 72%),
+    linear-gradient(150deg,color-mix(in srgb,var(--bt,#64748b) 34%,#171D21) 0%,color-mix(in srgb,var(--bt,#64748b) 12%,#171D21) 58%,#171D21 100%);
+}
+@media(prefers-reduced-transparency:reduce){
+  .home-hero.glass{background-color:#06332E;background-image:linear-gradient(135deg,#04211E,#065F54)}
+  .pf-hero.glass{background-color:#16201D;background-image:linear-gradient(140deg,#11191D,#1C2E33)}
+  .acard.btint.glass{background-color:#FFFFFF;background-image:none}
+  :root[data-theme="dark"] .acard.btint.glass{background-color:#171D21}
+}
+/* v8.2.1 screenshot-QA contrast fixes: plain KPI values on the white tiles in
+   light mode, and KPI labels on the dark-glass tiles in dark mode. */
+:root:not([data-theme="dark"]) .home-hero .kpi b.amt,:root:not([data-theme="dark"]) .pf-hero .kpi b.amt{color:#14201C}
+:root:not([data-theme="dark"]) .home-hero .kpi b.amt.inc,:root:not([data-theme="dark"]) .pf-hero .kpi b.amt.inc{color:var(--income)}
+:root:not([data-theme="dark"]) .home-hero .kpi b.amt.exp,:root:not([data-theme="dark"]) .pf-hero .kpi b.amt.exp{color:var(--expense)}
+:root[data-theme="dark"] .home-hero .kpi span,:root[data-theme="dark"] .pf-hero .kpi span{color:rgba(237,245,242,.78)}

@@ -39,7 +39,7 @@
       return `<header class="home-actions"><h1 class="sr">Home</h1><span class="home-date">${esc(new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }))}</span><div class="glass-bgroup" role="group" aria-label="Home actions"><div class="glass-bgroup-body"><a class="glass-bgroup-item" href="#/settings" aria-label="Settings">${GF.icon("gear")}<span class="glass-bgroup-label" aria-hidden="true">Settings</span></a><button type="button" class="glass-bgroup-item" data-act="focusSearch" aria-label="Search">${GF.icon("search")}<span class="glass-bgroup-label" aria-hidden="true">Search</span></button><button type="button" class="glass-bgroup-item" data-act="toggleHide" aria-pressed="${GF.hidden}" aria-label="${GF.hidden ? "Show" : "Hide"} balances">${GF.icon(GF.hidden ? "eyeoff" : "eye")}<span class="glass-bgroup-label" aria-hidden="true">${GF.hidden ? "Show" : "Hide"}</span></button></div><button type="button" class="glass-bgroup-item glass-bgroup-plus" data-act="add" aria-label="Add transaction">${GF.icon("plus")}<span class="glass-bgroup-label" aria-hidden="true">Add</span></button></div></header>
       ${GF.glassSearchHtml ? GF.glassSearchHtml("home-search") : ""}
       ${GF.sampleBanner()}${GF.autoHomeCard ? GF.autoHomeCard() : ""}
-      <section class="hero glass" aria-label="Total balance">
+      <section class="hero glass home-hero" aria-label="Total balance">
         <div class="lbl">Total balance</div>
         <div class="big amt" id="hero-bal">${GF.fmt(total)}</div>
         <div class="kpis">
@@ -58,7 +58,7 @@
       </nav>
       <h2 class="h2">Accounts <a href="#/accounts">See all</a></h2>
       <div class="carousel" role="list">
-        ${accts.map((a) => `<button role="listitem" class="acard glass" data-act="nav" data-to="#/account/${a.id}"><span class="between"><span class="ico">${GF.accTile(a)}</span>${a.isSample ? '<span class="demo">Demo</span>' : ""}</span><span><span class="small muted">${esc(a.name)}</span><br><b class="amt ${bal[a.id] < 0 ? "exp" : ""}">${GF.fmt(bal[a.id])}</b></span></button>`).join("")}
+        ${accts.map((a) => { const tint = GF.bankTintForAccount ? GF.bankTintForAccount(a) : ""; return `<button role="listitem" class="acard glass${tint ? " btint" : ""}"${tint ? ` style="--bt:${tint}"` : ""} data-act="nav" data-to="#/account/${a.id}"><span class="between"><span class="ico">${GF.accTile(a)}</span>${a.isSample ? '<span class="demo">Demo</span>' : ""}</span><span><span class="small muted">${esc(a.name)}</span><br><b class="amt ${bal[a.id] < 0 ? "exp" : ""}">${GF.fmt(bal[a.id])}</b></span></button>`; }).join("")}
         <button role="listitem" class="acard glass" data-act="accountEdit" style="align-items:center;justify-content:center;flex-basis:40%">${GF.icon("plus")}<span class="small">Add account</span></button>
       </div>
       <h2 class="h2">Budget · ${D.monthLabel(mk, true)} <a href="#/budget">Details</a></h2>

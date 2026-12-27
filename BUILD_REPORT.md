@@ -32,6 +32,20 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.1 (versionCode 80201) — fresh card backgrounds only
+
+Backgrounds only, on three cards; no layout, typography, data, handlers or other screens changed.
+
+| Card | New background |
+|---|---|
+| Home total balance (`home-hero`) | Deep emerald gradient (`#04211E` → `#065F54` → `#0C7A66`) with two soft radial glows; KPI tiles stay near-white in light mode and dark glass in dark mode; text lifted to white/mint only for contrast. |
+| Home account cards (`btint`) | Diagonal wash + bottom-right glow derived from each bank's primary logo colour (`GF.BANK_TINTS` / `GF.bankTintForAccount` in `brands.js`, e.g. SBI `#2251A3`, AP Grameena `#2E9E4F`, HDFC `#004C8F`, Paytm `#002E6E`); unmatched accounts fall back to their account colour. Deep tinted grounds in dark mode. |
+| Investments portfolio (`pf-hero`) | Deep graphite-teal gradient with a warm gold glow top-right and teal glow bottom-left, coordinated with the emerald above; Refresh prices becomes a gold button in light mode. |
+
+Screenshot-checked (headless Chromium, 412px, seeded data): Home and Investments in light and dark — logos, balances
+and KPI values readable on all three new grounds (two contrast fixes from the first pass: plain KPI values darkened on
+the light tiles, KPI labels lightened on dark tiles). Web suite 228/228 and the purple audit pass locally.
+
 ## 8.2.0 (versionCode 80200) — final v8 build: prices, Keystore keys, WebGL2 lens, controls
 
 | Item | What changed |
