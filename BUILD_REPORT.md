@@ -32,6 +32,21 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.3 (versionCode 80203) — navy-gold Home account cards
+
+Backgrounds/material only, on the 8.2.2 base; no layout, typography, icons, logos, labels, handlers or other
+screens changed. The navy-gold main balance card and the investment portfolio card are unchanged.
+
+| Card | Treatment |
+|---|---|
+| Home account cards (`btint`) | The navy-gold look from Samiulla's screenshot (27 Dec, 3:01pm): deep navy gradient with a soft Liquid Glass sheen over it, gold border/trim and faint gold rings top-right, each bank's own colour kept only as a faint glow inside the navy (bottom-right, stronger in dark mode). Logo tiles become white circles with a gold rim; account names read white and balances gold (negative balances pink), readable in light and dark. |
+| Home quick actions (Expense / Income / Transfer / Bills) | Soft warm ivory/cream Liquid Glass surfaces with sheen and a thin gold-tinged rim, replacing the semantic tints from 8.2.2: each icon sits in a deep navy circular badge with a thin gold ring and cream/gold glyph, labels black and readable. Same in dark mode on a slightly deeper cream. Icons, labels and handlers unchanged. |
+
+Screenshot-checked (headless Chromium, 412px, seeded data with his Grameen/SBI accounts): Home in light and dark —
+navy-gold account cards with circular white logo badges, gold balances, readable white names, and ivory quick
+actions with navy-gold icon badges. Web suite and the
+colour audit pass locally; CI builds and verifies the APK.
+
 ## 8.2.2 (versionCode 80202) — per-bank tinted glass account cards + tinted quick actions
 
 Backgrounds/material only, on the 8.2.1 base; no layout, typography, icons, logos, labels, handlers or other

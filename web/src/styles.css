@@ -2361,3 +2361,81 @@ input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outlin
   :root[data-theme="dark"] .acard.btint.glass{background-color:#171D21}
   .quick .qa.glass{background-image:none}
 }
+
+/* ===== v8.2.3: Home account cards take the navy-gold look from Samiulla's
+   screenshot — deep navy ground, gold trim, white circular logo badge and
+   white/gold text — with the Liquid Glass sheen kept over the navy and each
+   bank's own colour only as a faint glow inside it. Backgrounds/material
+   only; logos, balances, layout and handlers are untouched. ===== */
+.acard.btint.glass{
+  background-color:#0A1B33;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 44%),
+    radial-gradient(300px 190px at 108% 122%,color-mix(in srgb,var(--bt,#64748b) 36%,transparent),transparent 72%),
+    radial-gradient(240px 160px at -12% -24%,color-mix(in srgb,var(--bt,#64748b) 16%,transparent),transparent 70%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.08) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#081426 0%,#10294E 52%,#0A1E3C 100%);
+  border-color:rgba(217,180,84,.55);
+  box-shadow:0 16px 36px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(217,180,84,.10);
+  color:#F7F0DD;
+}
+:root[data-theme="dark"] .acard.btint.glass{
+  background-color:#081830;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 44%),
+    radial-gradient(300px 190px at 108% 122%,color-mix(in srgb,var(--bt,#64748b) 44%,transparent),transparent 72%),
+    radial-gradient(240px 160px at -12% -24%,color-mix(in srgb,var(--bt,#64748b) 20%,transparent),transparent 70%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.07) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#060F1E 0%,#0C2142 52%,#081830 100%);
+  border-color:rgba(217,180,84,.50);
+  box-shadow:0 16px 36px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+.acard.btint.glass .small.muted{color:rgba(255,255,255,.94)}
+.acard.btint.glass b.amt{color:#E9C979}
+.acard.btint.glass b.amt.exp{color:#FDA4AF}
+.acard.btint.glass .brandtile{border-radius:50%;border-color:#D9B454;box-shadow:0 4px 12px #0006}
+.acard.btint.glass:active{background-color:#0A1B33}
+@media(prefers-reduced-transparency:reduce){
+  .acard.btint.glass{background-color:#0A1B33;background-image:none}
+  :root[data-theme="dark"] .acard.btint.glass{background-color:#081830}
+}
+
+/* ===== v8.2.3 (quick actions): Expense / Income / Transfer / Bills take the
+   soft warm ivory Liquid Glass look from Samiulla's screenshot — ivory glass
+   surfaces with a gentle sheen, each icon in a deep navy circular badge with
+   a thin gold ring and a cream/gold glyph, black labels. This replaces the
+   semantic red/green/blue tints from 8.2.2 for these buttons only. ===== */
+.quick .qa.glass{
+  background-color:#FBF6EA;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,0) 46%),
+    radial-gradient(170px 95px at 50% -35%,rgba(255,255,255,.85),transparent 72%),
+    linear-gradient(165deg,#FFFDF6 0%,#F7EFDA 58%,#F1E5C6 100%);
+  -webkit-backdrop-filter:saturate(150%) blur(3px);
+  backdrop-filter:saturate(150%) blur(3px);
+  border-color:rgba(180,145,60,.38);
+  box-shadow:0 10px 26px rgba(90,70,20,.12),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(120,95,30,.08);
+  color:#17130A;
+}
+:root[data-theme="dark"] .quick .qa.glass{
+  background-color:#F3E9CF;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 46%),
+    radial-gradient(170px 95px at 50% -35%,rgba(255,255,255,.6),transparent 72%),
+    linear-gradient(165deg,#FBF3DE 0%,#F1E4C2 58%,#E7D5A9 100%);
+  border-color:rgba(180,145,60,.45);
+  box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(120,95,30,.10);
+  color:#17130A;
+}
+.quick .qa.glass .qi,.quick .qa.glass .qi.exp,.quick .qa.glass .qi.inc,.quick .qa.glass .qi.trf,.quick a.qa.glass .qi{
+  background-color:#0A1B33;
+  background-image:linear-gradient(150deg,#17365E 0%,#10294E 45%,#081426 100%);
+  border:1px solid #D9B454;
+  border-radius:50%;
+  color:#F1DFAC;
+  box-shadow:0 6px 14px rgba(8,20,38,.30),inset 0 1px 0 rgba(255,255,255,.28);
+}
+@media(prefers-reduced-transparency:reduce){
+  .quick .qa.glass{background-color:#FBF2DC;background-image:none}
+  :root[data-theme="dark"] .quick .qa.glass{background-color:#F3E9CF}
+}
