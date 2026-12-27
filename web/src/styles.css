@@ -2439,3 +2439,56 @@ input[type=range].gslider:focus-visible{outline:2px solid var(--lg-focus);outlin
   .quick .qa.glass{background-color:#FBF2DC;background-image:none}
   :root[data-theme="dark"] .quick .qa.glass{background-color:#F3E9CF}
 }
+
+/* ===== v8.2.4: account detail top Balance card takes the same navy-gold
+   look as the Home account/main cards — deep navy Liquid Glass ground, gold
+   trim, gold balance amount, white readable label, and each bank's own
+   colour only as a faint glow inside the navy (--bt from BANK_TINTS, e.g.
+   Grameen green / SBI blue). Backgrounds/material only: the Opening /
+   Money in / Money out tiles keep their labels, values and handlers, and
+   everything else on the page is untouched. ===== */
+.acct-hero.glass{
+  background-color:#0A1B33;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 44%),
+    radial-gradient(340px 210px at 108% 122%,color-mix(in srgb,var(--bt,#64748b) 36%,transparent),transparent 72%),
+    radial-gradient(260px 170px at -12% -24%,color-mix(in srgb,var(--bt,#64748b) 16%,transparent),transparent 70%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.08) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#081426 0%,#10294E 52%,#0A1E3C 100%);
+  border-color:rgba(217,180,84,.55);
+  box-shadow:0 16px 36px rgba(8,20,38,.28),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(217,180,84,.10);
+  color:#F7F0DD;
+}
+:root[data-theme="dark"] .acct-hero.glass{
+  background-color:#081830;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 44%),
+    radial-gradient(340px 210px at 108% 122%,color-mix(in srgb,var(--bt,#64748b) 44%,transparent),transparent 72%),
+    radial-gradient(260px 170px at -12% -24%,color-mix(in srgb,var(--bt,#64748b) 20%,transparent),transparent 70%),
+    repeating-radial-gradient(circle at 94% -12%,transparent 0 30px,rgba(217,180,84,.07) 30px 31px,transparent 31px 62px),
+    linear-gradient(135deg,#060F1E 0%,#0C2142 52%,#081830 100%);
+  border-color:rgba(217,180,84,.50);
+  box-shadow:0 16px 36px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(217,180,84,.10);
+}
+.acct-hero .lbl{color:rgba(233,201,122,.92)}
+.acct-hero.glass .big,.acct-hero.glass .big.exp{background:none!important}
+.acct-hero.glass .big{color:#E9C979!important;-webkit-text-fill-color:#E9C979!important}
+.acct-hero.glass .big.exp{color:#FDA4AF!important;-webkit-text-fill-color:#FDA4AF!important}
+:root[data-theme="dark"] .acct-hero.glass .big{color:#E9C979!important;-webkit-text-fill-color:#E9C979!important}
+:root[data-theme="dark"] .acct-hero.glass .big.exp{color:#FDA4AF!important;-webkit-text-fill-color:#FDA4AF!important}
+.acct-hero .kpi{background:rgba(255,255,255,.94);border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.acct-hero .kpi span{color:#4A5D58}
+.acct-hero .kpi b.amt{color:#14201C}
+.acct-hero .kpi b.amt.inc{color:var(--income)}
+.acct-hero .kpi b.amt.exp{color:var(--expense)}
+/* Dark mode: tiles stay dark glass on the navy (same pattern as the Home
+   hero tiles), with light readable text instead of the light-mode ink. */
+:root[data-theme="dark"] .acct-hero .kpi{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+:root[data-theme="dark"] .acct-hero .kpi span{color:rgba(255,255,255,.78)}
+:root[data-theme="dark"] .acct-hero .kpi b.amt{color:#FFFFFF}
+:root[data-theme="dark"] .acct-hero .kpi b.amt.inc{color:#5EEAD4}
+:root[data-theme="dark"] .acct-hero .kpi b.amt.exp{color:#FDA4AF}
+@media(prefers-reduced-transparency:reduce){
+  .acct-hero.glass{background-color:#0A1B33;background-image:none}
+  :root[data-theme="dark"] .acct-hero.glass{background-color:#081830}
+}

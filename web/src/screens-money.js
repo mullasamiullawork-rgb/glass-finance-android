@@ -32,7 +32,7 @@
       let inn = 0, out = 0;
       txs.forEach((t) => { if (t.type === "income" || (t.type === "transfer" && t.toAccountId === id)) inn += t.amount; else out += t.amount; });
       return `${GF.topbar(a.name, { back: true, sub: (GF.ACCOUNT_TYPES[a.type] || "") + (GF.bankNameForAccount(a) ? " \u00b7 " + GF.bankNameForAccount(a) : ""), right: `<button class="iconbtn glass" data-act="accountMenu" data-id="${a.id}" aria-label="Account actions">${GF.icon("more")}</button>` })}
-      <section class="hero glass"><div class="lbl">Balance${a.archived ? " · Archived" : ""}</div><div class="big amt ${bal < 0 ? "exp" : ""}">${GF.fmt(bal)}</div>
+      <section class="hero glass acct-hero"${GF.bankTintForAccount && GF.bankTintForAccount(a) ? ` style="--bt:${GF.bankTintForAccount(a)}"` : ""}><div class="lbl">Balance${a.archived ? " · Archived" : ""}</div><div class="big amt ${bal < 0 ? "exp" : ""}">${GF.fmt(bal)}</div>
       <div class="kpis"><div class="kpi"><span>Opening</span><b class="amt">${GF.fmt(a.opening || 0)}</b></div><div class="kpi"><span>↑ Money in</span><b class="amt inc">+${GF.fmt(inn)}</b></div><div class="kpi"><span>↓ Money out</span><b class="amt exp">−${GF.fmt(out)}</b></div></div></section>
       <div class="list glass" style="margin-bottom:12px">
         ${GF.bankNameForAccount(a) ? `<div class="item">${GF.accTile(a)}<span class="meta"><span class="t">Bank</span><span class="s">${esc(GF.bankNameForAccount(a))}${a.mask ? " \u00b7 \u2026" + esc(a.mask) : ""}</span></span></div>` : ""}<div class="item"><span class="meta"><span class="t">Calculated ledger balance</span><span class="s">Opening + money in − money out, from transactions in Finance Tracker</span></span><span class="r amt">${GF.fmt(bal)}</span></div>

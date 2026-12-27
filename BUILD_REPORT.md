@@ -32,6 +32,19 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.4 (versionCode 80204) — navy-gold account detail Balance card
+
+Backgrounds/material only, on the 8.2.3 base; no layout, typography, icons, logos, labels, handlers or other
+screens changed. The Home navy-gold account/main cards, ivory quick actions and investment portfolio card are unchanged.
+
+| Card | Treatment |
+|---|---|
+| Account detail top Balance card (`acct-hero`) | The same navy-gold look as the Home account/main cards from Samiulla's screenshots (27 Dec, 3:54/3:55pm, where this card was still plain white/grey): deep navy Liquid Glass gradient with sheen, gold border/trim and faint gold rings top-right, gold Balance label, gold balance amount (negative pink), and each bank's own colour (--bt from BANK_TINTS) only as a faint glow inside the navy (bottom-right, stronger in dark mode). The Opening / Money in / Money out tiles become near-white frosted tiles so their labels and values stay readable on the navy. |
+
+Screenshot-checked (headless Chromium, 412px, real account detail render with his Grameen/SBI accounts): detail
+Balance card in light and dark — navy-gold ground, white-readable tiles, Bank/ledger card and History unchanged.
+Web suite and the colour audit pass locally; CI builds and verifies the APK.
+
 ## 8.2.3 (versionCode 80203) — navy-gold Home account cards
 
 Backgrounds/material only, on the 8.2.2 base; no layout, typography, icons, logos, labels, handlers or other
