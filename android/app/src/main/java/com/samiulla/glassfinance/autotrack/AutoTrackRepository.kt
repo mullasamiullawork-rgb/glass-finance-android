@@ -54,7 +54,11 @@ class AutoTrackRepository private constructor(private val ctx: Context) {
             if (recentKeys.containsKey(dedupeKey)) return
             recentKeys[dedupeKey] = now
         }
-        executor.execute { process(n) }
+        executor.execute {
+            // process() already guards parsing; this also covers its diagnostics log
+            // failing (e.g. storage trouble) so a background thread can never die raw.
+            try { process(n) } catch (_: Exception) {}
+        }
     }
 
     fun process(n: RawNotification): ReconcileResult? {
@@ -67,7 +71,7 @@ class AutoTrackRepository private constructor(private val ctx: Context) {
                 null
             } else ingest(parsed)
         } catch (e: Exception) {
-            dao.log(DetectionLogEntity(at = System.currentTimeMillis(), packageName = n.packageName, outcome = "ERROR", reason = e.javaClass.simpleName, txId = null))
+            try { dao.log(DetectionLogEntity(at = System.currentTimeMillis(), packageName = n.packageName, outcome = "ERROR", reason = e.javaClass.simpleName, txId = null)) } catch (_: Exception) {}
             null
         }
     }
@@ -82,11 +86,11 @@ class AutoTrackRepository private constructor(private val ctx: Context) {
         when (r) {
             is ReconcileResult.Created -> {
                 val t = if (autoCategorize) r.tx else r.tx.copy(categoryId = null)
-                dao.upsert(DetectedTxEntity.from(t)); dao.log(DetectionLogEntity(at = now, packageName = p.sourcePackage, outcome = "CREATED", reason = p.sourceType.name, txId = t.id)); listener?.invoke(t, "created")
+                dao.upsert(DetectedTxEntity.from(t)); dao.log(DetectionLogEntity(at = now, packageName = p.sourcePackage, outcome = "CREATED", reason = p.sourceType.name, txId = t.id)); try { listener?.invoke(t, "created") } catch (_: Exception) {}
             }
             is ReconcileResult.Updated -> {
                 val old = dao.get(r.tx.id)
-                dao.upsert(DetectedTxEntity.from(r.tx, old?.note)); dao.log(DetectionLogEntity(at = now, packageName = p.sourcePackage, outcome = "UPDATED", reason = p.sourceType.name, txId = r.tx.id)); listener?.invoke(r.tx, "updated")
+                dao.upsert(DetectedTxEntity.from(r.tx, old?.note)); dao.log(DetectionLogEntity(at = now, packageName = p.sourcePackage, outcome = "UPDATED", reason = p.sourceType.name, txId = r.tx.id)); try { listener?.invoke(r.tx, "updated") } catch (_: Exception) {}
             }
             is ReconcileResult.Duplicate -> dao.log(DetectionLogEntity(at = now, packageName = p.sourcePackage, outcome = "DUPLICATE", reason = p.sourceType.name, txId = r.existing.id))
         }

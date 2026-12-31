@@ -170,14 +170,19 @@ class MarketDataPlugin : Plugin() {
             i += step
         }
         val resolved = q.symbol
+        // Defence in depth: a zero prevClose must never reach the bridge (it would
+        // divide-by-zero the day % into Infinity). Parsers already drop non-positive
+        // values, but no quote shape should be able to reintroduce one.
+        val prev = q.prevClose?.takeIf { it > 0 }
+        val dayPct = prev?.let { (q.price - it).toDouble() / it * 100 }?.takeIf { it.isFinite() }
         return JSObject()
             .put("ok", true)
             .put("symbol", resolved ?: JSONObject.NULL)
             .put("resolvedSymbol", resolved ?: JSONObject.NULL)
             .put("price", q.price)
-            .put("prevClose", q.prevClose ?: JSONObject.NULL)
-            .put("dayChange", q.prevClose?.let { q.price - it } ?: JSONObject.NULL)
-            .put("dayChangePct", q.prevClose?.let { (q.price - it).toDouble() / it * 100 } ?: JSONObject.NULL)
+            .put("prevClose", prev ?: JSONObject.NULL)
+            .put("dayChange", prev?.let { q.price - it } ?: JSONObject.NULL)
+            .put("dayChangePct", dayPct ?: JSONObject.NULL)
             .put("marketTime", q.marketTime ?: JSONObject.NULL)
             .put("exchange", q.exchange ?: JSONObject.NULL)
             .put("name", q.name ?: JSONObject.NULL)
@@ -210,6 +215,10 @@ class MarketDataPlugin : Plugin() {
                     if (e.code == 429) { rateLimited = true; break }
                 } catch (e: IOException) {
                     lastErr = e.message ?: "network error"
+                } catch (e: Exception) {
+                    // Malformed JSON/shape from one host: try the next host/symbol instead
+                    // of escaping and rejecting the whole fetchMany batch.
+                    lastErr = e.message ?: "bad response"
                 }
             }
         }
@@ -252,7 +261,7 @@ class MarketDataPlugin : Plugin() {
         if (symbol.isEmpty()) { call.resolve(errResult("missing symbol")); return@bg }
         try {
             call.resolve(quoteToJs(fetchQuote(symbol, range, interval)))
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             call.resolve(errResult(e.message ?: "network error"))
         }
     }
@@ -266,16 +275,22 @@ class MarketDataPlugin : Plugin() {
         val out = LinkedHashMap<String, Quote>()
         for (chunk in byKey.entries.chunked(UpstoxApi.MAX_BATCH)) {
             val m = chunk.associate { it.key to it.value }
-            val conn = (URL(UpstoxApi.ltpUrl(m.keys)).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"; connectTimeout = 10_000; readTimeout = 15_000
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("Authorization", "Bearer $token")
-            }
             try {
-                val code = conn.responseCode
-                val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-                out.putAll(UpstoxApi.parseLtp(body, m))
-            } finally { conn.disconnect() }
+                val conn = (URL(UpstoxApi.ltpUrl(m.keys)).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"; connectTimeout = 10_000; readTimeout = 15_000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
+                try {
+                    val code = conn.responseCode
+                    val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    out.putAll(UpstoxApi.parseLtp(body, m))
+                } finally { conn.disconnect() }
+            } catch (e: Exception) {
+                // One bad chunk must not discard quotes already fetched; the caller
+                // falls through to EODHD/Yahoo for the symbols this chunk missed.
+                Log.w("MarketData", "upstox chunk failed: ${e.javaClass.simpleName}")
+            }
         }
         return out
     }
@@ -287,13 +302,15 @@ class MarketDataPlugin : Plugin() {
         val interval = call.getString("interval") ?: "15m"
         val isinObj = call.getObject("isins") ?: JSObject()
         val isins = HashMap<String, String>()
-        isinObj.keys().forEach { k -> isinObj.optString(k).takeIf { UpstoxApi.validIsin(it) }?.let { isins[k] = it } }
+        // Normalise keys (trim/uppercase) so a symbol spelled " reliance.ns " still
+        // matches its ISIN entry instead of crashing the lookup below.
+        isinObj.keys().forEach { k -> isinObj.optString(k).takeIf { UpstoxApi.validIsin(it) }?.let { isins[k.trim().uppercase()] = it.trim().uppercase() } }
         // Keys come only from the Keystore; a legacy per-call token is still honoured once (older web bundle).
         val eodhdToken = keys.get("eodhd") ?: call.getString("eodhdToken")?.trim().orEmpty().ifEmpty { null }
         val upstoxToken = keys.get("upstox")
         val syms = (0 until arr.length()).map { arr.optString(it).trim() }.filter { it.isNotEmpty() }
         val live: Map<String, Quote> = if (upstoxToken != null) {
-            val want = syms.filter { ProviderOrder.forSymbol(true, eodhdToken != null, isins[it]).first() == "upstox" }.associateWith { isins[it]!! }
+            val want = syms.mapNotNull { sym -> isins[sym.trim().uppercase()]?.let { sym to it } }.toMap()
             try { fetchUpstox(want, upstoxToken) } catch (e: Exception) { Log.w("MarketData", "upstox failed: ${e.javaClass.simpleName}"); emptyMap() }
         } else emptyMap()
         val results = JSObject()
@@ -303,7 +320,9 @@ class MarketDataPlugin : Plugin() {
             try {
                 val eod = if (eodhdToken != null) fetchEodhdQuote(sym, eodhdToken) else null
                 results.put(sym, quoteToJs(eod ?: fetchQuote(sym, range, interval)))
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                // Per-symbol failure only: one bad symbol/response must not reject the
+                // whole batch and mark every other holding "not updated".
                 results.put(sym, errResult(e.message ?: "network error"))
             }
             if (i < syms.size - 1) try { Thread.sleep(400) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
@@ -351,7 +370,7 @@ class MarketDataPlugin : Plugin() {
         try {
             var hits: List<MarketParser.SearchHit> = emptyList()
             var answered = false
-            var lastErr: IOException? = null
+            var lastErr: Exception? = null
             for (host in yahooHosts) {
                 try {
                     val url = "https://$host/v1/finance/search?q=" +
@@ -359,7 +378,7 @@ class MarketDataPlugin : Plugin() {
                     hits = MarketParser.parseSearch(fetchJson(url))
                     answered = true
                     if (hits.isNotEmpty()) break
-                } catch (e: IOException) { lastErr = e }
+                } catch (e: Exception) { lastErr = e }
             }
             if (!answered) throw lastErr ?: IOException("search unavailable")
             val arr = JSArray()
@@ -368,7 +387,7 @@ class MarketDataPlugin : Plugin() {
                     .put("exchange", h.exchange).put("type", h.type))
             }
             call.resolve(JSObject().put("results", arr))
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             call.resolve(errResult(e.message ?: "search unavailable"))
         }
     }

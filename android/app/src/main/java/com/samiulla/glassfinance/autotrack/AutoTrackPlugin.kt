@@ -91,14 +91,14 @@ class AutoTrackPlugin : Plugin() {
         else Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try { context.startActivity(i) } catch (_: Exception) {
-            context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            try { context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
         }
         call.resolve()
     }
 
     @PluginMethod
     fun openAppSettings(call: PluginCall) {
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
         call.resolve()
     }
 
@@ -107,7 +107,7 @@ class AutoTrackPlugin : Plugin() {
         call.getBoolean("enabled")?.let { repo.enabled = it }
         call.getBoolean("trackBankSms")?.let { repo.trackBankSms = it }
         call.getBoolean("autoCategorize")?.let { repo.autoCategorize = it }
-        call.getArray("disabledApps")?.let { arr -> repo.disabledApps = (0 until arr.length()).map { arr.getString(it) }.toSet() }
+        call.getArray("disabledApps")?.let { arr -> repo.disabledApps = (0 until arr.length()).mapNotNull { runCatching { arr.getString(it) }.getOrNull() }.toSet() }
         call.resolve()
     }
 
@@ -126,11 +126,20 @@ class AutoTrackPlugin : Plugin() {
         val id = call.getString("id") ?: return@bg call.reject("id required")
         val e = dao.get(id) ?: return@bg call.reject("not found")
         var t = e.toCore()
-        call.getString("kind")?.let { t = t.copy(kind = TxKind.valueOf(it)) }
-        call.getString("status")?.let { t = t.copy(status = TxStatus.valueOf(it)) }
+        call.getString("kind")?.let { name ->
+            val k = TxKind.values().firstOrNull { it.name == name } ?: return@bg call.reject("bad kind")
+            t = t.copy(kind = k)
+        }
+        call.getString("status")?.let { name ->
+            val st = TxStatus.values().firstOrNull { it.name == name } ?: return@bg call.reject("bad status")
+            t = t.copy(status = st)
+        }
         if (call.data.has("categoryId")) t = t.copy(categoryId = call.getString("categoryId"))
         if (call.data.has("counterparty")) t = t.copy(counterparty = call.getString("counterparty"))
-        call.getLong("amountPaise")?.let { t = t.copy(amountPaise = it) }
+        call.getLong("amountPaise")?.let { amt ->
+            if (amt <= 0) return@bg call.reject("bad amount")
+            t = t.copy(amountPaise = amt)
+        }
         call.getBoolean("deleted")?.let { t = t.copy(deleted = it) }
         t = t.copy(userEdited = true, updatedAt = System.currentTimeMillis())
         dao.upsert(DetectedTxEntity.from(t, if (call.data.has("note")) call.getString("note") else e.note))
@@ -159,7 +168,7 @@ class AutoTrackPlugin : Plugin() {
         val pkg = call.getString("packageName") ?: return call.reject("packageName required")
         val text = call.getString("text") ?: return call.reject("text required")
         val app = PaymentAppRegistry.find(pkg) ?: return call.reject("Unsupported app")
-        val p = app.parser.parse(RawNotification(pkg, null, text, null, null, System.currentTimeMillis()))
+        val p = try { app.parser.parse(RawNotification(pkg, null, text, null, null, System.currentTimeMillis())) } catch (_: Exception) { null }
         if (p == null) return call.resolve(JSObject().put("parsed", false))
         call.resolve(JSObject().put("parsed", true).put("amountPaise", p.amountPaise).put("direction", p.direction.name)
             .put("status", p.status.name).put("kind", Classifier.kind(p).name).put("counterparty", p.counterparty)
@@ -171,29 +180,35 @@ class AutoTrackPlugin : Plugin() {
     fun importStatement(call: PluginCall) = bg(call) {
         val rows = call.getArray("rows") ?: return@bg call.reject("rows required")
         val bank = call.getString("bankName")
-        var created = 0; var updated = 0; var dup = 0
+        var created = 0; var updated = 0; var dup = 0; var skipped = 0
         for (i in 0 until rows.length()) {
-            val r = rows.getJSONObject(i)
-            val p = ParsedPayment(
-                amountPaise = r.getLong("amountPaise"),
-                direction = Direction.valueOf(r.getString("direction")),
-                status = TxStatus.SUCCESS,
-                kindHint = if (r.optString("description").contains(Regex("(?i)refund|reversal|rev\\b"))) TxKind.REFUND else null,
-                counterparty = Text.cleanName(r.optString("counterparty").ifBlank { null }),
-                upiRef = r.optString("ref").ifBlank { null } ?: Text.upiRef(r.optString("description")),
-                txnId = null, accountHint = null, bankName = bank,
-                availableBalancePaise = if (r.has("balancePaise") && !r.isNull("balancePaise")) r.getLong("balancePaise") else null,
-                appName = bank ?: "Bank statement", sourcePackage = "statement",
-                sourceType = SourceType.STATEMENT_IMPORT, occurredAt = r.getLong("occurredAt"), confidence = 95,
-            )
-            when (repo.ingest(p)) {
-                is ReconcileResult.Created -> created++
-                is ReconcileResult.Updated -> updated++
-                is ReconcileResult.Duplicate -> dup++
-            }
+            try {
+                val r = rows.getJSONObject(i)
+                val direction = Direction.values().firstOrNull { it.name == r.optString("direction") }
+                val amountPaise = r.optLong("amountPaise", 0L)
+                val occurredAt = r.optLong("occurredAt", 0L)
+                if (direction == null || amountPaise <= 0 || occurredAt <= 0) { skipped++; continue }
+                val p = ParsedPayment(
+                    amountPaise = amountPaise,
+                    direction = direction,
+                    status = TxStatus.SUCCESS,
+                    kindHint = if (r.optString("description").contains(Regex("(?i)refund|reversal|rev\\b"))) TxKind.REFUND else null,
+                    counterparty = Text.cleanName(r.optString("counterparty").ifBlank { null }),
+                    upiRef = r.optString("ref").ifBlank { null } ?: Text.upiRef(r.optString("description")),
+                    txnId = null, accountHint = null, bankName = bank,
+                    availableBalancePaise = if (r.has("balancePaise") && !r.isNull("balancePaise")) r.optLong("balancePaise") else null,
+                    appName = bank ?: "Bank statement", sourcePackage = "statement",
+                    sourceType = SourceType.STATEMENT_IMPORT, occurredAt = occurredAt, confidence = 95,
+                )
+                when (repo.ingest(p)) {
+                    is ReconcileResult.Created -> created++
+                    is ReconcileResult.Updated -> updated++
+                    is ReconcileResult.Duplicate -> dup++
+                }
+            } catch (_: Exception) { skipped++ }
         }
         repo.prefs.edit().putLong("lastStatementImport", System.currentTimeMillis()).apply()
-        call.resolve(JSObject().put("created", created).put("updated", updated).put("duplicates", dup))
+        call.resolve(JSObject().put("created", created).put("updated", updated).put("duplicates", dup).put("skipped", skipped))
     }
 
     /** UPI payment started from Finance Tracker (UPI deep-link intent). The app's reply is not proof of settlement. */
@@ -230,6 +245,7 @@ class AutoTrackPlugin : Plugin() {
         }
         if (status == null) return call.resolve(JSObject().put("recorded", false).put("status", "CANCELLED"))
         val amountPaise = Text.toPaise(call.getString("amount") ?: "0") ?: 0L
+        if (amountPaise <= 0) return call.resolve(JSObject().put("recorded", false).put("status", "CANCELLED"))
         val p = ParsedPayment(
             amountPaise = amountPaise, direction = Direction.DEBIT, status = status, counterparty = Text.cleanName(call.getString("name") ?: call.getString("vpa")),
             upiRef = kv["approvalrefno"]?.takeIf { it.matches(Regex("[0-9]{12}")) } ?: kv["responsecode"]?.takeIf { it.matches(Regex("[0-9]{12}")) },
@@ -237,9 +253,13 @@ class AutoTrackPlugin : Plugin() {
             sourceType = SourceType.APP_INITIATED_INTENT, occurredAt = System.currentTimeMillis(), confidence = 60,
         )
         repo.executor.execute {
-            val r = repo.ingest(p)
-            val id = when (r) { is ReconcileResult.Created -> r.tx.id; is ReconcileResult.Updated -> r.tx.id; is ReconcileResult.Duplicate -> r.existing.id }
-            call.resolve(JSObject().put("recorded", true).put("status", status.name).put("id", id))
+            try {
+                val r = repo.ingest(p)
+                val id = when (r) { is ReconcileResult.Created -> r.tx.id; is ReconcileResult.Updated -> r.tx.id; is ReconcileResult.Duplicate -> r.existing.id }
+                call.resolve(JSObject().put("recorded", true).put("status", status.name).put("id", id))
+            } catch (e: Exception) {
+                try { call.reject(e.message ?: e.javaClass.simpleName) } catch (_: Exception) {}
+            }
         }
     }
 
@@ -353,6 +373,8 @@ class AutoTrackPlugin : Plugin() {
         val lines = call.getArray("lines") ?: JSArray()
         val fileName = (call.getString("fileName") ?: "FinanceTracker-Summary.pdf").replace(Regex("[^A-Za-z0-9._-]"), "_")
         val doc = PdfDocument()
+        val outFile = File(context.cacheDir, fileName)
+        try {
         val titlePaint = Paint().apply { color = Color.rgb(15, 23, 42); textSize = 18f; isFakeBoldText = true; isAntiAlias = true }
         val subPaint = Paint().apply { color = Color.rgb(100, 116, 139); textSize = 11f; isAntiAlias = true }
         val bodyPaint = Paint().apply { color = Color.rgb(30, 41, 59); textSize = 11.5f; isAntiAlias = true }
@@ -385,9 +407,8 @@ class AutoTrackPlugin : Plugin() {
             }
         }
         doc.finishPage(page)
-        val outFile = File(context.cacheDir, fileName)
         FileOutputStream(outFile).use { doc.writeTo(it) }
-        doc.close()
+        } finally { try { doc.close() } catch (_: Exception) {} }
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", outFile)
         val share = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"

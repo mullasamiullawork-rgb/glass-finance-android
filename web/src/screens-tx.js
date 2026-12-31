@@ -1,7 +1,11 @@
 /* Finance Tracker — Transactions: search, filter, sort, day groups, detail, delete + undo. */
 (function () {
   const GF = window.GF, D = GF.D, esc = GF.esc, $ = GF.$, $$ = GF.$$;
-  const blank = () => ({ q: "", type: "all", cats: [], accs: [], pms: [], from: "", to: "", min: "", max: "", sort: "newest" });
+  // Rendering every filtered row up front made opening Transactions take ~2s on a
+  // large ledger (thousands of swipe rows + glass backdrop filters). Render a first
+  // page and reveal more on tap; the summary totals always cover the full list.
+  const TX_PAGE = 100;
+  const blank = () => ({ q: "", type: "all", cats: [], accs: [], pms: [], from: "", to: "", min: "", max: "", sort: "newest", shown: TX_PAGE });
   GF.txState = blank();
   const TYPE_TABS = [["all", "All"], ["income", "Income"], ["expense", "Expense"], ["transfer", "Transfers"]];
   GF.TX_TYPE_TABS = TYPE_TABS;
@@ -10,6 +14,8 @@
   GF.filterTx = (st = GF.txState) => {
     const d = GF.store.data, q = st.q.trim().toLowerCase();
     const min = st.min ? GF.toPaise(st.min) : null, max = st.max ? GF.toPaise(st.max) : null;
+    const accById = q ? new Map(d.accounts.map((a) => [a.id, a])) : null;
+    const bankById = q ? new Map(d.accounts.map((a) => [a.id, GF.bankNameForAccount ? GF.bankNameForAccount(a) : ""])) : null;
     let out = d.transactions.filter((t) => {
       if (st.type !== "all" && t.type !== st.type) return false;
       if (st.cats.length && !st.cats.includes(t.categoryId)) return false;
@@ -19,8 +25,8 @@
       if (min != null && t.amount < min) return false;
       if (max != null && t.amount > max) return false;
       if (q) {
-        const a = GF.acc(t.accountId), b = GF.acc(t.toAccountId);
-        const hay = [t.merchant, t.note, t.type === "transfer" ? "transfer" : GF.cat(t.categoryId).name, a && a.name, b && b.name, a && a.bankName, b && b.bankName, a && GF.bankNameForAccount && GF.bankNameForAccount(a), b && GF.bankNameForAccount && GF.bankNameForAccount(b), t.paymentMethod, GF.fromPaise(t.amount)].join(" ").toLowerCase();
+        const a = accById.get(t.accountId), b = accById.get(t.toAccountId);
+        const hay = [t.merchant, t.note, t.type === "transfer" ? "transfer" : GF.cat(t.categoryId).name, a && a.name, b && b.name, a && a.bankName, b && b.bankName, a && bankById.get(t.accountId), b && bankById.get(t.toAccountId), t.paymentMethod, GF.fromPaise(t.amount)].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -36,14 +42,16 @@
     if (!txs.length) return `<div class="empty glass card"><div class="e">🔍</div><p>${GF.store.data.transactions.length ? "No transactions match." : "No transactions yet. Use the + on Home to add one."}</p>${activeCount(st) || st.q || st.type !== "all" ? '<button class="btn" data-act="txClear">Clear search and filters</button>' : ""}</div>`;
     const t = GF.calc.totals(txs);
     const summary = `<p class="small muted tx-summary" style="margin:4px 4px 0">${txs.length} transaction${txs.length > 1 ? "s" : ""} · <span class="inc">↑ ${GF.fmt(t.income)}</span> · <span class="exp">↓ ${GF.fmt(t.expense)}</span><button type="button" class="infobtn" data-act="txSummaryInfo" aria-label="Totals breakdown">i</button></p>`;
-    if (st.sort === "highest" || st.sort === "lowest") return summary + `<div class="daygroup" style="margin-top:10px">${txs.map((x) => GF.txRow(x, { swipe: true, showDate: true })).join("")}</div>`;
+    const visible = txs.slice(0, Math.max(TX_PAGE, st.shown || TX_PAGE));
+    const more = visible.length < txs.length ? `<button class="btn block" data-act="txMore" style="margin:12px 4px 28px">Show more (${visible.length} of ${txs.length})</button>` : "";
+    if (st.sort === "highest" || st.sort === "lowest") return summary + `<div class="daygroup" style="margin-top:10px">${visible.map((x) => GF.txRow(x, { swipe: true, showDate: true })).join("")}</div>` + more;
     const groups = [];
-    txs.forEach((x) => { const k = x.dateTime.slice(0, 10); const g = groups.at(-1); if (g && g.k === k) g.items.push(x); else groups.push({ k, items: [x] }); });
+    visible.forEach((x) => { const k = x.dateTime.slice(0, 10); const g = groups.at(-1); if (g && g.k === k) g.items.push(x); else groups.push({ k, items: [x] }); });
     return summary + groups.map((g) => {
       const tt = GF.calc.totals(g.items);
       const tot = [tt.income ? `<span class="inc">+${GF.fmt(tt.income)}</span>` : "", tt.expense ? `<span class="exp">−${GF.fmt(tt.expense)}</span>` : ""].filter(Boolean).join(" · ") || '<span>⇄ transfers</span>';
       return `<div class="dayhead"><span>${D.dayLabel(g.k)}</span><span class="amt">${tot}</span></div><div class="daygroup">${g.items.map((x) => GF.txRow(x, { swipe: true })).join("")}</div>`;
-    }).join("");
+    }).join("") + more;
   }
   GF.refreshTxList = () => { const l = $("#txlist"); if (l) l.innerHTML = listHTML(); const b = $("#fcount"); if (b) { const n = activeCount(GF.txState); b.textContent = n ? n : ""; b.hidden = !n; } };
 
@@ -65,7 +73,7 @@
     mount(root) {
       root.classList.add("screen-tx");
       let tm;
-      $("#txq", root).addEventListener("input", (e) => { clearTimeout(tm); tm = setTimeout(() => { GF.txState.q = e.target.value; GF.refreshTxList(); }, 120); });
+      $("#txq", root).addEventListener("input", (e) => { clearTimeout(tm); tm = setTimeout(() => { GF.txState.q = e.target.value; GF.txState.shown = TX_PAGE; GF.refreshTxList(); }, 120); });
     },
   });
   /* v8.1 GlassTabs: All / Income / Expense / Transfers on the screen itself (same txState.type the
@@ -73,12 +81,13 @@
   GF.acts.txType = (el) => {
     const v = el.dataset.v;
     if (!TYPE_TABS.some(([k]) => k === v) || GF.txState.type === v) return;
-    GF.txState.type = v;
+    GF.txState.type = v; GF.txState.shown = TX_PAGE;
     const track = el.closest(".tx-tabs");
     if (track) track.querySelectorAll("button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
     GF.refreshTxList();
     GF.haptic();
   };
+  GF.acts.txMore = () => { GF.txState.shown = (GF.txState.shown || TX_PAGE) + TX_PAGE; GF.refreshTxList(); };
   GF.syncTxTabs = () => { document.querySelectorAll(".tx-tabs button[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === GF.txState.type))); };
   /* v8.1 GlassPopover: totals breakdown for the filtered list. */
   GF.acts.txSummaryInfo = (el) => {
@@ -98,7 +107,7 @@
       GF.glassMenu(el, [
         { type: "group", label: "Sort by", items: Object.entries(SORTS).map(([k, v]) => ({
           type: "radio", group: "tx-sort", value: k, label: v, checked: GF.txState.sort === k,
-          onValueChange: (val) => { GF.txState.sort = val; el.setAttribute("aria-label", "Sort: " + SORTS[val]); GF.refreshTxList(); },
+          onValueChange: (val) => { GF.txState.sort = val; GF.txState.shown = TX_PAGE; el.setAttribute("aria-label", "Sort: " + SORTS[val]); GF.refreshTxList(); },
         })) },
       ], { label: "Sort transactions", align: "end", tempo: "quick", over: "center" });
       return;
@@ -106,7 +115,7 @@
     GF.sheet({
       title: "Sort by",
       body: `<div class="list" style="background:var(--glass-3)">${Object.entries(SORTS).map(([k, v]) => `<button class="item" data-sort="${k}" aria-pressed="${GF.txState.sort === k}"><span class="meta"><span class="t">${v}</span></span>${GF.txState.sort === k ? "✓" : ""}</button>`).join("")}</div>`,
-      mount(el) { $$("[data-sort]", el).forEach((b) => (b.onclick = () => { GF.txState.sort = b.dataset.sort; GF.closeSheet(); GF.refreshTxList(); })); },
+      mount(el) { $$("[data-sort]", el).forEach((b) => (b.onclick = () => { GF.txState.sort = b.dataset.sort; GF.txState.shown = TX_PAGE; GF.closeSheet(); GF.refreshTxList(); })); },
     });
   };
 
@@ -136,7 +145,7 @@
         $("#f-reset", el).onclick = () => { GF.txState = { ...blank(), q: GF.txState.q, sort: GF.txState.sort }; GF.closeSheet(); GF.refreshTxList(); GF.syncTxTabs(); };
         $("#f-apply", el).onclick = () => {
           Object.assign(st, { from: $("#f-from", el).value, to: $("#f-to", el).value, min: $("#f-min", el).value.trim(), max: $("#f-max", el).value.trim() });
-          GF.txState = st; GF.closeSheet(); GF.refreshTxList(); GF.syncTxTabs();
+          st.shown = TX_PAGE; GF.txState = st; GF.closeSheet(); GF.refreshTxList(); GF.syncTxTabs();
         };
       },
     });

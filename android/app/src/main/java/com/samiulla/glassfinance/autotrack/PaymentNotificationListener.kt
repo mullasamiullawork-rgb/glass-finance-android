@@ -30,6 +30,12 @@ class PaymentNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        // A single malformed notification (OEM extras with unexpected types, a null
+        // parcel field, binder trouble) must never tear down the listener service.
+        try { handlePosted(sbn) } catch (_: Exception) {}
+    }
+
+    private fun handlePosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         val pkg = sbn.packageName ?: return
         if (!PaymentAppRegistry.isSupported(pkg)) return // unrelated apps: ignored, nothing read

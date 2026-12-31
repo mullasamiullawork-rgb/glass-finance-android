@@ -46,6 +46,25 @@ class MarketParserTest {
         assertEquals("BSE.NS", q.symbol)
     }
 
+    @Test fun zeroOrNullRegularMarketPriceFallsBackToLastPoint() {
+        // A present-but-zero (or JSON-null) regularMarketPrice must never become a ₹0 quote.
+        val zero = JSONObject("""{"chart":{"result":[{"meta":{"symbol":"X.NS","regularMarketPrice":0,"previousClose":100.0},"timestamp":[1767512700,1767512760],"indicators":{"quote":[{"close":[99.0,101.0]}]}}]}}""")
+        val q = MarketParser.parseChart(zero)
+        assertNotNull(q); assertEquals(10100L, q!!.price)
+        val nul = JSONObject("""{"chart":{"result":[{"meta":{"symbol":"X.NS","regularMarketPrice":null,"previousClose":100.0},"timestamp":[1767512700,1767512760],"indicators":{"quote":[{"close":[99.0,101.0]}]}}]}}""")
+        assertEquals(10100L, MarketParser.parseChart(nul)!!.price)
+        val none = JSONObject("""{"chart":{"result":[{"meta":{"symbol":"X.NS","regularMarketPrice":0},"timestamp":[],"indicators":{"quote":[{"close":[]}]}}]}}""")
+        assertNull(MarketParser.parseChart(none))
+    }
+
+    @Test fun zeroPreviousCloseFallsBackToChartPreviousCloseOrNull() {
+        val zero = JSONObject("""{"chart":{"result":[{"meta":{"symbol":"X.NS","regularMarketPrice":110.0,"previousClose":0,"chartPreviousClose":100.0},"timestamp":[1767512700],"indicators":{"quote":[{"close":[110.0]}]}}]}}""")
+        val q = MarketParser.parseChart(zero)
+        assertNotNull(q); assertEquals(10000L, q!!.prevClose)
+        val nul = JSONObject("""{"chart":{"result":[{"meta":{"symbol":"X.NS","regularMarketPrice":110.0,"previousClose":null},"timestamp":[1767512700],"indicators":{"quote":[{"close":[110.0]}]}}]}}""")
+        assertNull(MarketParser.parseChart(nul)!!.prevClose)
+    }
+
     @Test fun rejectsErrorResponses() {
         assertNull(MarketParser.parseChart(JSONObject("""{"chart":{"result":null,"error":"Not Found"}}""")))
         assertNull(MarketParser.parseChart(JSONObject("""{"chart":{"result":[]}}""")))

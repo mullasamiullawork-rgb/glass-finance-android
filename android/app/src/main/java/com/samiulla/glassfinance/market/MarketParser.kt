@@ -19,6 +19,14 @@ data class Quote(
 /** Pure parser for Yahoo Finance v8 chart JSON. No Android types — unit-testable on the JVM.
  *  Kept in parity with the JS mirror (GF.parseYahooChart) and tested against the same fixture. */
 object MarketParser {
+    /** Positive paise for a meta field, or null when missing/null/zero/non-finite. */
+    private fun positivePaise(meta: JSONObject, key: String): Long? {
+        if (!meta.has(key) || meta.isNull(key)) return null
+        val v = meta.optDouble(key, Double.NaN)
+        if (!(v > 0)) return null // also rejects NaN
+        return Math.round(v * 100).takeIf { it > 0 }
+    }
+
     fun parseChart(json: JSONObject): Quote? {
         val chart = json.optJSONObject("chart") ?: return null
         val result = chart.optJSONArray("result") ?: return null
@@ -35,28 +43,25 @@ object MarketParser {
         val n = minOf(ts.length(), closes.length())
         for (i in 0 until n) {
             if (closes.isNull(i)) continue
-            val c = closes.optDouble(i)
+            val c = closes.optDouble(i, Double.NaN)
             val t = ts.optLong(i)
-            if (t > 0 && c > 0) pts.add(Quote.Point(t, Math.round(c * 100)))
+            val paise = if (c > 0) Math.round(c * 100) else 0L // NaN/0/non-positive never becomes a point
+            if (t > 0 && paise > 0) pts.add(Quote.Point(t, paise))
         }
-        val price: Long? = when {
-            meta.has("regularMarketPrice") -> Math.round(meta.optDouble("regularMarketPrice") * 100)
-            pts.isNotEmpty() -> pts.last().c
-            else -> null
-        }
+        // A present-but-zero (or JSON-null) regularMarketPrice is not a ₹0 quote: fall back
+        // to the last chart point, and only an all-unusable answer is no quote at all.
+        val price: Long? = positivePaise(meta, "regularMarketPrice") ?: pts.lastOrNull()?.c
         if (price == null) return null
         // previousClose is yesterday's close; chartPreviousClose is the close before
         // this chart range began (days earlier for a 5d chart). Prefer previousClose,
         // or day change silently becomes a multi-day change. Mirrors GF.parseYahooChart.
-        val prev: Long? = when {
-            meta.has("previousClose") -> Math.round(meta.optDouble("previousClose") * 100)
-            meta.has("chartPreviousClose") -> Math.round(meta.optDouble("chartPreviousClose") * 100)
-            else -> null
-        }
+        // A zero/null previousClose is unusable (it would also divide-by-zero the day %),
+        // so it falls through to chartPreviousClose, then to no day change.
+        val prev: Long? = positivePaise(meta, "previousClose") ?: positivePaise(meta, "chartPreviousClose")
         return Quote(
             price = price,
             prevClose = prev,
-            marketTime = if (meta.has("regularMarketTime")) meta.optLong("regularMarketTime") else null,
+            marketTime = if (meta.has("regularMarketTime")) meta.optLong("regularMarketTime").takeIf { it > 0 } else null,
             exchange = meta.optString("exchangeName").ifEmpty { meta.optString("exchange") }.ifEmpty { null },
             name = meta.optString("longName").ifEmpty { meta.optString("shortName") }.ifEmpty { null },
             points = pts,

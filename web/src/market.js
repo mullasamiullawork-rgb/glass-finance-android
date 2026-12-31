@@ -122,15 +122,20 @@
     const closes = q.close || [], ts = r.timestamp || [];
     const pts = [];
     for (let i = 0; i < Math.min(ts.length, closes.length); i++) {
-      if (closes[i] != null && isFinite(closes[i])) pts.push({ t: ts[i], c: Math.round(closes[i] * 100) });
+      if (closes[i] != null && isFinite(closes[i]) && closes[i] > 0) {
+        const paise = Math.round(closes[i] * 100);
+        if (paise > 0) pts.push({ t: ts[i], c: paise });
+      }
     }
-    const price = meta.regularMarketPrice != null ? Math.round(meta.regularMarketPrice * 100)
-      : pts.length ? pts[pts.length - 1].c : null;
+    // A present-but-zero (or null) regularMarketPrice is not a ₹0 quote: fall back to
+    // the last chart point. Mirrors the Kotlin MarketParser exactly.
+    const positivePaise = (v) => (v != null && isFinite(v) && v > 0 && Math.round(v * 100) > 0 ? Math.round(v * 100) : null);
+    const price = positivePaise(meta.regularMarketPrice) ?? (pts.length ? pts[pts.length - 1].c : null);
     // previousClose is yesterday's close. chartPreviousClose is the close before
     // this chart range began (days earlier for a 5d chart) - prefer previousClose,
-    // or "today" change silently becomes a multi-day change.
-    const prev = meta.previousClose != null ? Math.round(meta.previousClose * 100)
-      : meta.chartPreviousClose != null ? Math.round(meta.chartPreviousClose * 100) : null;
+    // or "today" change silently becomes a multi-day change. A zero/null
+    // previousClose is unusable, so it falls through to chartPreviousClose.
+    const prev = positivePaise(meta.previousClose) ?? positivePaise(meta.chartPreviousClose);
     if (price == null) return { ok: false, error: "no price in response" };
     const dayChange = prev != null ? price - prev : null;
     return {

@@ -32,6 +32,33 @@ store it as GitHub secrets, never commit it). Note that an APK signed with a new
 debug-signed app already on the phone; switching keys means a one-time backup → uninstall → install → restore.
 Until then the shipped APK is debug-signed with the fixed committed key.
 
+## 8.2.9 (versionCode 80209) — Hark-audit crash/price fixes + fast Transactions opening
+
+Hark (another agent Samiulla tried) reported four crash and price bugs it had fixed in its own
+saved-but-unbuilt copy of 8.2.8, plus Transactions opening dropping from 1.7 s to 0.18 s. Its fixes
+never reached this repository, so each was re-found, reproduced and fixed here. Its half-done monthly
+report and home-screen shortcuts are **not** in this build (not asked for; nothing half-built ships).
+
+| Area | Treatment |
+|---|---|
+| ₹0 quotes (price) | Yahoo sometimes returns `regularMarketPrice: 0` or `null`. Both parsers (Kotlin `MarketParser.parseChart` and the JS mirror `GF.parseYahooChart`) now treat non-positive/non-finite/null as absent and fall back to the last chart point; no usable price anywhere means no quote. Chart points with non-positive closes are dropped. |
+| Day-change poison (price) | `previousClose: 0`/null previously became prevClose 0, which also divided-by-zero the day % into Infinity at the bridge. Now falls through to `chartPreviousClose`, else no day change; `quoteToJs` additionally guards prevClose > 0 and finite %. |
+| One bad symbol killed all prices (price) | `fetchJson` `JSONException`s (malformed/HTML provider bodies) escaped the per-symbol/per-host `IOException` catches and rejected the whole `fetchMany` batch, so the web layer marked **every** holding "not updated". Hosts, symbols, Upstox chunks and search now fail per-item and continue; an Upstox chunk failure keeps earlier chunks' quotes. The ISIN map lookup (`isins[it]!!`) is normalised (trim/case) with no non-null assertion left to NPE. |
+| Corrupt-row poisoning (crash) | `DetectedTxEntity.toCore()` used `Enum.valueOf` on stored strings: one legacy/unknown value threw on every list/ingest forever. Reads are lenient now (UNKNOWN/PENDING/PROVISIONAL defaults, unknown sources dropped). |
+| Bridge input guards (crash) | `AutoTrackPlugin.update` safe-parses kind/status and rejects amount ≤ 0 instead of throwing; `importStatement` isolates each row (bad rows skipped and counted as `skipped`, earlier rows survive, a retry cannot duplicate them); `upiResult` rejects cleanly if ingest fails instead of leaving the call hanging, and never records a zero amount; `testParse` resolves parsed=false on a parser blow-up; settings intents and `setConfig` element reads are guarded. |
+| Background-thread safety (crash) | Executor lambda in `handle()` and the diagnostics log in AutoTrack's catch can no longer escape; the detected-listener callback failing can no longer fail a completed DB write or import loop; `PaymentNotificationListener` extracts notification extras inside a guard so one malformed notification cannot kill the listener; the Repository warm-up moved off the main thread at cold start. |
+| PDF leak | `exportPdfSummary` now closes the `PdfDocument` in a `finally` (drawing/writing failures used to leak it). |
+| Transactions speed | Opening Transactions rendered **every** filtered transaction (swipe wrapper + buttons per row): measured 2.1 s for ~2,250 rows in a desktop DOM harness. It now renders the first 100 rows and a "Show more" button reveals the next 100 at a time; the summary count/totals still cover the full filtered list, and search/type/sort/filter changes reset to the first page. Search also resolves each account/bank name once per query instead of per transaction. Same harness after the fix: ~0.15 s at 2,250 rows and ~0.16 s at 8,000 rows. Day-group subtotals cover the rows currently shown. |
+
+Preserved: everything from 8.2.8 (Gold/Normal switch, navy ₹ logo, 7.0.56 tabs base — the deleted
+7.0.58 tabs stay out), plain Save / slide-only Add-transaction save, sheet scroll-lock and no-blink
+fixes, data formats, package and fixed signing key; installs over 8.2.8 keeping data. Prices are
+still delayed (Yahoo ~15 min; Upstox/EODHD keys stay on-phone only, never shipped in the APK).
+
+Verified here: new failing-first tests for the zero/null price shapes (both parsers) and the
+Transactions first-page behaviour; web suite 231/231 locally; Android unit tests locally (see CI for
+the authoritative run); CI builds and verifies the APK (package, versionCode 80209, fixed signing key).
+
 ## 8.2.8 (versionCode 80208) — app launcher logo from Samiulla's supplied image
 
 Samiulla picked his own logo over generated references ("use this"): a deep navy tile with a clear

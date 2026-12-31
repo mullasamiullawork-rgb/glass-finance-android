@@ -18,10 +18,10 @@ class MainActivity : BridgeActivity() {
     }
     override fun onResume() {
         super.onResume()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && AutoTrackRepository.get(this).hasNotificationAccess()) {
-            try {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && AutoTrackRepository.get(this).hasNotificationAccess()) {
                 NotificationListenerService.requestRebind(ComponentName(this, PaymentNotificationListener::class.java))
-            } catch (_: Exception) {}
-        }
+            }
+        } catch (_: Exception) {}
     }        
     }

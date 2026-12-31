@@ -31,11 +31,20 @@ data class DetectedTxEntity(
     val deleted: Boolean,
 ) {
     fun toCore() = DetectedTx(
-        id, amountPaise, Direction.valueOf(direction), TxKind.valueOf(kind), TxStatus.valueOf(status), counterparty, upiRef, txnId,
+        id, amountPaise, enumOr(direction, Direction.UNKNOWN, Direction.values()), enumOr(kind, TxKind.UNKNOWN, TxKind.values()), enumOr(status, TxStatus.PENDING, TxStatus.values()), counterparty, upiRef, txnId,
         accountHint, bankName, availableBalancePaise, appName,
-        sources.split(',').filter { it.isNotBlank() }.map { SourceType.valueOf(it) }.toSet(), sourceCount,
-        Verification.valueOf(verification), categoryId, occurredAt, updatedAt, userEdited, deleted,
+        sources.split(',').filter { it.isNotBlank() }.mapNotNull { name -> enumOrNull(name) }.toSet(), sourceCount,
+        enumOr(verification, Verification.PROVISIONAL, Verification.values()), categoryId, occurredAt, updatedAt, userEdited, deleted,
     )
+
+    // Lenient reads: one row with an unrecognised stored value (written by another
+    // build, or damaged) degrades to a safe default instead of throwing on every
+    // list/ingest/getStatus forever. UNKNOWN/PENDING rows simply do not count.
+    private fun <E : Enum<E>> enumOr(name: String, fallback: E, values: Array<E>): E =
+        values.firstOrNull { it.name == name } ?: fallback
+
+    private fun enumOrNull(name: String): SourceType? =
+        SourceType.values().firstOrNull { it.name == name }
 
     companion object {
         fun from(t: DetectedTx, note: String? = null) = DetectedTxEntity(
