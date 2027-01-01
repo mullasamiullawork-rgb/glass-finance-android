@@ -65,7 +65,7 @@
     // Never replace real data (or a copy we couldn't read) with demo data.
     if (!GF.hasUserData(d) && (P.nativeHadUserData || !P.nativeReadOk)) return;
     const real = GF.hasUserData(d);
-    AT().saveState({ json: JSON.stringify(d) }).then(() => { if (real) P.nativeHadUserData = true; }).catch(() => {});
+    AT().saveState({ json: GF.store.serialize ? GF.store.serialize() : JSON.stringify(d) }).then(() => { if (real) P.nativeHadUserData = true; }).catch(() => {});
   };
   P.backupNow = async ({ force } = {}) => {
     clearTimeout(backupTimer); backupTimer = null;
@@ -73,7 +73,7 @@
     if (!AT() || !d || !GF.hasUserData(d)) return null; // demo data is never backed up over your backups
     if (!force && d.settings.autoBackup === false) return null;
     try {
-      const r = await AT().autoBackup({ json: JSON.stringify(d), documents: d.settings.backupToDocuments !== false });
+      const r = await AT().autoBackup({ json: GF.store.serialize ? GF.store.serialize() : JSON.stringify(d), documents: d.settings.backupToDocuments !== false });
       P.lastBackup = { at: r.at || Date.now(), documents: !!r.documents, file: r.internal };
       P.backupError = null;
       try { localStorage.setItem(LAST_KEY, JSON.stringify(P.lastBackup)); } catch (e) {}
@@ -159,6 +159,9 @@
 
   /* 4. What's new. */
   P.WHATS_NEW = [
+    ["🛠️", "8.3: bug fixes across Investments, Loans, Calendar & Backups", "Fixes a crash when switching Buy/Sell/Dividend tabs on a holding, stray '>' characters on Net Worth/Loans/Import screens, double-escaped names in confirm dialogs and titles, the Financial Health cash-buffer months calculation, month-end loan payment dates, reversed 'Later' calendar label, Indian DD/MM CSV date parsing, ghost accounts from skipped CSV rows, encrypted backup crash on large ledgers, Upstox test error reporting, and bill reminder cancellation when turned off."],
+    ["⚡", "8.3: faster & smoother everywhere", "Single-pass account balance, budget, savings, and analytics calculations; tab bar and gliding-lens animations avoid repeated DOM/layout reads; cached save serialization avoids triple JSON encoding; duplicate auto-sync writes removed; redundant delay dropped from multi-stock price refreshes."],
+    ["✨", "8.3: Top merchants, pace indicator, Duplicate, Undo & PDF upgrade", "Analytics adds average daily spend and a tappable Top merchants card. Budget shows whether you're on track with your monthly pace. Transaction details gain one-tap Duplicate and the totals popover gains Export CSV. Paying a bill or posting/skipping a recurring item now supports Undo. Categories manager uses sleek glass edit/confirm sheets (icon + name + colour). Native PDF summaries add Spending by Category, dividers, right-aligned amounts, and page numbers."],
     ["📈", "8.2: live prices with Upstox, keys in the secure Keystore", "Settings → Market data: add your free Upstox Analytics Token for live NSE/BSE prices on holdings that have an ISIN (add it in the holding's edit sheet), and/or your EODHD key. Prices are tried Upstox → EODHD → Yahoo (unofficial, delayed) → last cached price (with its age) → your manual value, and every price shows a Live, Delayed, Cached or Manual badge. Tap Test market data to check each source. Keys are now sealed in the Android Keystore and kept out of every backup; a key you saved before is moved there automatically."],
     ["✨", "8.2: real glass lens in the tab bar", "On phones with WebGL2 the bottom tab bar's lens now has a true glass rim and light catch, drawn only while it moves so it costs nothing when still. Smooth/Reduced effects, reduced motion or older GPUs keep the frosted lens exactly as before."],
     ["🏠", "8.2: prepayment sliders", "The loan prepayment calculator has glass sliders for the monthly extra, the one-time amount and the month it is paid — results update when you let go. Typing an exact amount still works."],

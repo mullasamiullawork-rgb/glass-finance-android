@@ -39,11 +39,11 @@
       accountId: type === "transfer" ? fromAccountId : (existing && existing.auto && existing.auto.accountLocked ? existing.accountId : accountId),
       toAccountId: type === "transfer" ? toAccountId : null,
       categoryId: type === "transfer" ? null : (existing && existing.auto && existing.auto.userEdited && existing.categoryId) || cat,
-      dateTime: D.isoDT(new Date(it.occurredAt)),
+      dateTime: D.isoDT(Number.isFinite(it.occurredAt) && it.occurredAt > 0 ? new Date(it.occurredAt) : new Date()),
       merchant: (existing && existing.auto && existing.auto.userEdited && existing.merchant) || it.counterparty || (type === "income" ? "Money received" : "UPI payment"),
       note: it.note != null ? it.note : (existing ? existing.note : ""),
       paymentMethod: "UPI", isSample: false, source: "auto",
-      auto: { app: it.appName, ref: it.upiRef, txnId: it.txnId, kind: it.kind, status: it.status, verification: it.verification, sources: it.sources, userEdited: it.userEdited, accountLocked: existing && existing.auto && existing.auto.accountLocked },
+      auto: { app: it.appName, ref: it.upiRef, txnId: it.txnId, kind: it.kind, status: it.status, verification: it.verification, sources: Array.isArray(it.sources) ? it.sources : [], userEdited: it.userEdited, accountLocked: existing && existing.auto && existing.auto.accountLocked },
       createdAt: existing ? existing.createdAt : new Date().toISOString(), updatedAt: new Date().toISOString(),
     };
     const i = d.transactions.findIndex((t) => t.id === it.id);
@@ -51,8 +51,9 @@
     // Last balance a bank alert/statement reported for this account (never presented as live).
     if (it.availableBalancePaise != null && accountId) {
       const a = GF.acc(accountId);
-      const at = new Date(it.occurredAt).toISOString();
-      if (a && (!a.syncedAt || at >= a.syncedAt)) { a.syncedBalance = it.availableBalancePaise; a.syncedAt = at; a.syncedSource = it.sources.includes("STATEMENT_IMPORT") ? "bank statement" : "bank SMS alert"; }
+      const at = Number.isFinite(it.occurredAt) && it.occurredAt > 0 ? new Date(it.occurredAt).toISOString() : new Date().toISOString();
+      const srcs = Array.isArray(it.sources) ? it.sources : [];
+      if (a && (!a.syncedAt || at >= a.syncedAt)) { a.syncedBalance = it.availableBalancePaise; a.syncedAt = at; a.syncedSource = srcs.includes("STATEMENT_IMPORT") ? "bank statement" : "bank SMS alert"; }
     }
   };
 
@@ -63,10 +64,11 @@
     try {
       const meta = GF.store.data.meta;
       const r = await AT().list({ since: full ? 0 : meta.autoSyncedAt || 0 });
-      r.items.forEach(A.mirror);
-      meta.autoSyncedAt = r.now;
-      if (r.items.length) GF.store.save(); else GF.store.save(true);
-      return r.items.length;
+      const items = (r && Array.isArray(r.items)) ? r.items : [];
+      items.forEach(A.mirror);
+      if (r && r.now != null) meta.autoSyncedAt = r.now;
+      if (items.length) GF.store.save();
+      return items.length;
     } catch (e) { return 0; } finally { A.syncing = false; }
   };
   A.refreshStatus = async () => { if (!AT()) return null; try { A.status = await AT().getStatus(); } catch (e) {} return A.status; };
@@ -102,8 +104,10 @@
   GF.hooks.boot.push(async () => {
     if (!AT()) return;
     AT().addListener("detected", async (it) => {
-      await A.sync();
-      if (it.change === "created" && it.countsInLedger) GF.toast(`${it.direction === "CREDIT" ? "Received" : "Recorded"} ${GF.fmt(it.amountPaise, { force: true })}${it.counterparty ? (it.direction === "CREDIT" ? " from " : " to ") + it.counterparty : ""} · ${it.appName}`);
+      try {
+        await A.sync();
+        if (it && it.change === "created" && it.countsInLedger) GF.toast(`${it.direction === "CREDIT" ? "Received" : "Recorded"} ${GF.fmt(it.amountPaise, { force: true })}${it.counterparty ? (it.direction === "CREDIT" ? " from " : " to ") + it.counterparty : ""} · ${it.appName}`);
+      } catch (e) {}
     });
     await A.sync();
     A.refreshStatus();

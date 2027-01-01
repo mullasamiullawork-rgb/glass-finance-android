@@ -37,7 +37,7 @@
     if (opts.sign) return (v < 0 ? "−" : v > 0 ? "+" : "") + s;
     return v < 0 ? "−" + s : s;
   };
-  GF.toPaise = (str) => { const n = parseFloat(String(str).replace(/[^0-9.\-]/g, "")); return isNaN(n) ? 0 : Math.round(n * 100); };
+  GF.toPaise = (str) => { const n = parseFloat(String(str).replace(/[^0-9.\-]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) : 0; };
   GF.fromPaise = (p) => (p % 100 ? (p / 100).toFixed(2) : String(p / 100));
   GF.pct = (n) => (isFinite(n) ? Math.round(n) + "%" : "—");
 
@@ -57,12 +57,20 @@
     },
     balances(data) {
       const m = {};
-      data.accounts.forEach((a) => (m[a.id] = C.accountBalance(a, data.transactions)));
+      for (const a of data.accounts) m[a.id] = a.opening || 0;
+      for (const t of data.transactions) {
+        if (t.type === "income") { if (t.accountId in m) m[t.accountId] += t.amount; }
+        else if (t.type === "expense") { if (t.accountId in m) m[t.accountId] -= t.amount; }
+        else if (t.type === "transfer") {
+          if (t.accountId in m) m[t.accountId] -= t.amount;
+          if (t.toAccountId in m) m[t.toAccountId] += t.amount;
+        }
+      }
       return m;
     },
-    totalBalance(data) {
-      const b = C.balances(data);
-      return data.accounts.filter((a) => !a.archived).reduce((s, a) => s + b[a.id], 0);
+    totalBalance(data, balMap) {
+      const b = balMap || C.balances(data);
+      return data.accounts.filter((a) => !a.archived).reduce((s, a) => s + (b[a.id] || 0), 0);
     },
     /** Totals exclude transfers. */
     totals(txs, from, to) {
@@ -89,8 +97,12 @@
       const from = D.monthStart(mk), to = D.monthEnd(mk);
       const list = C.budgetsFor(data, mk);
       const spentBy = {};
-      C.byCategory(data.transactions, from, to).forEach((r) => (spentBy[r.categoryId] = r.amount));
-      const totalSpent = C.totals(data.transactions, from, to).expense;
+      let totalSpent = 0;
+      for (const t of data.transactions) {
+        if (t.type !== "expense" || !C.inRange(t, from, to)) continue;
+        totalSpent += t.amount;
+        spentBy[t.categoryId] = (spentBy[t.categoryId] || 0) + t.amount;
+      }
       const overallB = list.find((b) => !b.categoryId);
       const cats = list.filter((b) => b.categoryId).map((b) => ({ budget: b, category: GF.cat(b.categoryId), ...C.budgetState(spentBy[b.categoryId] || 0, b.amount) }));
       const overallLimit = overallB ? overallB.amount : cats.reduce((s, c) => s + c.limit, 0);

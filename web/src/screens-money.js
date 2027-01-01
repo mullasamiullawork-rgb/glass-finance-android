@@ -14,7 +14,7 @@
       const act = d.accounts.filter((a) => !a.archived), arch = d.accounts.filter((a) => a.archived);
       const assets = act.filter((a) => b[a.id] > 0).reduce((s, a) => s + b[a.id], 0), debts = act.filter((a) => b[a.id] < 0).reduce((s, a) => s + b[a.id], 0);
       return `${GF.topbar("Accounts", { back: true, right: `<button class="btn sm" data-act="accountsManage"><span>Manage</span>${GF.icon("chevdown")}</button><button class="iconbtn glass" data-act="accountEdit" aria-label="Add account">${GF.icon("plus")}</button>` })}
-      <section class="hero glass"><div class="lbl">Total across ${act.length} account${act.length === 1 ? "" : "s"}</div><div class="big amt">${GF.fmt(C.totalBalance(d))}</div>
+      <section class="hero glass"><div class="lbl">Total across ${act.length} account${act.length === 1 ? "" : "s"}</div><div class="big amt">${GF.fmt(C.totalBalance(d, b))}</div>
       <div class="grid2"><div class="kpi"><span>You have</span><b class="amt">${GF.fmt(assets)}</b></div><div class="kpi"><span>You owe</span><b class="amt exp">${GF.fmt(-debts)}</b></div></div></section>
       <h2 class="h2">Active</h2>${act.length ? `<div class="list glass">${act.map((a) => accItem(a, b[a.id])).join("")}</div>` : `<div class="empty glass card"><p>No accounts yet.</p><button class="btn primary" data-act="accountEdit">Add account</button></div>`}
       ${arch.length ? `<h2 class="h2">Archived</h2><div class="list glass">${arch.map((a) => accItem(a, b[a.id])).join("")}</div>` : ""}`;
@@ -127,12 +127,12 @@
   GF.acts.accountDelete = async (el) => {
     const a = GF.acc(el.dataset.id), d = GF.store.data;
     const n = d.transactions.filter((t) => t.accountId === a.id || t.toAccountId === a.id).length;
-    const ok = await GF.confirm({ title: `Delete ${esc(a.name)}?`, msg: n ? `This also deletes its ${n} transaction${n > 1 ? "s" : ""}, including transfers. Archive it instead to keep history.` : "This can't be undone.", ok: "Delete account", danger: true });
+    const ok = await GF.confirm({ title: `Delete ${a.name}?`, msg: n ? `This also deletes its ${n} transaction${n > 1 ? "s" : ""}, including transfers. Archive it instead to keep history.` : "This can't be undone.", ok: "Delete account", danger: true });
     if (!ok) return;
     d.transactions = d.transactions.filter((t) => t.accountId !== a.id && t.toAccountId !== a.id);
     GF.store.remove("accounts", a.id, true);
+    GF.store.save(true);
     GF.go("#/accounts");
-    GF.store.save();
     GF.toast("Account deleted");
   };
 
@@ -153,7 +153,7 @@
         <div class="ring" style="width:140px;height:140px">${GF.ring(s.overall.pct, 140, 14, s.overall.state)}<div class="c"><b class="amt">${GF.pct(s.overall.pct)}</b><span class="tiny muted">of budget</span></div></div>
         <div><div class="small muted">Spent</div><div class="amt" style="font-size:24px;font-weight:700">${GF.fmt(s.overall.spent)}</div><div class="small muted amt">of ${GF.fmt(s.overall.limit)}</div>
         <div style="margin-top:8px"><span class="badge ${s.overall.state}">${s.overall.state === "over" ? "⚠ " : s.overall.state === "warning" ? "! " : "✓ "}${GF.stateText(s.overall)}</span></div>
-        ${isCur && s.overall.remaining > 0 ? `<div class="tiny muted" style="margin-top:6px">${GF.fmt(Math.floor(s.overall.remaining / Math.max(1, D.diffDays(D.today(), D.monthEnd(mk)) + 1)))} a day for the rest of the month</div>` : ""}</div></section>`
+        ${isCur && s.overall.remaining > 0 ? (() => { const dim = +D.monthEnd(mk).slice(8, 10), elapsed = Math.max(1, +D.today().slice(8, 10)), left = Math.max(1, dim - elapsed + 1), allow = Math.floor(s.overall.remaining / left), actual = Math.round(s.overall.spent / elapsed), idealPace = Math.round((s.overall.limit / dim) * elapsed), onTrack = s.overall.spent <= idealPace * 1.05; return `<div class="tiny muted" style="margin-top:6px">${GF.fmt(allow)}/day left for ${left} day${left === 1 ? "" : "s"} · avg ${GF.fmt(actual)}/day</div><div class="tiny ${onTrack ? "inc" : "exp"}" style="margin-top:2px">${onTrack ? "On track with monthly pace" : "Ahead of monthly pace (" + GF.fmt(s.overall.spent - idealPace) + " over)"}</div>`; })() : ""}</div></section>`
       : `<div class="empty glass card"><div class="e">🎯</div><p>No budget for ${D.monthLabel(mk)}.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" data-act="budgetEdit">Set budgets</button>${hasPrev ? '<button class="btn" data-act="budgetCopy">Copy last month</button>' : ""}</div></div>`}
       ${s.cats.length ? `<h2 class="h2">By category ${hasPrev ? '<button type="button" data-act="budgetCopy">Copy last month</button>' : ""}</h2><div class="list glass">${s.cats.map((c) => `<div class="item" style="flex-wrap:wrap;row-gap:8px">${GF.catIcon(c.category)}<span class="meta"><span class="t">${esc(c.category.name)}</span><span class="s amt">${GF.fmt(c.spent)} of ${GF.fmt(c.limit)}</span></span><span class="badge ${c.state}">${c.state === "over" ? "⚠ " : c.state === "warning" ? "! " : ""}${GF.stateText(c)}</span><span style="flex-basis:100%">${GF.bar(c.pct, c.state)}</span></div>`).join("")}</div>` : ""}
       ${other.length ? `<h2 class="h2">Not budgeted</h2><div class="list glass">${other.map((r) => { const c = GF.cat(r.categoryId); return `<div class="item">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span></span><span class="r amt">${GF.fmt(r.amount)}</span></div>`; }).join("")}</div>` : ""}`;
@@ -183,8 +183,9 @@
           for (const i of $$("[data-b]", el)) {
             const v = i.value.trim().replace(/,/g, "");
             if (!v) continue;
+            const n = Number(v);
             const p = GF.toPaise(v);
-            if (isNaN(parseFloat(v)) || p < 0) { const e = $("#be-err", el); e.hidden = false; e.textContent = "Budgets must be positive numbers."; return; }
+            if (!Number.isFinite(n) || n < 0 || !Number.isFinite(p) || p < 0) { const e = $("#be-err", el); e.hidden = false; e.textContent = "Budgets must be positive numbers."; return; }
             if (p > 0) out.push({ id: GF.uid(), month: mk, categoryId: i.dataset.b || null, amount: p, isSample: false });
           }
           GF.closeAll(() => { d.budgets = d.budgets.filter((b) => b.month !== mk).concat(out); GF.store.save(); GF.toast("Budgets saved"); });

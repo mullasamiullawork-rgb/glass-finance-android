@@ -192,7 +192,7 @@
     s = String(s || "").trim(); let m;
     if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return new Date(+m[1], m[2] - 1, +m[3], 12);
     if ((m = s.match(/^(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{2,4})/))) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, m[2] - 1, +m[1], 12); }
-    if ((m = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-,]+(\d{2,4})/))) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, MON[m[2].toLowerCase()] - 1, +m[1], 12); }
+    if ((m = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-,]+(\d{2,4})/))) { const mo = MON[m[2].toLowerCase()]; if (!mo) return null; const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return new Date(y, mo - 1, +m[1], 12); }
     return null;
   };
   /** Parses common Indian bank statement CSVs: Date, Narration/Description, Withdrawal/Debit, Deposit/Credit, Balance (or a single Amount + Dr/Cr column). */
@@ -226,11 +226,13 @@
     if (r.error) return GF.toast(r.error);
     if (!r.rows.length) return GF.toast("No transactions found in that file.");
     const bank = (GF.acc(GF.store.data.settings.autoAccountId) || {}).bankName || null;
-    if (!(await GF.confirm({ title: `Import ${r.rows.length} statement rows?`, msg: `${GF.D.short(GF.D.iso(new Date(Math.min(...r.rows.map((x) => x.occurredAt)))))} to ${GF.D.short(GF.D.iso(new Date(Math.max(...r.rows.map((x) => x.occurredAt)))))}. Payments already recorded are matched and marked Bank-verified instead of being added twice.`, ok: "Import" }))) return;
+    let minT = r.rows[0].occurredAt, maxT = r.rows[0].occurredAt;
+    for (const x of r.rows) { if (x.occurredAt < minT) minT = x.occurredAt; if (x.occurredAt > maxT) maxT = x.occurredAt; }
+    if (!(await GF.confirm({ title: `Import ${r.rows.length} statement rows?`, msg: `${GF.D.short(GF.D.iso(new Date(minT)))} to ${GF.D.short(GF.D.iso(new Date(maxT)))}. Payments already recorded are matched and marked Bank-verified instead of being added twice.`, ok: "Import" }))) return;
     if (!AT()) return GF.toast("Statement reconciliation runs in the Android app.");
     const o = await AT().importStatement({ rows: r.rows, bankName: bank });
     await A.sync(); await A.refreshStatus();
-    GF.toast(`${o.created} new · ${o.updated} verified · ${o.duplicates} already there`);
+    GF.toast(`${o.created} new · ${o.updated} verified · ${o.duplicates} already there${o.skipped ? ` · ${o.skipped} skipped` : ""}`);
     GF.render();
   };
 

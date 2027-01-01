@@ -18,11 +18,12 @@
       const goalSaved = d.goals.reduce((s, g) => s + C.goalProgress(g).saved, 0);
       const cur = monthTotals(mk), prev = monthTotals(D.addMonths(mk, -1));
       const months = [...Array(6)].map((_, i) => D.addMonths(mk, i - 5));
-      const hist = months.map((m) => monthTotals(m).savings);
+      const monthRows = months.map((m) => monthTotals(m));
+      const hist = monthRows.map((t) => t.savings);
       const lines = [];
       if (prev.income || prev.expense) { const diff = cur.savings - prev.savings; lines.push(diff === 0 ? "You saved the same as last month." : `You saved ${GF.fmt(Math.abs(diff), { force: true })} ${diff > 0 ? "more" : "less"} this month than last month.`); }
       if (cur.rate != null) lines.push(`You've saved ${GF.pct(cur.rate)} of your income this month.`);
-      const avg = hist.slice(0, 5).filter((x, i) => { const t = monthTotals(months[i]); return t.income || t.expense; });
+      const avg = hist.slice(0, 5).filter((x, i) => monthRows[i].income || monthRows[i].expense);
       if (avg.length >= 2) lines.push(`Your average monthly savings over the previous ${avg.length} months was ${GF.fmt(Math.round(avg.reduce((s, x) => s + x, 0) / avg.length), { force: true })}.`);
       return `${GF.topbar("Savings", { back: true })}
       <section class="hero glass"><div class="lbl">In savings accounts</div><div class="big amt">${GF.fmt(inSavings)}</div>
@@ -48,13 +49,16 @@
   /** Posts due auto-post occurrences up to today. Idempotent: each occurrence has a deterministic id. */
   GF.runRecurring = (data = GF.store.data, today = D.today()) => {
     let posted = 0;
+    const seen = new Set((data.transactions || []).map((t) => t.id));
     for (const r of data.recurring) {
       if (!r.active || !r.autoPost || !r.nextDate) continue;
       let guard = 0;
+      const skipped = r.skipped && r.skipped.length ? new Set(r.skipped) : null;
       while (r.nextDate <= today && (!r.endDate || r.nextDate <= r.endDate) && guard++ < 400) {
         const id = "rec_" + r.id + "_" + r.nextDate;
-        if (!data.transactions.some((t) => t.id === id) && !(r.skipped || []).includes(r.nextDate)) {
+        if (!seen.has(id) && !(skipped && skipped.has(r.nextDate))) {
           data.transactions.push({ id, type: r.type, amount: r.amount, accountId: r.accountId, toAccountId: r.type === "transfer" ? r.toAccountId : null, categoryId: r.type === "transfer" ? null : r.categoryId, dateTime: r.nextDate + "T09:00", merchant: r.name, note: "Recurring", paymentMethod: "UPI", recurringId: r.id, isSample: !!r.isSample, createdAt: new Date().toISOString() });
+          seen.add(id);
           posted++;
         }
         r.nextDate = GF.nextRecurring(r.nextDate, r);
@@ -79,9 +83,9 @@
       <p class="tiny muted" style="text-align:center">Auto-post items are added on their date when you open the app (missed dates are caught up once each).</p>`;
     },
   });
-  const postOne = (r) => { const d = GF.store.data, id = "rec_" + r.id + "_" + r.nextDate; if (!d.transactions.some((t) => t.id === id)) d.transactions.push({ id, type: r.type, amount: r.amount, accountId: r.accountId, toAccountId: r.toAccountId || null, categoryId: r.type === "transfer" ? null : r.categoryId, dateTime: D.isoDT(new Date()), merchant: r.name, note: "Recurring", paymentMethod: "UPI", recurringId: r.id, isSample: !!r.isSample }); r.nextDate = GF.nextRecurring(r.nextDate, r); GF.store.save(); };
-  GF.acts.recPost = (el) => { postOne(GF.store.get("recurring", el.dataset.id)); GF.haptic(12); GF.toast("Posted"); };
-  GF.acts.recSkip = (el) => { const r = GF.store.get("recurring", el.dataset.id); (r.skipped = r.skipped || []).push(r.nextDate); r.nextDate = GF.nextRecurring(r.nextDate, r); GF.store.save(); GF.toast("Skipped to " + D.short(r.nextDate)); };
+  const postOne = (r) => { const d = GF.store.data, prevDate = r.nextDate, id = "rec_" + r.id + "_" + r.nextDate; const added = !d.transactions.some((t) => t.id === id); if (added) d.transactions.push({ id, type: r.type, amount: r.amount, accountId: r.accountId, toAccountId: r.toAccountId || null, categoryId: r.type === "transfer" ? null : r.categoryId, dateTime: D.isoDT(new Date()), merchant: r.name, note: "Recurring", paymentMethod: "UPI", recurringId: r.id, isSample: !!r.isSample, createdAt: new Date().toISOString() }); r.nextDate = GF.nextRecurring(r.nextDate, r); GF.store.save(); return { id, prevDate, added }; };
+  GF.acts.recPost = (el) => { const r = GF.store.get("recurring", el.dataset.id); if (!r) return; const info = postOne(r); GF.haptic(12); GF.toast("Posted", { undo: () => { if (info.added) GF.store.remove("transactions", info.id, true); r.nextDate = info.prevDate; GF.store.save(); } }); };
+  GF.acts.recSkip = (el) => { const r = GF.store.get("recurring", el.dataset.id); if (!r) return; const prevDate = r.nextDate; (r.skipped = r.skipped || []).push(r.nextDate); r.nextDate = GF.nextRecurring(r.nextDate, r); GF.store.save(); GF.toast("Skipped to " + D.short(r.nextDate), { undo: () => { r.skipped = (r.skipped || []).filter((x) => x !== prevDate); r.nextDate = prevDate; GF.store.save(); } }); };
   GF.acts.recEdit = (el) => {
     const d = GF.store.data, ex = el.dataset.id ? GF.store.get("recurring", el.dataset.id) : null, live = d.accounts.filter((a) => !a.archived);
     const s = ex ? { ...ex } : { name: "", type: "expense", amount: 0, frequency: "monthly", interval: 1, unit: "days", nextDate: D.today(), endDate: "", categoryId: null, accountId: (live[0] || {}).id, toAccountId: null, active: true, autoPost: true };
@@ -170,7 +174,7 @@
     },
     answer(raw) {
       const q = raw.toLowerCase(), d = GF.store.data, p = this.period(q), F = (v) => GF.fmt(v, { force: true });
-      const cat = d.categories.find((c) => q.includes(c.name.toLowerCase()) || q.includes(c.name.toLowerCase().split(/[ &]/)[0]));
+      const cat = d.categories.find((c) => { const n = c.name.toLowerCase(), first = n.split(/[ &]/)[0]; return q.includes(n) || (first.length >= 3 && first !== "money" && first !== "other" && new RegExp("\\b" + first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b").test(q)); });
       const acc = d.accounts.find((a) => q.includes(a.name.toLowerCase()));
       const inP = (t) => C.inRange(t, p.from, p.to) && (!acc || t.accountId === acc.id || t.toAccountId === acc.id);
       const exp = d.transactions.filter((t) => t.type === "expense" && inP(t) && (!cat || t.categoryId === cat.id));
@@ -579,7 +583,8 @@
   });
 
   /* ================= ENCRYPTED BACKUP (AES-GCM, PBKDF2) ================= */
-  const b64 = (u8) => btoa(String.fromCharCode(...u8)), unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const keyFrom = async (pass, salt) => crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   GF.encryptBackup = async (obj, pass) => { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(pass, salt), new TextEncoder().encode(JSON.stringify(obj)))); return JSON.stringify({ format: "glassfinance-encrypted", v: 1, kdf: "PBKDF2-SHA256-210000", salt: b64(salt), iv: b64(iv), data: b64(ct) }); };
   GF.decryptBackup = async (text, pass) => { const e = JSON.parse(text); const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(e.iv) }, await keyFrom(pass, unb64(e.salt)), unb64(e.data)); return JSON.parse(new TextDecoder().decode(pt)); };
@@ -605,19 +610,27 @@
   function printSummary(from, to, label) {
     const d = GF.store.data, T = C.totals(d.transactions, from, to), F = (v) => GF.fmt(v, { force: true }), bal = C.balances(d);
     const txs = d.transactions.filter((t) => C.inRange(t, from, to)).sort((a, b) => (a.dateTime < b.dateTime ? -1 : 1));
+    const cats = C.byCategory(d.transactions, from, to);
     if (GF.native && GF.native.AutoTrack && GF.native.AutoTrack.exportPdfSummary) {
       const lines = [
         "## Overview",
-        "Income: " + F(T.income) + "   Expense: " + F(T.expense) + "   Savings: " + F(T.savings) + "   Transactions: " + txs.length,
+        "Income: " + F(T.income) + "   Expense: " + F(T.expense) + "   Savings: " + F(T.savings) + (T.rate != null ? " (" + GF.pct(T.rate) + ")" : ""),
+        "Transactions: " + txs.length,
         "",
+        ...(cats.length ? [
+          "## Spending by Category",
+          ...cats.slice(0, 10).map((r) => GF.cat(r.categoryId).name + " (" + (T.expense > 0 ? GF.pct((r.amount / T.expense) * 100) : "0%") + ") | " + F(r.amount)),
+          "",
+        ] : []),
         "## Account Balances",
-        ...d.accounts.map((a) => a.name + ": " + F(bal[a.id] ?? 0)),
+        ...d.accounts.filter((a) => !a.archived).map((a) => a.name + " | " + F(bal[a.id] ?? 0)),
         "",
         "## Transactions",
         ...txs.slice(0, 120).map((t) => {
-          const cat = GF.cat(t.categoryId || t.category), acc = GF.acc(t.accountId);
+          const catName = t.type === "transfer" ? "Transfer" : GF.cat(t.categoryId || t.category).name;
+          const acc = GF.acc(t.accountId), accName = acc ? acc.name : "Deleted account";
           const sign = t.type === "income" ? "+" : t.type === "expense" ? "-" : "";
-          return D.short(t.dateTime) + " | " + (t.merchant || t.note || cat.name) + " | " + acc.name + " | " + sign + F(t.amount);
+          return D.short(t.dateTime) + " | " + (t.merchant || t.note || catName) + " | " + accName + " | " + sign + F(t.amount);
         }),
       ];
       const sub = (from ? D.short(from) + " " + from.slice(0, 4) + " to " + D.short(to) + " " + to.slice(0, 4) : "All time") + " · Generated " + new Date().toLocaleString("en-IN");

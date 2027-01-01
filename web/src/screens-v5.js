@@ -166,7 +166,7 @@
       const chartHost = GF.chartCache && GF.chartCache.id === inv.id && GF.chartCache.period === period
         ? priceChart(GF.chartCache.points) : `<div class="skel" style="height:170px"></div>`;
       const periods = ["1D", "1W", "1M", "3M", "6M", "1Y", "ALL"];
-      return `${GF.topbar(esc(inv.name), { back: true, right: `<button class="iconbtn glass" data-act="invEdit" data-id="${inv.id}" aria-label="Edit">${GF.icon("edit")}</button>` })}
+      return `${GF.topbar(inv.name, { back: true, right: `<button class="iconbtn glass" data-act="invEdit" data-id="${inv.id}" aria-label="Edit">${GF.icon("edit")}</button>` })}
         <section class="hero glass">${inv.symbol || inv.name ? `<div style="margin-bottom:8px">${GF.stockTile(inv.symbol, inv.name, "lg")}</div>` : ""}<div class="lbl">Current value · <span class="badge" id="hold-badge">${GF.mktBadgeText ? GF.mktBadgeText(hc.eff) : SRC_BADGE[hc.eff.source]}</span></div>
           <div class="big amt" id="hold-cur-val">${money(hc.current)}</div>
           <div class="between small"><span id="hold-pl">${plSpan(hc.un, hc.pct)}</span><span class="muted" id="hold-alloc">${GF.pct(hc.alloc)} of portfolio</span></div>
@@ -208,22 +208,25 @@
     const kind = el.dataset.kind || "buy";
     const s = { kind, qty: "", price: "", amount: "", date: D.today(), note: "" };
     const draw = () => `<div class="seg" role="group" style="margin-bottom:10px">${[["buy", "Buy"], ["sell", "Sell"], ["dividend", "Dividend"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${s.kind === k}">${l}</button>`).join("")}</div>
-      ${s.kind !== "dividend" ? `<div class="grid2"><label class="field"><span>Quantity</span><input class="input" id="t-qty" inputmode="decimal" value="${esc(s.qty)}"></label><label class="field"><span>Price per unit (₹)</span><input class="input amt" id="t-price" inputmode="decimal" value="${esc(s.price)}"></label></div>` : `<label class="field"><span>Dividend amount (₹)</span><input class="input amt" id="t-amt" inputmode="decimal" value="${esc(s.amount)}"></label>`}
+      ${s.kind !== "dividend" ? `<div class="grid2"><label class="field"><span>Quantity${s.kind === "sell" && inv.qty > 0 ? ` (held: ${inv.qty})` : ""}</span><input class="input" id="t-qty" inputmode="decimal" value="${esc(s.qty)}"></label><label class="field"><span>Price per unit (₹)</span><input class="input amt" id="t-price" inputmode="decimal" value="${esc(s.price)}"></label></div>` : `<label class="field"><span>Dividend amount (₹)</span><input class="input amt" id="t-amt" inputmode="decimal" value="${esc(s.amount)}"></label>`}
       <div class="grid2"><label class="field"><span>Date</span><input class="input" type="date" id="t-date" value="${s.date}"></label><label class="field"><span>Note (optional)</span><input class="input" id="t-note" value="${esc(s.note)}" maxlength="50"></label></div>
       <div class="errbox" id="t-err" hidden></div><button class="btn primary block" id="t-save">Record ${s.kind === "buy" ? "buy" : s.kind === "sell" ? "sell" : "dividend"}</button>`;
     GF.closeAll(() => GF.sheet({ title: `${kind === "dividend" ? "Dividend" : kind === "buy" ? "Buy" : "Sell"} · ${inv.name}`, body: draw(), mount(sh) {
       const read = () => { const q = $("#t-qty", sh), pr = $("#t-price", sh), am = $("#t-amt", sh); if (q) s.qty = q.value; if (pr) s.price = pr.value; if (am) s.amount = am.value; s.date = $("#t-date", sh).value || s.date; s.note = $("#t-note", sh).value || ""; };
-      $$("[data-v]", sh).forEach((b) => (b.onclick = () => { read(); s.kind = b.dataset.v; $(".sbody", sh).innerHTML = draw(); mount(sh); }));
-      $("#t-save", sh).onclick = () => {
-        read();
-        const qty = parseFloat(s.qty), price = P(s.price), amount = P(s.amount);
-        const e = $("#t-err", sh);
-        const err = s.kind === "dividend" ? !(amount > 0) ? "Enter the dividend amount." : ""
-          : !(qty > 0) ? "Quantity must be more than 0." : !(price > 0) ? "Enter the price per unit." : "";
-        if (err) { e.hidden = false; e.textContent = err; return; }
-        GF.recordInvTx(inv.id, { kind: s.kind, qty: s.kind === "dividend" ? 0 : qty, price: s.kind === "dividend" ? 0 : price, amount: s.kind === "dividend" ? amount : Math.round(qty * price), date: s.date, note: s.note });
-        GF.closeAll(() => GF.toast("Recorded"));
+      const wire = () => {
+        $$("[data-v]", sh).forEach((b) => (b.onclick = () => { read(); s.kind = b.dataset.v; $(".sbody", sh).innerHTML = draw(); wire(); }));
+        $("#t-save", sh).onclick = () => {
+          read();
+          const qty = parseFloat(s.qty), price = P(s.price), amount = P(s.amount);
+          const e = $("#t-err", sh);
+          const err = s.kind === "dividend" ? !(amount > 0) ? "Enter the dividend amount." : ""
+            : !(qty > 0) ? "Quantity must be more than 0." : s.kind === "sell" && qty > (inv.qty || 0) ? `You only hold ${inv.qty || 0} units.` : !(price > 0) ? "Enter the price per unit." : "";
+          if (err) { e.hidden = false; e.textContent = err; return; }
+          GF.recordInvTx(inv.id, { kind: s.kind, qty: s.kind === "dividend" ? 0 : qty, price: s.kind === "dividend" ? 0 : price, amount: s.kind === "dividend" ? amount : Math.round(qty * price), date: s.date, note: s.note });
+          GF.closeAll(() => GF.toast("Recorded"));
+        };
       };
+      wire();
     } }));
   };
 
@@ -260,7 +263,7 @@
     mount() { GF.mktWatchStart(); GF.mktRefresh().then((r) => { if (r && (r.ok || r.err)) GF.mktApplyToDom(); }); }
   });
   GF.acts.wlAdd = () => {
-    const s = { q: "", hits: [] };
+    const s = { q: "", hits: [], pickedName: "" };
     const draw = () => `<label class="field" style="margin-top:4px"><span>Search NSE / BSE symbol</span><input class="input" id="wl-q" value="${esc(s.q)}" placeholder="RELIANCE, TCS, HDFCBANK…" maxlength="30"></label>
       <div id="wl-hits" style="margin-top:4px">${s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left">${GF.stockTile(h.symbol, h.name || h.symbol)}<span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}${h.type ? " · " + esc(h.type) : ""}</span></span></button>`).join("") : `<p class="small muted">Type at least 2 letters, then tap a result. Without the Android app, enter a symbol manually below.</p>`}</div>
       <div id="wl-logo-prev" style="margin-top:8px"></div><div class="grid2" style="margin-top:8px"><label class="field"><span>Or symbol</span><input class="input" id="wl-sym" placeholder="RELIANCE" maxlength="20" style="text-transform:uppercase"></label><label class="field"><span>Exchange</span></label><div class="chips" id="wl-exch">${["NSE", "BSE"].map((k) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${k === "NSE"}">${k}</button>`).join("")}</div></div>
@@ -268,8 +271,8 @@
       <div class="errbox" id="wl-err" hidden></div><button class="btn primary block" id="wl-save">Add to watchlist</button>`;
     GF.closeAll(() => GF.sheet({ title: "Add to watchlist", body: draw(), mount(sh) {
       let exch = "NSE", deb = null;
-      const updWlPrev = () => { const p = $("#wl-logo-prev", sh), si = $("#wl-sym", sh), qq = $("#wl-q", sh); if (!p || !si) return; const v = si.value.trim(); p.innerHTML = v ? `<span class="row" style="gap:8px;align-items:center">${GF.stockTile(v, qq ? qq.value.trim() : "", "sm")}<span class="small muted">${esc(v.toUpperCase())}</span></span>` : ""; };
-      const wlSym0 = $("#wl-sym", sh); if (wlSym0) wlSym0.addEventListener("input", updWlPrev);
+      const updWlPrev = () => { const p = $("#wl-logo-prev", sh), si = $("#wl-sym", sh), qq = $("#wl-q", sh); if (!p || !si) return; const v = si.value.trim(); p.innerHTML = v ? `<span class="row" style="gap:8px;align-items:center">${GF.stockTile(v, s.pickedName || (qq ? qq.value.trim() : ""), "sm")}<span class="small muted">${esc(v.toUpperCase())}</span></span>` : ""; };
+      const wlSym0 = $("#wl-sym", sh); if (wlSym0) wlSym0.addEventListener("input", () => { s.pickedName = ""; updWlPrev(); });
       updWlPrev();
       $$("#wl-exch [data-v]", sh).forEach((b) => (b.onclick = () => { exch = b.dataset.v; $$("#wl-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
       const q = $("#wl-q", sh);
@@ -279,13 +282,13 @@
         s.hits = r.ok ? r.results : [];
         const host = $("#wl-hits", sh);
         host.innerHTML = s.hits.length ? s.hits.map((h) => `<button class="item" data-sym="${esc(h.symbol)}" data-ex="${esc(h.exchange === "BSE" ? "BSE" : "NSE")}" data-name="${esc(h.name || h.symbol)}" style="width:100%;text-align:left">${GF.stockTile(h.symbol, h.name || h.symbol)}<span class="meta"><span class="t">${esc(h.name || h.symbol)}</span><span class="s">${esc(h.symbol)} · ${esc(h.exchange || "")}</span></span></button>`).join("") : (r.ok ? `<p class="small muted">No matches.</p>` : `<p class="small muted">Search needs the Android app — use the manual symbol below.</p>`);
-        $$("#wl-hits [data-sym]", sh).forEach((b) => (b.onclick = () => { $("#wl-sym", sh).value = b.dataset.sym.replace(/\.(NS|BO)$/, ""); exch = b.dataset.ex; $$("#wl-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === exch)); updWlPrev(); }));
+        $$("#wl-hits [data-sym]", sh).forEach((b) => (b.onclick = () => { $("#wl-sym", sh).value = b.dataset.sym.replace(/\.(NS|BO)$/, ""); s.pickedName = b.dataset.name || ""; q.value = s.pickedName || q.value; exch = b.dataset.ex; $$("#wl-exch [data-v]", sh).forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === exch)); host.innerHTML = ""; updWlPrev(); }));
       }, 350); };
       $("#wl-save", sh).onclick = () => {
         const sym = $("#wl-sym", sh).value.trim().toUpperCase();
         const e = $("#wl-err", sh);
         if (!sym) { e.hidden = false; e.textContent = "Enter or pick a symbol."; return; }
-        GF.store.upsert("watchlist", { name: $("#wl-q", sh).value.trim() || sym, symbol: sym, exchange: exch, targetPrice: P($("#wl-tp", sh).value) || null });
+        GF.store.upsert("watchlist", { name: s.pickedName || $("#wl-q", sh).value.trim() || sym, symbol: sym, exchange: exch, targetPrice: P($("#wl-tp", sh).value) || null });
         GF.closeAll(() => GF.toast("Added to watchlist"));
         GF.mktRefresh({ force: true }).then(() => GF.mktApplyToDom()).catch(() => {});
       };

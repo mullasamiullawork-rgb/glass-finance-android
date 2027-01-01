@@ -70,7 +70,7 @@
         };
         if (ex) $("#gl-del", sh).onclick = () => GF.closeAll(async () => {
           const n = (ex.contributions || []).length;
-          const ok = await GF.confirm({ title: `Delete ${esc(ex.name)}?`, msg: `Its ${n} contribution record${n === 1 ? "" : "s"} go too. Transfers already made stay in your transactions.`, ok: "Delete goal", danger: true });
+          const ok = await GF.confirm({ title: `Delete ${ex.name}?`, msg: `Its ${n} contribution record${n === 1 ? "" : "s"} go too. Transfers already made stay in your transactions.`, ok: "Delete goal", danger: true });
           if (!ok) return;
           const removed = GF.store.remove("goals", ex.id);
           GF.toast("Goal deleted", { undo: () => GF.store.upsert("goals", removed) });

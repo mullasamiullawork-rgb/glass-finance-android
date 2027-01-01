@@ -8,13 +8,29 @@
 
   function barChart(r) {
     const txs = GF.store.data.transactions, bs = C.buckets(r.from, r.to, r.unit);
-    const data = bs.map((b) => ({ ...b, ...C.totals(txs, b.from, b.to) }));
-    const max = niceMax(Math.max(...data.map((x) => Math.max(x.income, x.expense))));
-    const W = 340, H = 190, L = 40, B = 22, T = 8, cw = (W - L) / data.length, bw = Math.min(16, cw * 0.32);
+    const data = bs.map((b) => ({ ...b, income: 0, expense: 0 }));
+    let totInc = 0, totExp = 0;
+    for (const t of txs) {
+      if (t.type !== "income" && t.type !== "expense") continue;
+      if (!C.inRange(t, r.from, r.to)) continue;
+      const d = t.dateTime.slice(0, 10);
+      if (t.type === "income") totInc += t.amount;
+      else totExp += t.amount;
+      for (let i = 0; i < data.length; i++) {
+        if (d >= data[i].from && d <= data[i].to) {
+          if (t.type === "income") data[i].income += t.amount;
+          else data[i].expense += t.amount;
+          break;
+        }
+      }
+    }
+    const maxVal = data.reduce((m, x) => Math.max(m, x.income, x.expense), 0);
+    const max = niceMax(maxVal);
+    const W = 340, H = 190, L = 40, B = 22, T = 8, cw = (W - L) / Math.max(1, data.length), bw = Math.min(16, cw * 0.32);
     const y = (v) => T + (H - T - B) * (1 - v / max);
     let g = "";
     for (let i = 0; i <= 4; i++) { const v = (max * i) / 4; g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${compact(v)}</text>`; }
-    const step = Math.ceil(data.length / 8);
+    const step = Math.max(1, Math.ceil(data.length / 8));
     data.forEach((d, i) => {
       const x = L + i * cw + cw / 2;
       g += `<g><title>${esc(d.label)}: income ${GF.fmt(d.income)}, expense ${GF.fmt(d.expense)}</title>
@@ -22,8 +38,7 @@
         <rect x="${x + 1}" y="${y(d.expense)}" width="${bw}" height="${Math.max(0, H - B - y(d.expense))}" rx="3" fill="url(#hatch)" stroke="var(--expense)" stroke-width="1"/></g>`;
       if (i % step === 0) g += `<text x="${x}" y="${H - 6}" text-anchor="middle">${esc(d.label)}</text>`;
     });
-    const tot = C.totals(txs, r.from, r.to);
-    return `<div class="chartbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Income ${GF.fmt(tot.income)} and expense ${GF.fmt(tot.expense)} by ${r.unit}">
+    return `<div class="chartbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Income ${GF.fmt(totInc)} and expense ${GF.fmt(totExp)} by ${r.unit}">
       <defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--expense)" opacity=".55"/><line x1="0" y1="0" x2="0" y2="5" stroke="var(--expense)" stroke-width="3"/></pattern></defs>${g}</svg></div>
       <div class="legend"><span><i style="background:var(--income)"></i>↑ Income (solid)</span><span><i style="background:url(#hatch);background:repeating-linear-gradient(45deg,var(--expense) 0 2px,transparent 2px 4px);border:1px solid var(--expense)"></i>↓ Expense (striped)</span></div>`;
   }
@@ -46,22 +61,41 @@
     return `<span class="d ${Math.abs(ch) < 0.5 ? "muted" : good ? "inc" : "exp"}">${up ? "▲" : "▼"} ${Math.abs(Math.round(ch))}%</span>`;
   };
 
+  function topMerchants(txs, from, to) {
+    const m = {};
+    for (const t of txs) {
+      if (t.type !== "expense" || !C.inRange(t, from, to)) continue;
+      const name = String(t.merchant || "").trim();
+      if (!name) continue;
+      const k = name.toLowerCase();
+      if (!m[k]) m[k] = { name, amount: 0, count: 0, categoryId: t.categoryId };
+      m[k].amount += t.amount;
+      m[k].count++;
+    }
+    return Object.values(m).sort((a, b) => b.amount - a.amount).slice(0, 5);
+  }
+
   function analyticsDashboard() {
     const a = GF.an, r = C.range(a.kind, { from: a.from, to: a.to }), txs = GF.store.data.transactions;
     const cur = C.totals(txs, r.from, r.to), prev = C.totals(txs, r.prevFrom, r.prevTo);
     const rows = C.byCategory(txs, r.from, r.to), prevRows = C.byCategory(txs, r.prevFrom, r.prevTo);
     const prevMap = Object.fromEntries(prevRows.map((x) => [x.categoryId, x.amount]));
     const maxCat = rows[0] ? rows[0].amount : 1;
+    const today = D.today(), effEnd = r.to > today ? today : r.to;
+    const days = Math.max(1, effEnd >= r.from ? D.diffDays(r.from, effEnd) + 1 : 1);
+    const avgDay = Math.round(cur.expense / days);
+    const merchants = topMerchants(txs, r.from, r.to);
     return `<div class="grid2" style="margin-bottom:14px">
         <div class="card glass" style="margin:0"><div class="small muted">↑ Income</div><div class="amt inc" style="font-size:20px;font-weight:700">+${GF.fmt(cur.income)}</div></div>
-        <div class="card glass" style="margin:0"><div class="small muted">↓ Expense</div><div class="amt exp" style="font-size:20px;font-weight:700">−${GF.fmt(cur.expense)}</div></div>
+        <div class="card glass" style="margin:0"><div class="small muted">↓ Expense</div><div class="amt exp" style="font-size:20px;font-weight:700">−${GF.fmt(cur.expense)}</div><div class="tiny muted amt">Avg ${GF.fmt(avgDay)}/day</div></div>
         <div class="card glass" style="margin:0"><div class="small muted">Net savings</div><div class="amt" style="font-size:20px;font-weight:700">${GF.fmt(cur.savings)}</div></div>
         <div class="card glass" style="margin:0"><div class="small muted">Savings rate</div><div class="amt" style="font-size:20px;font-weight:700">${cur.rate == null ? "—" : GF.pct(cur.rate)}</div></div>
       </div>
       <section class="card glass"><h3 style="margin:0 0 10px;font-size:16px">Income vs expense</h3>${barChart(r)}</section>
       <section class="card glass"><h3 style="margin:0 0 10px;font-size:16px">Where the money went</h3>${donut(rows, cur.expense)}</section>
       <h2 class="h2">Highest categories</h2>
-      ${rows.length ? `<div class="list glass">${rows.slice(0, 8).map((x) => { const c = GF.cat(x.categoryId); return `<div class="item" style="flex-wrap:wrap;row-gap:6px">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span><span class="s">${GF.pct((x.amount / cur.expense) * 100)} of spending · ${delta(x.amount, prevMap[x.categoryId], false).replace('class="d', 'class="d tiny')}</span></span><b class="amt">${GF.fmt(x.amount)}</b><span style="flex-basis:100%"><div class="bar"><i style="width:${(x.amount / maxCat) * 100}%;background:${GF.uiColor(c.color)}"></i></div></span></div>`; }).join("")}</div>` : `<div class="card glass muted">No expenses in this period.</div>`}
+      ${rows.length ? `<div class="list glass">${rows.slice(0, 8).map((x) => { const c = GF.cat(x.categoryId); return `<div class="item" style="flex-wrap:wrap;row-gap:6px">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span><span class="s">${cur.expense > 0 ? GF.pct((x.amount / cur.expense) * 100) : "0%"} of spending · ${delta(x.amount, prevMap[x.categoryId], false).replace('class="d', 'class="d tiny')}</span></span><b class="amt">${GF.fmt(x.amount)}</b><span style="flex-basis:100%"><div class="bar"><i style="width:${(x.amount / maxCat) * 100}%;background:${GF.uiColor(c.color)}"></i></div></span></div>`; }).join("")}</div>` : `<div class="card glass muted">No expenses in this period.</div>`}
+      ${merchants.length ? `<h2 class="h2">Top merchants</h2><div class="list glass">${merchants.map((m) => { const c = GF.cat(m.categoryId); return `<button type="button" class="item" data-act="anMerchant" data-q="${esc(m.name)}">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(m.name)}</span><span class="s">${m.count} payment${m.count === 1 ? "" : "s"} · avg ${GF.fmt(Math.round(m.amount / m.count))}</span></span><b class="amt">${GF.fmt(m.amount)}</b></button>`; }).join("")}</div>` : ""}
       <h2 class="h2">Compared with previous period</h2>
       <section class="card glass"><p class="small muted" style="margin:0 0 10px">${D.short(r.prevFrom)} – ${D.short(r.prevTo)} ${r.prevTo.slice(0, 4)}</p>
         <div class="cmp"><span class="small muted">Metric</span><span class="small muted">Before → now</span><span class="small muted">Change</span>
@@ -107,5 +141,12 @@
     if (track) track.querySelectorAll("button[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === GF.an.kind)));
     if (GF.updateAnalytics) GF.updateAnalytics();
     GF.haptic();
+  };
+  GF.acts.anMerchant = (el) => {
+    const q = el.dataset.q || "";
+    if (!q || !GF.txState) return;
+    const r = C.range(GF.an.kind, { from: GF.an.from, to: GF.an.to });
+    Object.assign(GF.txState, { q, type: "expense", cats: [], accs: [], pms: [], from: r.from, to: r.to, min: "", max: "", shown: 100 });
+    GF.go("#/tx");
   };
 })();

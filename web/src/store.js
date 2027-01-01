@@ -1,7 +1,7 @@
 /* Finance Tracker — data layer. Amounts are integer paise. */
 (function () {
   const GF = (window.GF = window.GF || {});
-  GF.hooks = GF.hooks || { afterSave: [], beforeRender: [], screens: {}, moreItems: [] };
+  GF.hooks = GF.hooks || { beforeSave: [], afterSave: [], beforeRender: [], screens: {}, moreItems: [] };
   const KEY = "glassfinance.v1"; // localStorage key. Never renamed: older versions stored the ledger here.
   const SCHEMA = 5; // stored-data format. Only goes up; GF.migrations[n] upgrades n-1 → n without dropping anything.
   GF.VERSION = window.GF_BUILD_VERSION || "dev"; // Single source of truth: the package.json version, injected into the built www/index.html by scripts/build-web.mjs. Never hardcode a release version here — Settings and What's new read GF.VERSION.
@@ -188,11 +188,20 @@
       this.data.meta.savedAt = new Date().toISOString();
       this.data.meta.rev = (this.data.meta.rev || 0) + 1;
       this.data.meta.appVersion = GF.VERSION;
+      (GF.hooks.beforeSave || []).forEach((f) => { try { f(this.data); } catch (e) {} });
+      const json = JSON.stringify(this.data);
+      this._lastJson = json;
+      this._lastJsonRev = this.data.meta.rev;
       if (this.persistent) {
-        try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { this.persistent = false; }
+        try { localStorage.setItem(KEY, json); } catch (e) { this.persistent = false; }
       }
       GF.hooks.afterSave.forEach((f) => { try { f(this.data); } catch (e) {} });
       if (!silent) this.listeners.forEach((f) => f());
+    },
+    serialize() {
+      const rev = this.data && this.data.meta && this.data.meta.rev;
+      if (this._lastJson && this._lastJsonRev === rev) return this._lastJson;
+      return JSON.stringify(this.data);
     },
     subscribe(f) { this.listeners.push(f); },
     get(coll, id) { return this.data[coll].find((x) => x.id === id); },
@@ -249,7 +258,7 @@
       if (d.schema > SCHEMA) return "Backup is from a newer version of Finance Tracker. Update the app first.";
       for (const c of ["accounts", "transactions"]) if (!Array.isArray(d[c])) return "Missing " + c + ".";
       for (const t of d.transactions) {
-        if (!t.id || !["income", "expense", "transfer"].includes(t.type) || !Number.isInteger(t.amount)) return "A transaction is malformed (" + (t.id || "no id") + ").";
+        if (!t || !t.id || !["income", "expense", "transfer"].includes(t.type) || !Number.isInteger(t.amount) || t.amount < 0 || typeof t.dateTime !== "string" || !t.dateTime) return "A transaction is malformed (" + ((t && t.id) || "no id") + ").";
       }
       return null;
     },

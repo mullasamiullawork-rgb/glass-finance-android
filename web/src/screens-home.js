@@ -26,7 +26,7 @@
     render() {
       const d = GF.store.data, txs = d.transactions, t = D.today(), mk = D.month(t);
       const bal = C.balances(d);
-      const total = C.totalBalance(d);
+      const total = C.totalBalance(d, bal);
       const m = C.totals(txs, D.monthStart(mk), D.monthEnd(mk));
       const all = C.totals(txs);
       const bs = C.budgetSummary(d, mk);

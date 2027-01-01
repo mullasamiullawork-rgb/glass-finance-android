@@ -33,8 +33,10 @@
       const bar = document.getElementById("tabbar");
       bar.setAttribute("role", "tablist");
       bar.setAttribute("aria-label", "Main navigation");
-      const links = () => [...bar.querySelectorAll("a[data-tab]")];
-      links().forEach((a) => { a.draggable = false; });
+      const tabLinks = [...bar.querySelectorAll("a[data-tab]")];
+      const tabInners = tabLinks.map((a) => a.querySelector(".tab-inner"));
+      const links = () => tabLinks;
+      tabLinks.forEach((a) => { a.draggable = false; });
       const pill = document.createElement("span");
       pill.className = "nav-rest-pill";
       pill.setAttribute("aria-hidden", "true");
@@ -251,7 +253,7 @@
       const hashIdx = TABS.findIndex((t) => t[1] === location.hash);
       let motion = createTabBarMotion(size, Math.max(0, chosenIdx() >= 0 ? chosenIdx() : hashIdx));
       let now = null, raf = 0, lastTs = 0;
-      const clearMagnify = () => links().forEach((a) => { const inner = a.querySelector(".tab-inner"); if (inner) inner.style.transform = ""; });
+      const clearMagnify = () => tabInners.forEach((inner) => { if (inner) inner.style.transform = ""; });
       const placeLens = () => {
         const slot = size.slots[motion.selected];
         if (!slot || !size.w || !size.h) { pill.style.opacity = "0"; lens.style.opacity = "0"; return; }
@@ -282,16 +284,16 @@
         lens.style.opacity = Math.min(1, f.up / COVERS).toFixed(3);
         // Labelling magnification, as the upstream lens zoom (1 + magnify * size):
         // the tab content under the lifted lens grows; layout never moves.
-        links().forEach((a, i2) => {
-          const inner = a.querySelector(".tab-inner");
-          if (!inner) return;
+        for (let i2 = 0; i2 < tabInners.length; i2++) {
+          const inner = tabInners[i2];
+          if (!inner) continue;
           const slot = size.slots[i2];
-          if (!slot) { inner.style.transform = ""; return; }
+          if (!slot) { inner.style.transform = ""; continue; }
           const range = f.lens.w / 2 + slot.w / 2;
           const influence = clamp(1 - Math.abs(slot.x - f.lens.x) / Math.max(1, range), 0, 1);
           const sc = 1 + TAB_BAR.magnify * f.up * f.size * influence;
           inner.style.transform = sc > 1.001 ? `scale(${sc.toFixed(3)})` : "";
-        });
+        }
       };
       const stop = () => {
         if (raf) cancelAnimationFrame(raf);

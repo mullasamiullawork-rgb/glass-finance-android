@@ -97,8 +97,13 @@
     const row = (k, v, cls) => `<div class="gp-row"><span>${k}</span><b class="${cls || ""}">${v}</b></div>`;
     GF.glassPopover(el, {
       title: "Totals for this list",
-      html: row(`Income (${n("income")})`, GF.fmt(t.income), "inc") + row(`Expense (${n("expense")})`, GF.fmt(t.expense), "exp") + row("Net", GF.fmt(t.income - t.expense, { force: true })) + row(`Transfers (${n("transfer")})`, GF.fmt(trf)) + '<p class="tiny muted" style="margin:6px 0 0">Transfers move money between your accounts and are not counted as income or expense.</p>',
+      html: row(`Income (${n("income")})`, GF.fmt(t.income), "inc") + row(`Expense (${n("expense")})`, GF.fmt(t.expense), "exp") + row("Net", GF.fmt(t.income - t.expense, { force: true })) + row(`Transfers (${n("transfer")})`, GF.fmt(trf)) + '<p class="tiny muted" style="margin:6px 0 8px">Transfers move money between your accounts and are not counted as income or expense.</p>' + (txs.length && GF.toCSV ? `<button type="button" class="btn sm block" data-act="txExportFiltered">${GF.icon("download")} Export CSV (${txs.length})</button>` : ""),
     });
+  };
+  GF.acts.txExportFiltered = () => {
+    const txs = GF.filterTx();
+    if (!txs.length || !GF.toCSV) return;
+    GF.download(`glassfinance-filtered-${D.today()}.csv`, GF.toCSV(txs), "text/csv");
   };
   GF.acts.txClear = () => { const s = GF.txState.sort; GF.txState = { ...blank(), sort: s }; GF.render(); };
 
@@ -166,12 +171,17 @@
         ${row("Date", D.dayLabel(t.dateTime.slice(0, 10)) + ", " + D.time(t.dateTime))}
         ${row("Merchant", esc(t.merchant))}${row("Payment method", esc(t.paymentMethod))}${row("Note", esc(t.note))}
       </div>
-      <div class="grid2"><button class="btn" data-act="txEdit" data-id="${t.id}">${GF.icon("edit")} Edit</button><button class="btn danger" data-act="txDelete" data-id="${t.id}">${GF.icon("trash")} Delete</button></div>`,
+      <div class="grid2"><button class="btn" data-act="txEdit" data-id="${t.id}">${GF.icon("edit")} Edit</button><button class="btn danger" data-act="txDelete" data-id="${t.id}">${GF.icon("trash")} Delete</button></div>
+      <button class="btn block" data-act="txDuplicate" data-id="${t.id}" style="margin-top:8px">${GF.icon("copy")} Duplicate</button>`,
     });
   };
   GF.acts.txEdit = (el) => {
     const id = el.dataset.id;
     GF.closeAll(() => GF.openAdd({ id }));
+  };
+  GF.acts.txDuplicate = (el) => {
+    const dupId = el.dataset.id;
+    GF.closeAll(() => GF.openAdd({ dupId }));
   };
   GF.deleteTx = async (id) => {
     const t = GF.store.get("transactions", id);

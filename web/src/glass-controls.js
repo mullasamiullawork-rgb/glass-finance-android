@@ -32,7 +32,7 @@
   const still = () => {
     try { if (GF.reducedMotion && GF.reducedMotion()) return true; } catch (e) {}
     try { if (GF.fx && GF.fx.mode === "reduced") return true; } catch (e) {}
-    return document.documentElement.dataset.effects === "reduced";
+    return document.documentElement.dataset.fx === "reduced" || document.documentElement.dataset.effects === "reduced";
   };
   const settings = () => (GF.store && GF.store.data && GF.store.data.settings) || {};
   GF.lgSprings = SPRINGS;
@@ -58,18 +58,21 @@
     track.insertBefore(lens, track.firstChild);
     const x = { x: 0, v: 0 }, w = { x: 0, v: 0 };
     let raf = 0, last = 0, placed = false, drag = null, down = null, swallow = false;
+    let geomCache = null;
     const buttons = () => $$(":scope > button", track);
     const selected = () => buttons().find((b) => b.getAttribute("aria-pressed") === "true");
     const geom = (b) => ({ x: b.offsetLeft, w: b.offsetWidth });
+    const cacheGeoms = () => { geomCache = buttons().map((b) => ({ b, g: geom(b) })); return geomCache; };
     const target = () => { if (drag) return drag; const b = selected(); return b ? geom(b) : null; };
     function magnify(rest) {
       const cx = x.x + w.x / 2;
-      buttons().forEach((b) => {
+      const list = (!rest && geomCache) ? geomCache : buttons().map((b) => ({ b, g: null }));
+      list.forEach(({ b, g }) => {
         let s = 1;
         if (rest) s = b.getAttribute("aria-pressed") === "true" ? 1 + TABS.MAGNIFY : 1;
         else {
-          const g = geom(b), range = Math.max(1, (w.x + g.w) / 2);
-          s = 1 + TABS.MAGNIFY * clamp(1 - Math.abs(g.x + g.w / 2 - cx) / range);
+          const gg = g || geom(b), range = Math.max(1, (w.x + gg.w) / 2);
+          s = 1 + TABS.MAGNIFY * clamp(1 - Math.abs(gg.x + gg.w / 2 - cx) / range);
         }
         b.style.setProperty("--gt-s", s.toFixed(3));
       });
@@ -91,15 +94,16 @@
       const dt = last ? Math.min((t - last) / 1000, 1 / 30) : 1 / 60;
       last = t;
       const g = target();
-      if (!g) { last = 0; return; }
+      if (!g) { last = 0; geomCache = null; return; }
       const spr = drag ? SPRINGS.drag : SPRINGS.slide;
       const a = stepSpring(x, g.x, spr, dt), b = stepSpring(w, g.w, spr, dt);
       write(false);
       if (a || b || drag) raf = requestAnimationFrame(loop);
-      else { last = 0; delete track.dataset.gtMoving; write(true); }
+      else { last = 0; geomCache = null; delete track.dataset.gtMoving; write(true); }
     }
     function wake() {
       if (!placed || still()) { snap(); return; }
+      cacheGeoms();
       track.dataset.gtMoving = "";
       if (!raf) raf = requestAnimationFrame(loop);
     }

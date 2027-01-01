@@ -97,6 +97,7 @@
           if (!accId) { const e = $("#bp-err", sh); e.hidden = false; e.textContent = "Add an account first."; return; }
           const acc = GF.acc(accId);
           const tx = { type: "expense", amount: b.amount, accountId: accId, toAccountId: null, categoryId: b.categoryId || "cat_bills", dateTime: date + "T" + (date === D.today() ? D.isoDT(new Date()).slice(11) : "12:00"), merchant: b.name, note: "Bill due " + b.dueDate, paymentMethod: acc && acc.type === "cash" ? "Cash" : acc && acc.type === "credit" ? "Credit Card" : acc && acc.type === "wallet" ? "Wallet" : "UPI", billId: b.id, isSample: false };
+          const prevBill = { ...b };
           GF.closeAll(() => {
             GF.store.upsert("transactions", tx, true);
             b.lastPaid = date; b.lastTxId = tx.id; b.accountId = accId;
@@ -104,7 +105,12 @@
             GF.store.upsert("bills", b);
             (GF.hooks.afterTxSave || []).forEach((f) => f(tx));
             GF.haptic(12);
-            GF.toast(rec ? `Paid · next due ${D.short(b.dueDate)}` : `${b.name} paid`);
+            GF.toast(rec ? `Paid · next due ${D.short(b.dueDate)}` : `${b.name} paid`, {
+              undo: () => {
+                GF.store.remove("transactions", tx.id, true);
+                GF.store.upsert("bills", prevBill);
+              },
+            });
           });
         };
       },
@@ -150,7 +156,7 @@
           GF.closeAll(() => { GF.store.upsert("bills", s); GF.toast(ex ? "Bill updated" : "Bill added"); });
         };
         if (ex) $("#bl-del", sh).onclick = () => GF.closeAll(async () => {
-          const ok = await GF.confirm({ title: `Delete ${esc(ex.name)}?`, msg: "Payments already recorded stay in your transactions.", ok: "Delete bill", danger: true });
+          const ok = await GF.confirm({ title: `Delete ${ex.name}?`, msg: "Payments already recorded stay in your transactions.", ok: "Delete bill", danger: true });
           if (!ok) return;
           const removed = GF.store.remove("bills", ex.id);
           GF.toast("Bill deleted", { undo: () => GF.store.upsert("bills", removed) });

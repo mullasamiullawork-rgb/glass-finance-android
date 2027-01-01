@@ -104,7 +104,7 @@
         { type: "radio", group: "apptheme", value: "normal", label: "Normal theme", checked: s.appTheme === "normal", onValueChange: setAppThemeV },
       ] },
       { type: "separator" },
-      { type: "checkbox", label: "Hide balances", icon: "eye", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }, true); GF.hidden = on; if (GF.syncSwitches) GF.syncSwitches(); } },
+      { type: "checkbox", label: "Hide balances", icon: "eye", checked: !!s.hideBalances, onCheckedChange: (on) => { GF.store.setSettings({ hideBalances: on }, true); GF.hidden = on; const sw = document.getElementById("st-hide"); if (sw) sw.setAttribute("aria-checked", String(on)); } },
       { type: "separator" },
       { type: "sub", label: "Your data", icon: "download", items: [
         { type: "item", label: "Export transactions…", icon: "download", onSelect: () => GF.acts.exportSheet() },
@@ -116,10 +116,13 @@
   };
 
   /* Categories manager */
+  const CAT_COLORS = ["#ff8a5b", "#3b82f6", "#f43f5e", "#64748b", "#0ea5e9", "#f59e0b", "#10b981", "#2563eb"];
   GF.acts.catManager = () => {
     const draw = (el) => {
       const d = GF.store.data;
-      $(".sbody", el).innerHTML = `<div class="list" style="background:var(--glass-3)">${d.categories.map((c) => `<div class="item">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span><span class="s">${c.kind === "both" ? "Income and expense" : c.kind === "income" ? "Income" : "Expense"} · ${d.transactions.filter((t) => t.categoryId === c.id).length} uses</span></span><button class="iconbtn" data-ren="${c.id}" aria-label="Rename ${esc(c.name)}">${GF.icon("edit")}</button>${c.id === "cat_other" ? "" : `<button class="iconbtn" data-del="${c.id}" aria-label="Delete ${esc(c.name)}" style="color:var(--expense)">${GF.icon("trash")}</button>`}</div>`).join("")}</div>
+      const counts = new Map();
+      for (const t of d.transactions) if (t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) || 0) + 1);
+      $(".sbody", el).innerHTML = `<div class="list" style="background:var(--glass-3)">${d.categories.map((c) => `<div class="item">${GF.catIcon(c)}<span class="meta"><span class="t">${esc(c.name)}</span><span class="s">${c.kind === "both" ? "Income and expense" : c.kind === "income" ? "Income" : "Expense"} · ${counts.get(c.id) || 0} uses</span></span><button class="iconbtn" data-ren="${c.id}" aria-label="Edit ${esc(c.name)}">${GF.icon("edit")}</button>${c.id === "cat_other" ? "" : `<button class="iconbtn" data-del="${c.id}" aria-label="Delete ${esc(c.name)}" style="color:var(--expense)">${GF.icon("trash")}</button>`}</div>`).join("")}</div>
       <h3 style="margin:16px 4px 8px;font-size:16px">New category</h3>
       <div class="row"><input class="input" id="cn-icon" value="🏷️" maxlength="4" style="width:64px;text-align:center" aria-label="Icon (emoji)"><input class="input" id="cn-name" placeholder="Name, e.g. Gym" maxlength="30"></div>
       <div class="seg" id="cn-kind" style="margin:10px 0"><button type="button" data-v="expense" aria-pressed="true">↓ Expense</button><button type="button" data-v="income" aria-pressed="false">↑ Income</button><button type="button" data-v="both" aria-pressed="false">Both</button></div>
@@ -130,18 +133,39 @@
         const name = $("#cn-name", el).value.trim();
         if (!name) return GF.toast("Enter a name");
         if (d.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) return GF.toast("That category already exists");
-        const colors = ["#ff8a5b", "#3b82f6", "#f43f5e", "#64748b", "#0ea5e9", "#f59e0b", "#10b981", "#2563eb"];
-        GF.store.upsert("categories", { name, icon: $("#cn-icon", el).value.trim() || "🏷️", kind, color: colors[d.categories.length % colors.length] });
+        GF.store.upsert("categories", { name, icon: $("#cn-icon", el).value.trim() || "🏷️", kind, color: CAT_COLORS[d.categories.length % CAT_COLORS.length] });
         draw(el); GF.toast("Category added");
       };
       $$("[data-ren]", el).forEach((b) => (b.onclick = () => {
-        const c = GF.cat(b.dataset.ren);
-        const nn = prompt("Rename category", c.name);
-        if (nn && nn.trim()) { c.name = nn.trim().slice(0, 30); GF.store.upsert("categories", c); draw(el); }
+        const c = d.categories.find((x) => x.id === b.dataset.ren);
+        if (!c) return;
+        let col = c.color || CAT_COLORS[0];
+        GF.sheet({
+          title: "Edit category",
+          body: `<div class="row"><input class="input" id="ce-icon" value="${esc(c.icon || "🏷️")}" maxlength="4" style="width:64px;text-align:center" aria-label="Icon (emoji)"><input class="input" id="ce-name" value="${esc(c.name)}" maxlength="30" autofocus></div>
+            <label class="field" style="margin-top:10px"><span>Colour</span></label><div class="chips" id="ce-col" style="margin-bottom:12px">${CAT_COLORS.map((hx) => `<button type="button" class="chip" data-v="${hx}" aria-pressed="${col.toLowerCase() === hx}" aria-label="Colour ${hx}" style="width:44px;background:${hx}"></button>`).join("")}</div>
+            <button class="btn primary block" id="ce-save">Save category</button>`,
+          mount(sh) {
+            $$("#ce-col .chip", sh).forEach((x) => (x.onclick = () => { col = x.dataset.v; $$("#ce-col .chip", sh).forEach((y) => y.setAttribute("aria-pressed", String(y === x))); }));
+            $("#ce-save", sh).onclick = () => {
+              const nn = $("#ce-name", sh).value.trim().slice(0, 30);
+              if (!nn) return GF.toast("Enter a name");
+              if (d.categories.some((x) => x.id !== c.id && x.name.toLowerCase() === nn.toLowerCase())) return GF.toast("That category already exists");
+              c.name = nn; c.icon = $("#ce-icon", sh).value.trim() || "🏷️"; c.color = col;
+              GF.store.upsert("categories", c);
+              GF.closeSheet();
+              draw(el);
+              GF.toast("Category updated");
+            };
+          },
+        });
       }));
-      $$("[data-del]", el).forEach((b) => (b.onclick = () => {
-        const c = GF.cat(b.dataset.del), n = d.transactions.filter((t) => t.categoryId === c.id).length;
-        if (!confirm(`Delete "${c.name}"?${n ? ` Its ${n} transaction${n > 1 ? "s" : ""} move to Other.` : ""} Its budgets are removed.`)) return;
+      $$("[data-del]", el).forEach((b) => (b.onclick = async () => {
+        const c = d.categories.find((x) => x.id === b.dataset.del);
+        if (!c || c.id === "cat_other") return;
+        const n = counts.get(c.id) || 0;
+        const ok = await GF.confirm({ title: `Delete ${c.name}?`, msg: `${n ? `Its ${n} transaction${n > 1 ? "s" : ""} move to Other. ` : ""}Its budgets are removed.`, ok: "Delete category", danger: true });
+        if (!ok) return;
         d.transactions.forEach((t) => { if (t.categoryId === c.id) t.categoryId = "cat_other"; });
         d.bills.forEach((t) => { if (t.categoryId === c.id) t.categoryId = "cat_other"; });
         d.recurring.forEach((t) => { if (t.categoryId === c.id) t.categoryId = "cat_other"; });
@@ -217,13 +241,16 @@
     if (c || r.length) { r.push(c); rows.push(r); }
     return rows.filter((x) => x.some((v) => v.trim()));
   };
-  const normDate = (s) => { s = (s || "").trim(); let m; if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[0]; if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/))) return `${m[3]}-${D.pad(m[2])}-${D.pad(m[1])}`; return null; };
+  const validYMD = (y, mo, day) => mo >= 1 && mo <= 12 && day >= 1 && day <= 31 && y >= 1970 && y <= 2100;
+  const normDate = (s) => { s = (s || "").trim(); let m; if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return validYMD(+m[1], +m[2], +m[3]) ? m[0] : null; if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/))) return validYMD(+m[3], +m[2], +m[1]) ? `${m[3]}-${D.pad(m[2])}-${D.pad(m[1])}` : null; return null; };
   GF.importRows = (objs) => {
     const d = GF.store.data; let ok = 0, skip = 0, newAcc = 0;
+    const seenIds = new Set(d.transactions.map((t) => t.id));
     const findAcc = (name) => {
-      if (!name) return null;
-      let a = d.accounts.find((x) => x.name.toLowerCase() === String(name).trim().toLowerCase());
-      if (!a) { a = { id: GF.uid(), name: String(name).trim(), type: "bank", icon: "🏦", color: "#64748b", opening: 0, archived: false }; d.accounts.push(a); newAcc++; }
+      const nm = String(name || "").trim();
+      if (!nm) return null;
+      let a = d.accounts.find((x) => x.name.toLowerCase() === nm.toLowerCase());
+      if (!a) { a = { id: GF.uid(), name: nm, type: "bank", icon: "🏦", color: "#64748b", opening: 0, archived: false }; d.accounts.push(a); newAcc++; }
       return a.id;
     };
     const findCat = (name) => (d.categories.find((x) => x.name.toLowerCase() === String(name || "").trim().toLowerCase()) || { id: "cat_other" }).id;
@@ -232,11 +259,15 @@
       const date = normDate(o.date || o.dateTime);
       const time = (o.time || (o.dateTime || "").slice(11, 16) || "12:00").trim();
       const amount = typeof o.amount === "number" && o.accountId ? Math.round(o.amount) : Math.abs(GF.toPaise(o.amount));
+      const hasAcc = (o.accountId && GF.acc(o.accountId)) || String(o.account || "").trim();
+      const hasToAcc = type !== "transfer" || ((o.toAccountId && GF.acc(o.toAccountId)) || String(o.toAccount || "").trim());
+      if (!["income", "expense", "transfer"].includes(type) || !date || !amount || !hasAcc || !hasToAcc) { skip++; return; }
+      if (o.id && seenIds.has(String(o.id))) { skip++; return; } // already present
       const accountId = o.accountId && GF.acc(o.accountId) ? o.accountId : findAcc(o.account);
       const toAccountId = type === "transfer" ? (o.toAccountId && GF.acc(o.toAccountId) ? o.toAccountId : findAcc(o.toAccount)) : null;
-      if (!["income", "expense", "transfer"].includes(type) || !date || !amount || !accountId || (type === "transfer" && (!toAccountId || toAccountId === accountId))) { skip++; return; }
-      if (o.id && d.transactions.some((t) => t.id === o.id)) { skip++; return; } // already present
+      if (type === "transfer" && (!toAccountId || toAccountId === accountId)) { skip++; return; }
       const id = o.id ? String(o.id) : GF.uid();
+      seenIds.add(id);
       d.transactions.push({ id, type, amount, accountId, toAccountId, categoryId: type === "transfer" ? null : o.categoryId && d.categories.some((c) => c.id === o.categoryId) ? o.categoryId : findCat(o.category), dateTime: date + "T" + (/^\d{1,2}:\d{2}$/.test(time) ? time.padStart(5, "0") : "12:00"), merchant: String(o.merchant || "").slice(0, 60), note: String(o.note || "").slice(0, 200), paymentMethod: GF.PAYMENT_METHODS.includes(o.paymentMethod) ? o.paymentMethod : "UPI", isSample: false });
       ok++;
     });

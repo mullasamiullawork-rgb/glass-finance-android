@@ -356,13 +356,17 @@ class AutoTrackPlugin : Plugin() {
                     // Prompt remains open for retry.
                 }
             })
-            val info = BiometricPrompt.PromptInfo.Builder()
-                .setTitle(title)
-                .setSubtitle(subtitle)
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
-                .setNegativeButtonText("Use PIN")
-                .build()
-            prompt.authenticate(info)
+            try {
+                val info = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(title)
+                    .setSubtitle(subtitle)
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    .setNegativeButtonText("Use PIN")
+                    .build()
+                prompt.authenticate(info)
+            } catch (e: Exception) {
+                call.resolve(JSObject().put("authenticated", false).put("error", e.message ?: "Biometric unavailable"))
+            }
         }
     }
 
@@ -376,36 +380,75 @@ class AutoTrackPlugin : Plugin() {
         val outFile = File(context.cacheDir, fileName)
         try {
         val titlePaint = Paint().apply { color = Color.rgb(15, 23, 42); textSize = 18f; isFakeBoldText = true; isAntiAlias = true }
-        val subPaint = Paint().apply { color = Color.rgb(100, 116, 139); textSize = 11f; isAntiAlias = true }
-        val bodyPaint = Paint().apply { color = Color.rgb(30, 41, 59); textSize = 11.5f; isAntiAlias = true }
+        val subPaint = Paint().apply { color = Color.rgb(100, 116, 139); textSize = 10.5f; isAntiAlias = true }
+        val bodyPaint = Paint().apply { color = Color.rgb(30, 41, 59); textSize = 10.5f; isAntiAlias = true }
         val boldPaint = Paint().apply { color = Color.rgb(15, 23, 42); textSize = 12f; isFakeBoldText = true; isAntiAlias = true }
+        val linePaint = Paint().apply { color = Color.rgb(203, 213, 225); strokeWidth = 1f }
+        val rightPaint = Paint(bodyPaint).apply { textAlign = Paint.Align.RIGHT }
         var pageNum = 1
         var page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create())
         var canvas = page.canvas
-        var y = 52f
-        canvas.drawText(title, 44f, y, titlePaint); y += 20f
-        if (subtitle.isNotBlank()) { canvas.drawText(subtitle, 44f, y, subPaint); y += 22f }
-        y += 8f
+        var y = 50f
+        fun drawFooter() {
+            canvas.drawLine(44f, 804f, 551f, 804f, linePaint)
+            canvas.drawText("Finance Tracker · generated on device", 44f, 820f, subPaint)
+            val pTxt = "Page $pageNum"
+            canvas.drawText(pTxt, 551f - subPaint.measureText(pTxt), 820f, subPaint)
+        }
+        canvas.drawText(title, 44f, y, titlePaint); y += 18f
+        if (subtitle.isNotBlank()) { canvas.drawText(subtitle, 44f, y, subPaint); y += 14f }
+        canvas.drawLine(44f, y, 551f, y, linePaint); y += 18f
         for (i in 0 until lines.length()) {
             val line = lines.optString(i, "")
-            if (y > 790f) {
+            if (y > 786f) {
+                drawFooter()
                 doc.finishPage(page)
                 pageNum++
                 page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create())
                 canvas = page.canvas
-                y = 52f
+                y = 48f
             }
             if (line.startsWith("## ")) {
                 y += 6f
                 canvas.drawText(line.removePrefix("## "), 44f, y, boldPaint)
-                y += 18f
+                y += 4f
+                canvas.drawLine(44f, y, 551f, y, linePaint)
+                y += 14f
             } else if (line.isBlank()) {
-                y += 10f
+                y += 8f
+            } else if (line.contains(" | ")) {
+                val parts = line.split(" | ")
+                val amount = parts.lastOrNull().orEmpty()
+                val left = parts.dropLast(1).joinToString(" · ")
+                val maxLeft = (500f - rightPaint.measureText(amount) - 16f).coerceAtLeast(120f)
+                var disp = left
+                if (bodyPaint.measureText(disp) > maxLeft) {
+                    val count = bodyPaint.breakText(disp, true, maxLeft - bodyPaint.measureText("…"), null)
+                    disp = disp.take(count.coerceAtLeast(1)) + "…"
+                }
+                canvas.drawText(disp, 44f, y, bodyPaint)
+                canvas.drawText(amount, 551f, y, rightPaint)
+                y += 15f
             } else {
-                canvas.drawText(line.take(92), 44f, y, bodyPaint)
-                y += 16f
+                val maxW = 507f
+                var rem = line
+                while (rem.isNotEmpty()) {
+                    if (y > 786f) {
+                        drawFooter()
+                        doc.finishPage(page)
+                        pageNum++
+                        page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create())
+                        canvas = page.canvas
+                        y = 48f
+                    }
+                    val count = bodyPaint.breakText(rem, true, maxW, null).coerceAtLeast(1)
+                    canvas.drawText(rem.substring(0, count), 44f, y, bodyPaint)
+                    rem = rem.substring(count).trimStart()
+                    y += 15f
+                }
             }
         }
+        drawFooter()
         doc.finishPage(page)
         FileOutputStream(outFile).use { doc.writeTo(it) }
         } finally { try { doc.close() } catch (_: Exception) {} }

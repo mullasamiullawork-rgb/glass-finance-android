@@ -18,10 +18,13 @@
       return GF.sheet({ title: "Add an account first", body: `<p class="muted">Transactions belong to an account, like Cash or your bank.</p><button class="btn primary block" data-act="accountEdit">Add account</button>` });
     }
     const editing = opts.id ? GF.store.get("transactions", opts.id) : null;
+    const dupSrc = !editing && opts.dupId ? GF.store.get("transactions", opts.dupId) : null;
     const lastAcc = live.find((a) => a.id === d.settings.lastAccountId) || live[0];
     const s = editing
       ? { ...editing, amountStr: GF.fromPaise(editing.amount) }
-      : { type: opts.type || "expense", amountStr: "", categoryId: null, accountId: lastAcc.id, toAccountId: null, dateTime: D.isoDT(new Date()), merchant: "", note: "", paymentMethod: pmFor(lastAcc) };
+      : dupSrc
+        ? { ...dupSrc, id: undefined, dateTime: D.isoDT(new Date()), amountStr: GF.fromPaise(dupSrc.amount), isSample: false }
+        : { type: opts.type || "expense", amountStr: "", categoryId: null, accountId: lastAcc.id, toAccountId: null, dateTime: D.isoDT(new Date()), merchant: "", note: "", paymentMethod: pmFor(lastAcc) };
     let dupOk = false, err = "", warn = "";
     let saving = false;
     const catsFor = (kind) => d.categories.filter((c) => c.kind === "both" || c.kind === kind);
@@ -192,7 +195,9 @@
         const input = $("#qa-merchant", el); if (input) input.value = s.merchant;
         if (b.dataset.c && cats().some((c) => c.id === b.dataset.c)) {
           s.categoryId = b.dataset.c;
+          err = "";
           $$("[data-cat]", el).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.cat === s.categoryId)));
+          updateFeedback(el);
         }
         GF.haptic();
       }));

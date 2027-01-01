@@ -52,6 +52,10 @@ class AutoTrackRepository private constructor(private val ctx: Context) {
             val now = System.currentTimeMillis()
             recentKeys.entries.removeIf { now - it.value > 10 * 60_000 }
             if (recentKeys.containsKey(dedupeKey)) return
+            while (recentKeys.size >= 500) {
+                val first = recentKeys.entries.iterator()
+                if (first.hasNext()) { first.next(); first.remove() } else break
+            }
             recentKeys[dedupeKey] = now
         }
         executor.execute {

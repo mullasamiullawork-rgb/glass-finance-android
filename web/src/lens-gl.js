@@ -87,9 +87,11 @@ void main(){
     const x = parseFloat(lens.style.left) || 0, y = parseFloat(lens.style.top) || 0;
     const lw = parseFloat(lens.style.width) || lens.offsetWidth, lh = parseFloat(lens.style.height) || lens.offsetHeight;
     const a = lens.style.opacity === "" ? 1 : Number(lens.style.opacity) || 0;
-    // The DOM lens may also carry a spring transform (lift/stretch); read it from the computed matrix.
+    // The DOM lens may also carry a spring transform (lift/stretch); avoid forced style recalc when unset.
     let tx = 0, ty = 0, sx = 1, sy = 1;
-    try { const m = new DOMMatrixReadOnly(getComputedStyle(lens).transform); tx = m.m41; ty = m.m42; sx = m.a || 1; sy = m.d || 1; } catch (e) {}
+    if (lens.style.transform) {
+      try { const m = new DOMMatrixReadOnly(getComputedStyle(lens).transform); tx = m.m41; ty = m.m42; sx = m.a || 1; sy = m.d || 1; } catch (e) {}
+    }
     const W = lw * sx, H = lh * sy, X = x + tx + (lw - W) / 2, Y = y + ty + (lh - H) / 2;
     gl.uniform2f(L.u.res, w, h);
     gl.uniform4f(L.u.rect, X * dpr, Y * dpr, W * dpr, H * dpr);

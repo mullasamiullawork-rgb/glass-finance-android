@@ -104,8 +104,8 @@
     d.meta.networthSnapshots.sort((a, b) => (a.date < b.date ? -1 : 1));
     if (d.meta.networthSnapshots.length > 400) d.meta.networthSnapshots = d.meta.networthSnapshots.slice(-400);
   };
-  GF.hooks.afterSave = GF.hooks.afterSave || [];
-  GF.hooks.afterSave.push(() => { try { GF.recordNetworthSnapshot(); } catch (e) {} });
+  GF.hooks.beforeSave = GF.hooks.beforeSave || [];
+  GF.hooks.beforeSave.push(() => { try { GF.recordNetworthSnapshot(); } catch (e) {} });
 
   /* ================= NAV / MORE / HOME INTEGRATION ================= */
   GF.MORE.unshift(
@@ -144,7 +144,7 @@
   /* Quick Add chooser: FAB with no explicit type shows all six kinds (spec §6). Explicit type still opens the original sheet. */
   const origOpenAdd = GF.openAdd;
   GF.openAdd = (opts = {}) => {
-    if (opts && (opts.type || opts.id)) return origOpenAdd(opts); // id: Edit must reach the form (preselect), not the chooser
+    if (opts && (opts.type || opts.id || opts.dupId)) return origOpenAdd(opts); // id/dupId: Edit/Duplicate must reach the form, not the chooser
     GF.sheet({
       title: "Quick add",
       body: `<div class="tiles" style="margin-top:6px">
@@ -206,7 +206,7 @@
         <span class="row" style="flex-basis:100%;gap:8px;justify-content:flex-end"><button class="btn sm" data-act="liabEdit" data-id="${l.id}">${GF.icon("edit")} Edit</button><button class="btn sm" data-act="liabDel" data-id="${l.id}">Delete</button></span></div>`).join("");
       const accounts = d.accounts.filter((a) => !a.archived);
       const bal = C.balances(d);
-      return `${GF.topbar("Net Worth", { back: true })}>
+      return `${GF.topbar("Net Worth", { back: true })}
         <section class="hero glass"><div class="lbl">Net worth</div><div class="big amt ${nw.net < 0 ? "exp" : ""}">${money(nw.net)}</div>
           <div class="kpis"><div class="kpi"><span>Assets</span><b class="amt">${money(nw.assets)}</b></div><div class="kpi"><span>Liabilities</span><b class="amt">${money(nw.liabilities)}</b></div><div class="kpi"><span>Accounts</span><b class="amt">${money(nw.accountsTotal)}</b></div></div>
           <p class="tiny muted" style="margin-top:8px">Net worth = assets − liabilities. Assets include account balances, assets below and investment values. No estimated market prices are invented.</p></section>
@@ -316,7 +316,7 @@
           <span style="text-align:right"><b class="amt">${num(cur)}</b><br><span class="small ${un < 0 ? "exp" : "inc"}">${un >= 0 ? "+" : "−"}${num(Math.abs(un))} ${pct == null ? "" : "(" + GF.pct(pct) + ")"}</span></span>
           <span class="row" style="flex-basis:100%;gap:8px;justify-content:flex-end"><button class="btn sm" data-act="invEdit" data-id="${i.id}">${GF.icon("edit")} Edit</button><button class="btn sm" data-act="invDel" data-id="${i.id}">Delete</button></span></div>`;
       };
-      return `${GF.topbar("Investments", { back: true, right: `<button class="iconbtn glass" data-act="invEdit" aria-label="Add investment">${GF.icon("plus")}</button>` })}>
+      return `${GF.topbar("Investments", { back: true, right: `<button class="iconbtn glass" data-act="invEdit" aria-label="Add investment">${GF.icon("plus")}</button>` })}
         <section class="hero glass"><div class="lbl">Portfolio</div>
           <div class="kpis"><div class="kpi"><span>Invested</span><b class="amt">${money(st.invested)}</b></div><div class="kpi"><span>Current value</span><b class="amt">${money(st.current)}</b></div><div class="kpi"><span>Profit / loss</span><b class="amt ${st.totalPL < 0 ? "exp" : "inc"}">${st.totalPL < 0 ? "−" : "+"}${money(Math.abs(st.totalPL))}</b></div></div>
           <div class="between small muted" style="margin-top:8px"><span>Overall return ${st.pct == null ? "—" : GF.pct(st.pct)}</span><span>${st.count} holding${st.count === 1 ? "" : "s"}</span></div>
@@ -441,7 +441,7 @@
         const nm = get(mapping.name);
         return `<tr><td>${nm ? `<span class="row" style="gap:6px;align-items:center">${GF.stockTile(nm, nm, "sm")}<span>${esc(nm)}</span></span>` : "—"}</td><td>${esc(get(mapping.qty) || "—")}</td><td>${esc(get(mapping.avg) || get(mapping.invested) || "—")}</td><td>${esc(get(mapping.curPrice) || "—")}</td></tr>`;
       }).join("");
-      return `${GF.topbar("Import holdings", { back: true, right: `<button class="iconbtn glass" data-act="importClear" aria-label="Reset">${GF.icon("close")}</button>` })}>
+      return `${GF.topbar("Import holdings", { back: true, right: `<button class="iconbtn glass" data-act="importClear" aria-label="Reset">${GF.icon("close")}</button>` })}
         <div class="card glass"><p><b>${esc(fileName)}</b> · ${rows.length} rows, ${headers.length} columns</p><p class="tiny muted">Check the mapping, then preview. You can correct any field below.</p></div>
         <h2 class="h2">Column mapping</h2>
         <div class="card glass">${sel("name", "Name / Symbol")}${sel("qty", "Quantity / Units")}${sel("avg", "Avg purchase price")}${sel("invested", "Total invested (alt)")}${sel("curPrice", "Current price / NAV")}${sel("curValue", "Current value (alt)")}${sel("date", "Purchase date")}${sel("broker", "Broker / Platform")}${sel("category", "Category (optional)")}</div>
@@ -475,7 +475,15 @@
     if (!rows) return;
     const get = (r, idx) => idx >= 0 && r[idx] != null ? String(r[idx]).trim() : "";
     const toN = (s) => parseFloat(String(s).replace(/[^0-9.\-]/g, "")) || 0;
-    const parseDate = (s) => { if (!s) return D.today(); const d = new Date(s); return isNaN(d) ? D.today() : D.iso(d); };
+    const parseDate = (s) => {
+      if (!s) return D.today();
+      const str = String(s).trim();
+      let m;
+      if ((m = str.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[0];
+      if ((m = str.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/))) return `${m[3]}-${D.pad(m[2])}-${D.pad(m[1])}`;
+      const d = new Date(str);
+      return isNaN(d) ? D.today() : D.iso(d);
+    };
     const existing = GF.store.data.investments || [];
     const errs = [], dups = [], parsed = [];
     const brokerFromFile = rows.length ? "" : "";
@@ -530,7 +538,7 @@
           <span style="text-align:right"><b class="amt ${overdue ? "exp" : ""}">${num(l.remaining || 0)}</b><br><span class="tiny muted">${GF.pct(done)} repaid</span></span>
           <span style="flex-basis:100%">${GF.bar(done, "goal")}</span></a>`;
       };
-      return `${GF.topbar("Loans & EMIs", { back: true, right: `<button class="iconbtn glass" data-act="loanEdit" aria-label="Add loan">${GF.icon("plus")}</button>` })}>
+      return `${GF.topbar("Loans & EMIs", { back: true, right: `<button class="iconbtn glass" data-act="loanEdit" aria-label="Add loan">${GF.icon("plus")}</button>` })}
         <section class="hero glass"><div class="lbl">Outstanding loans</div><div class="big amt">${money(outstanding)}</div>
         <div class="kpis"><div class="kpi"><span>Active loans</span><b>${(d.loans || []).filter((l) => (l.remaining || 0) > 0).length}</b></div><div class="kpi"><span>Total EMIs / mo</span><b class="amt">${money(loans.filter((l) => (l.remaining || 0) > 0).reduce((s, l) => s + (l.emi || 0), 0))}</b></div><div class="kpi"><span>Total interest (est.)</span><b class="amt">${money(loans.reduce((s, l) => s + C.loanSchedule(l).totalInterest, 0))}</b></div></div>
         <p class="tiny muted" style="margin-top:8px">Interest uses an estimate schedule from your rate and tenure. Your lender's exact figures may differ.</p></section>
@@ -549,7 +557,7 @@
       const next = l.nextPaymentDate || "";
       const overdue = next && next < D.today() && (l.remaining || 0) > 0;
       const nextRows = sched.rows.slice((l.payments || []).length, (l.payments || []).length + 3);
-      return `${GF.topbar(esc(l.name), { back: true, right: `<button class="iconbtn glass" data-act="loanEdit" data-id="${l.id}" aria-label="Edit loan">${GF.icon("edit")}</button>` })}>
+      return `${GF.topbar(l.name, { back: true, right: `<button class="iconbtn glass" data-act="loanEdit" data-id="${l.id}" aria-label="Edit loan">${GF.icon("edit")}</button>` })}
         <section class="hero glass"><div class="lbl">Remaining principal</div><div class="big amt">${money(l.remaining || 0)}</div>
           <div class="kpis"><div class="kpi"><span>Original</span><b class="amt">${money(l.principal || 0)}</b></div><div class="kpi"><span>Monthly EMI</span><b class="amt">${money(l.emi || 0)}</b></div><div class="kpi"><span>Repaid</span><b>${GF.pct(done)}</b></div></div>
           <div style="margin-top:10px">${GF.bar(done, "goal")}</div>
@@ -574,7 +582,7 @@
     const at = Math.max(1, parseInt(GF.loanPrepay.oneTimeAt) || 1);
     const lim = GF.ppLimits(l);
     const rv = (v) => (v ? Math.round(Number(String(v).replace(/,/g, "")) || 0) : 0);
-    return `${GF.topbar("Prepayment · " + esc(l.name), { back: true })}<div class="card glass">
+    return `${GF.topbar("Prepayment · " + l.name, { back: true })}<div class="card glass">
       <p class="small"><b>Estimate only.</b> This simulates extra principal payments from your entered rate and EMI. Your lender's confirmed payoff may differ.</p>
       <label class="field" style="margin-top:12px"><span>Extra every month (₹, 0 = none)</span><input class="input amt" id="pp-m" inputmode="decimal" value="${esc(GF.loanPrepay.extraMonthly)}"></label>
       <input type="range" class="g-slider pp-slider" id="pp-m-r" data-for="pp-m" min="0" max="${lim.monthly}" step="${lim.mStep}" value="${Math.min(lim.monthly, rv(GF.loanPrepay.extraMonthly))}" aria-label="Extra every month">
@@ -633,7 +641,9 @@
         const princ = Math.min(l.remaining || 0, Math.max(0, amt - interest));
         l.payments = l.payments || []; l.payments.push({ date, amount: amt, interestPart: interest, principalPart: princ });
         l.remaining = Math.max(0, (l.remaining || 0) - princ);
-        const d = new Date(date); d.setMonth(d.getMonth() + 1); l.nextPaymentDate = D.iso(d);
+        const anchor = l.anchorDay || (l.startDate && /^\d{4}-\d{2}-\d{2}$/.test(l.startDate) ? +l.startDate.slice(8, 10) : +date.slice(8, 10));
+        l.anchorDay = anchor;
+        l.nextPaymentDate = GF.nextDue ? GF.nextDue(date, "monthly", anchor) : D.addDays(date, 30);
         GF.store.upsert("loans", l); GF.closeAll(() => GF.toast("Payment recorded"));
       };
     } });
@@ -674,17 +684,19 @@
   GF.screen("calendar", {
     tab: "more", title: () => "Financial Calendar",
     render() {
-      const d = GF.store.data;
+      const d = GF.store.data, today = D.today(), weekAgo = D.addDays(today, -7);
       const items = [];
       (d.bills || []).filter((b) => !b.paid).forEach((b) => { const s = C.billStatus(b); items.push({ date: b.dueDate, label: b.name, sub: `Bill · ${num(b.amount)} · ${s.label}`, href: "#/bills" }); });
       (d.recurring || []).filter((r) => r.active).forEach((r) => items.push({ date: r.nextDate, label: r.name, sub: `Recurring · ${r.type === "income" ? "+" : r.type === "expense" ? "−" : ""}${num(r.amount)} · next ${D.short(r.nextDate)}`, href: "#/recurring" }));
-      (d.loans || []).filter((l) => (l.remaining || 0) > 0).forEach((l) => items.push({ date: l.nextPaymentDate || l.startDate || D.today(), label: l.name, sub: `EMI · ${num(l.emi || 0)} · ${l.nextPaymentDate < D.today() ? "overdue" : "upcoming"}`, href: "#/loan/" + l.id }));
+      (d.loans || []).filter((l) => (l.remaining || 0) > 0).forEach((l) => items.push({ date: l.nextPaymentDate || l.startDate || today, label: l.name, sub: `EMI · ${num(l.emi || 0)} · ${l.nextPaymentDate && l.nextPaymentDate < today ? "overdue" : "upcoming"}`, href: "#/loan/" + l.id }));
       (d.goals || []).filter((g) => g.deadline).forEach((g) => items.push({ date: g.deadline, label: g.name, sub: `Goal · ${num(C.goalProgress(g).remaining)} left`, href: "#/goals" }));
       items.sort((a, b) => (a.date < b.date ? -1 : 1));
-      const upcoming = items.filter((i) => i.date >= D.addDays(D.today(), -7));
+      const upcoming = items.filter((i) => i.date >= weekAgo);
+      const earlier = items.filter((i) => i.date < weekAgo);
+      const rowHtml = (i) => `<a class="item" href="${i.href}" style="text-decoration:none;color:inherit"><span class="meta"><span class="t">${esc(i.label)}</span><span class="s">${esc(i.sub)}</span></span><span class="r small">${D.short(i.date)}</span></a>`;
       return `${GF.topbar("Financial Calendar", { back: true })}<p class="small muted">Bills, recurring payments, loan EMIs and goal deadlines in date order. Tap an item to open it.</p>
-        ${items.length ? `<div class="list glass">${upcoming.map((i) => `<a class="item" href="${i.href}" style="text-decoration:none;color:inherit"><span class="meta"><span class="t">${esc(i.label)}</span><span class="s">${esc(i.sub)}</span></span><span class="r small">${D.short(i.date)}</span></a>`).join("")}</div>` : `<div class="empty glass card"><div class="e">📅</div><p>Nothing scheduled. Add a bill, recurring item or loan.</p></div>`}
-        <h2 class="h2">Later</h2>${items.length ? `<div class="list glass">${items.filter((i) => i.date < D.addDays(D.today(), -7)).map((i) => `<a class="item" href="${i.href}" style="text-decoration:none;color:inherit"><span class="meta"><span class="t">${esc(i.label)}</span><span class="s">${esc(i.sub)}</span></span><span class="r small">${D.short(i.date)}</span></a>`).join("")}</div>` : ""}`;
+        ${upcoming.length ? `<h2 class="h2">Upcoming &amp; recent</h2><div class="list glass">${upcoming.map(rowHtml).join("")}</div>` : (!items.length ? `<div class="empty glass card"><div class="e">📅</div><p>Nothing scheduled. Add a bill, recurring item or loan.</p></div>` : "")}
+        ${earlier.length ? `<h2 class="h2">Earlier (past due)</h2><div class="list glass">${earlier.map(rowHtml).join("")}</div>` : ""}`;
     }
   });
 

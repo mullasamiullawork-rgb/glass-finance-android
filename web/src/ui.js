@@ -130,10 +130,10 @@
     scrim.onclick = () => GF.closeSheet();
     $("[data-close]", el).onclick = () => GF.closeSheet();
     // swipe down to close from the handle/header
-    let y0 = null, dy = 0;
-    const start = (e) => { if (e.target.closest("button")) return; y0 = e.clientY; dy = 0; el.classList.add("drag"); e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); };
-    const move = (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); el.style.transform = `translate(-50%,${dy}px)`; };
-    const end = () => { if (y0 == null) return; y0 = null; el.classList.remove("drag"); el.style.transform = ""; if (dy > 110) GF.closeSheet(); };
+    let y0 = null, dy = 0, dragPid = null;
+    const start = (e) => { if (e.target.closest("button") || dragPid != null) return; dragPid = e.pointerId; y0 = e.clientY; dy = 0; el.classList.add("drag"); e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); };
+    const move = (e) => { if (y0 == null || e.pointerId !== dragPid) return; dy = Math.max(0, e.clientY - y0); el.style.transform = `translate(-50%,${dy}px)`; };
+    const end = (e) => { if (y0 == null || (e && e.pointerId !== dragPid)) return; dragPid = null; y0 = null; el.classList.remove("drag"); el.style.transform = ""; if (dy > 110) GF.closeSheet(); };
     [$(".grab", el), $(".shead", el)].forEach((h) => { h.addEventListener("pointerdown", start); h.addEventListener("pointermove", move); h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end); });
     if (mount) mount(el);
     setTimeout(() => { const f = $("[autofocus]", el) || $("[data-close]", el); f && f.focus({ preventScroll: true }); }, 60);
@@ -232,10 +232,11 @@
   document.addEventListener("pointerdown", (e) => {
     const it = e.target.closest(".swipe .item");
     if (!it) { if (!e.target.closest(".swipe")) GF.closeSwipes(); return; }
-    sw = { it, x: e.clientX, y: e.clientY, dx: 0, base: it.classList.contains("open") ? -152 : 0, lock: null };
+    if (sw) return;
+    sw = { it, pid: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, base: it.classList.contains("open") ? -152 : 0, lock: null };
   });
   document.addEventListener("pointermove", (e) => {
-    if (!sw) return;
+    if (!sw || e.pointerId !== sw.pid) return;
     const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
     if (sw.lock == null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) sw.lock = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
     if (sw.lock !== "x") return;
@@ -243,8 +244,8 @@
     sw.it.classList.add("drag");
     sw.it.style.transform = `translateX(${Math.min(0, Math.max(-180, sw.base + dx))}px)`;
   });
-  const swEnd = () => {
-    if (!sw) return;
+  const swEnd = (e) => {
+    if (!sw || (e && e.pointerId !== sw.pid)) return;
     const { it, dx, base, lock } = sw; sw = null;
     it.classList.remove("drag");
     if (lock !== "x") return;
@@ -269,12 +270,21 @@
   });
 
   /* Count-up animation for hero numbers */
+  const countRafs = new WeakMap();
   GF.countUp = (el, to) => {
     if (!el) return;
+    const prev = countRafs.get(el);
+    if (prev) { cancelAnimationFrame(prev); countRafs.delete(el); }
     if (GF.hidden || GF.reducedMotion()) { el.textContent = GF.fmt(to); return; }
-    const t0 = performance.now(), dur = GF.reducedMotion() ? 0 : 450;
-    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = GF.fmt(Math.round((to * e) / 100) * 100); if (k < 1) requestAnimationFrame(step); else el.textContent = GF.fmt(to); };
-    requestAnimationFrame(step);
+    const t0 = performance.now(), dur = 450;
+    const step = (t) => {
+      if (!el.isConnected) { countRafs.delete(el); return; }
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = GF.fmt(Math.round((to * e) / 100) * 100);
+      if (k < 1) countRafs.set(el, requestAnimationFrame(step));
+      else { el.textContent = GF.fmt(to); countRafs.delete(el); }
+    };
+    countRafs.set(el, requestAnimationFrame(step));
   };
 
   /* File helpers */
@@ -291,8 +301,11 @@
     } catch (e) { GF.copySheet(name, text); }
   };
   GF.readFile = (accept) => new Promise((res) => {
+    let settled = false;
+    const finish = (v) => { if (!settled) { settled = true; res(v); } };
     const i = document.createElement("input"); i.type = "file"; i.accept = accept;
-    i.onchange = () => { const f = i.files[0]; if (!f) return res(null); const r = new FileReader(); r.onload = () => res({ name: f.name, text: r.result }); r.readAsText(f); };
+    i.oncancel = () => finish(null);
+    i.onchange = () => { const f = i.files && i.files[0]; if (!f) return finish(null); const r = new FileReader(); r.onload = () => finish({ name: f.name, text: r.result }); r.onerror = () => finish(null); r.readAsText(f); };
     i.click();
   });
 

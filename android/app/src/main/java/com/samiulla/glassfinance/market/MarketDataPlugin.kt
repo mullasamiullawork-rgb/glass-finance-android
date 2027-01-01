@@ -268,7 +268,7 @@ class MarketDataPlugin : Plugin() {
 
     /** Upstox LTP for many symbols in one batched call. Returns quotes keyed by symbol; empty on any failure
      *  (the caller then falls through to EODHD / Yahoo for those symbols). */
-    private fun fetchUpstox(isinBySymbol: Map<String, String>, token: String): Map<String, Quote> {
+    private fun fetchUpstox(isinBySymbol: Map<String, String>, token: String, propagateErrors: Boolean = false): Map<String, Quote> {
         val byKey = LinkedHashMap<String, String>()
         isinBySymbol.forEach { (sym, isin) -> UpstoxApi.keyFor(sym, isin)?.let { byKey[it] = sym } }
         if (byKey.isEmpty()) return emptyMap()
@@ -287,6 +287,7 @@ class MarketDataPlugin : Plugin() {
                     out.putAll(UpstoxApi.parseLtp(body, m))
                 } finally { conn.disconnect() }
             } catch (e: Exception) {
+                if (propagateErrors) throw e
                 // One bad chunk must not discard quotes already fetched; the caller
                 // falls through to EODHD/Yahoo for the symbols this chunk missed.
                 Log.w("MarketData", "upstox chunk failed: ${e.javaClass.simpleName}")
@@ -314,9 +315,9 @@ class MarketDataPlugin : Plugin() {
             try { fetchUpstox(want, upstoxToken) } catch (e: Exception) { Log.w("MarketData", "upstox failed: ${e.javaClass.simpleName}"); emptyMap() }
         } else emptyMap()
         val results = JSObject()
-        syms.forEachIndexed { i, sym ->
+        syms.forEach { sym ->
             val q0 = live[sym]
-            if (q0 != null) { results.put(sym, quoteToJs(q0)); return@forEachIndexed }
+            if (q0 != null) { results.put(sym, quoteToJs(q0)); return@forEach }
             try {
                 val eod = if (eodhdToken != null) fetchEodhdQuote(sym, eodhdToken) else null
                 results.put(sym, quoteToJs(eod ?: fetchQuote(sym, range, interval)))
@@ -325,7 +326,6 @@ class MarketDataPlugin : Plugin() {
                 // whole batch and mark every other holding "not updated".
                 results.put(sym, errResult(e.message ?: "network error"))
             }
-            if (i < syms.size - 1) try { Thread.sleep(400) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
         }
         call.resolve(JSObject().put("results", results))
     }
@@ -353,7 +353,7 @@ class MarketDataPlugin : Plugin() {
         val isin = call.getString("isin") ?: "INE002A01018"
         try {
             val q: Quote? = when (p) {
-                "upstox" -> { val t = keys.get("upstox") ?: throw ProviderError(ProviderError.Kind.NO_KEY, "no Upstox token saved"); fetchUpstox(mapOf(sym to isin), t)[sym] }
+                "upstox" -> { val t = keys.get("upstox") ?: throw ProviderError(ProviderError.Kind.NO_KEY, "no Upstox token saved"); fetchUpstox(mapOf(sym to isin), t, propagateErrors = true)[sym] }
                 "eodhd" -> { val t = keys.get("eodhd") ?: throw ProviderError(ProviderError.Kind.NO_KEY, "no EODHD key saved"); fetchEodhdQuote(sym, t) }
                 else -> fetchQuote(sym, "5d", "15m")
             }

@@ -60,17 +60,18 @@
   /* Local notifications for bill reminders (works with the app closed once scheduled). */
   GF.scheduleBillReminders = async () => {
     const LN = N.LocalNotifications, d = GF.store.data;
-    if (!LN || !d.settings.billReminders) return;
+    if (!LN) return;
     try {
       const perm = await LN.checkPermissions();
       if (perm.display !== "granted") return;
       const pending = await LN.getPending();
       if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+      if (!d.settings.billReminders) return;
       const days = d.settings.reminderDays ?? 1;
-      const list = d.bills.filter((b) => !b.paid && !b.isSample).map((b, i) => {
+      const list = d.bills.filter((b) => !b.paid && !b.isSample && /^\d{4}-\d{2}-\d{2}$/.test(String(b.dueDate || ""))).map((b, i) => {
         const at = GF.D.parse(GF.D.addDays(b.dueDate, -days) + "T09:00");
         return { id: 1000 + i, title: "Bill due: " + b.name, body: GF.fmt(b.amount, { force: true }) + " due " + GF.D.short(b.dueDate), schedule: { at, allowWhileIdle: true } };
-      }).filter((n) => n.schedule.at > new Date()).slice(0, 60);
+      }).filter((n) => Number.isFinite(n.schedule.at.getTime()) && n.schedule.at > new Date()).slice(0, 60);
       if (list.length) await LN.schedule({ notifications: list });
     } catch (e) {}
   };

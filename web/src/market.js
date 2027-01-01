@@ -339,8 +339,8 @@
     snaps.sort((a, b) => (a.date < b.date ? -1 : 1));
     if (snaps.length > 400) d.meta.portfolioSnapshots = snaps.slice(-400);
   };
-  GF.hooks.afterSave = GF.hooks.afterSave || [];
-  GF.hooks.afterSave.push(() => { try { GF.recordPortfolioSnapshot(); } catch (e) {} });
+  GF.hooks.beforeSave = GF.hooks.beforeSave || [];
+  GF.hooks.beforeSave.push(() => { try { GF.recordPortfolioSnapshot(); } catch (e) {} });
 
   /* ---------- native refresh ---------- */
   GF.mkt = { inflight: null, watchTimer: null };
@@ -550,8 +550,10 @@
     parts.push({ k: "Savings rate", pts: Math.round(rate * 0.4), of: 40, note: cur.rate == null ? "No income this month" : GF.pct(cur.rate) + " of income saved" });
     const bal = C.balances(data);
     const liquid = (data.accounts || []).filter((a) => !a.archived).reduce((s, a) => s + Math.max(0, bal[a.id] || 0), 0);
-    const out = cur.expense > 0 ? liquid / (cur.expense / Math.max(1, +D.today().slice(8, 10))) : 0;
-    parts.push({ k: "Cash buffer", pts: Math.round(Math.min(30, out * 10)), of: 30, note: out >= 3 ? "3+ months of spending in accounts" : out > 0 ? out.toFixed(1) + " months of spending in accounts" : "No buffer yet" });
+    const daysElapsed = Math.max(1, +D.today().slice(8, 10));
+    const monthlySpend = (cur.expense / daysElapsed) * 30;
+    const months = monthlySpend > 0 ? liquid / monthlySpend : 0;
+    parts.push({ k: "Cash buffer", pts: Math.round(Math.min(30, months * 10)), of: 30, note: months >= 3 ? "3+ months of spending in accounts" : months > 0 ? months.toFixed(1) + " months of spending in accounts" : "No buffer yet" });
     const nw = C.netWorth(data);
     const debt = nw.assets > 0 ? Math.min(20, Math.max(0, (1 - nw.liabilities / nw.assets) * 20)) : 20;
     parts.push({ k: "Debt load", pts: Math.round(debt), of: 20, note: nw.liabilities > 0 ? GF.fmt(nw.liabilities, { force: true }) + " owed vs " + GF.fmt(nw.assets, { force: true }) + " assets" : "No liabilities" });
